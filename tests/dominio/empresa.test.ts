@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { validarNomeEmpresa } from "@/lib/dominio/empresa";
+import { confirmouApagar, validarNomeEmpresa } from "@/lib/dominio/empresa";
 import { LIMITES, mensagemMaximo } from "@/lib/db/validacao";
 
 describe("validarNomeEmpresa", () => {
@@ -12,5 +12,17 @@ describe("validarNomeEmpresa", () => {
   it("respeita o limite do cadastro", () => {
     expect(validarNomeEmpresa("x".repeat(LIMITES.empresa + 1))).toEqual({ ok: false, erro: mensagemMaximo(LIMITES.empresa) });
     expect(validarNomeEmpresa("x".repeat(LIMITES.empresa)).ok).toBe(true);
+  });
+});
+
+describe("confirmouApagar", () => {
+  it("aceita APAGAR com espaços e em minúsculas", () => {
+    expect(confirmouApagar("APAGAR")).toBe(true);
+    expect(confirmouApagar("  apagar ")).toBe(true);
+  });
+  it("recusa vazio ou outra palavra", () => {
+    expect(confirmouApagar("")).toBe(false);
+    expect(confirmouApagar("APAGA")).toBe(false);
+    expect(confirmouApagar("sim")).toBe(false);
   });
 });

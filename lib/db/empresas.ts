@@ -1,6 +1,6 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { validarNomeEmpresa } from "@/lib/dominio/empresa";
+import { confirmouApagar, PALAVRA_APAGAR, validarNomeEmpresa } from "@/lib/dominio/empresa";
 import { criarClienteAdmin } from "@/lib/supabase/admin";
 import { falha, ok, type Resultado } from "./resultado";
 
@@ -60,13 +60,8 @@ export async function obterNomeEmpresa(c: SupabaseClient): Promise<string | null
   return (data?.[0]?.nome as string | undefined) ?? null;
 }
 
-/**
- * O usuário só lê empresas (sem grant de update): o vínculo de dono é conferido com o cliente
- * dele (RLS de membros = só as próprias linhas) e a gravação usa o admin filtrando por esse id.
- */
-export async function editarNomeEmpresa(c: SupabaseClient, bruto: string): Promise<Resultado<{ nome: string }>> {
-  const v = validarNomeEmpresa(bruto);
-  if (!v.ok) return falha(v.erro);
+/** Empresa de que o usuário logado é dono, conferida com o cliente dele (RLS de membros = só as próprias linhas). */
+async function empresaDoDono(c: SupabaseClient, erroSemVinculo: string): Promise<Resultado<string>> {
   const { data: auth } = await c.auth.getUser();
   if (!auth.user) return falha("Sessão expirada. Entre de novo.");
   const { data: vinculo, error: ev } = await c
@@ -77,8 +72,66 @@ export async function editarNomeEmpresa(c: SupabaseClient, bruto: string): Promi
     .limit(1);
   if (ev) throw new Error(ev.message);
   const empresaId = vinculo?.[0]?.empresa_id as string | undefined;
-  if (!empresaId) return falha("Só o dono da empresa pode mudar o nome.");
-  const { error } = await criarClienteAdmin().from("empresas").update({ nome: v.nome }).eq("id", empresaId);
+  if (!empresaId) return falha(erroSemVinculo);
+  return ok(empresaId);
+}
+
+/**
+ * O usuário só lê empresas (sem grant de update): o vínculo de dono é conferido com o cliente
+ * dele (RLS de membros = só as próprias linhas) e a gravação usa o admin filtrando por esse id.
+ */
+export async function editarNomeEmpresa(c: SupabaseClient, bruto: string): Promise<Resultado<{ nome: string }>> {
+  const v = validarNomeEmpresa(bruto);
+  if (!v.ok) return falha(v.erro);
+  const dono = await empresaDoDono(c, "Só o dono da empresa pode mudar o nome.");
+  if (!dono.ok) return dono;
+  const { error } = await criarClienteAdmin().from("empresas").update({ nome: v.nome }).eq("id", dono.dados);
   if (error) return falha("Não foi possível salvar o nome.");
   return ok({ nome: v.nome });
+}
+
+const BUCKET_FOTOS = "paradas";
+
+/** Todos os arquivos abaixo de `pasta` no bucket de fotos (a listagem do Storage não desce em subpastas). */
+async function arquivosAbaixo(admin: SupabaseClient, pasta: string): Promise<string[]> {
+  const caminhos: string[] = [];
+  for (let inicio = 0; ; inicio += 1000) {
+    const { data, error } = await admin.storage.from(BUCKET_FOTOS).list(pasta, { limit: 1000, offset: inicio });
+    if (error) throw new Error(error.message);
+    for (const item of data ?? []) {
+      const caminho = `${pasta}/${item.name}`;
+      // Pasta = item sem id.
+      if (item.id === null) caminhos.push(...(await arquivosAbaixo(admin, caminho)));
+      else caminhos.push(caminho);
+    }
+    if (!data || data.length < 1000) return caminhos;
+  }
+}
+
+/**
+ * "Recomeçar do zero": apaga todas as obras da empresa do dono (tudo dentro delas sai junto pelo
+ * on delete cascade, inclusive turnos fechados e semanas encerradas) e depois as fotos guardadas.
+ * A conta, o login e o nome da empresa ficam.
+ */
+export async function apagarTodasAsObras(c: SupabaseClient, digitado: string): Promise<Resultado<{ apagadas: number }>> {
+  if (!confirmouApagar(digitado)) return falha(`Digite ${PALAVRA_APAGAR} para confirmar.`);
+  const dono = await empresaDoDono(c, "Só o dono da empresa pode apagar as obras.");
+  if (!dono.ok) return dono;
+  const admin = criarClienteAdmin();
+  const { data, error } = await admin.from("obras").delete().eq("empresa_id", dono.dados).select("id");
+  if (error) {
+    console.error("apagarTodasAsObras:", error.message);
+    return falha("Não foi possível apagar as obras. Nada foi apagado; tente novamente.");
+  }
+  // Melhor esforço: os dados já saíram; foto que sobrar só ocupa espaço e não aparece em lugar nenhum.
+  try {
+    const fotos = await arquivosAbaixo(admin, dono.dados);
+    for (let i = 0; i < fotos.length; i += 1000) {
+      const { error: ef } = await admin.storage.from(BUCKET_FOTOS).remove(fotos.slice(i, i + 1000));
+      if (ef) console.error("apagarTodasAsObras (fotos):", ef.message);
+    }
+  } catch (e) {
+    console.error("apagarTodasAsObras (fotos):", e instanceof Error ? e.message : e);
+  }
+  return ok({ apagadas: data?.length ?? 0 });
 }

@@ -3,6 +3,11 @@ import type { Novidade } from "./tipos";
 
 export const NOVIDADES: Novidade[] = [
   {
+    data: "2026-11-29",
+    texto: "Recomeçar do zero: em \"Minha empresa\", o botão \"Apagar todas as obras…\" tira todas as obras e tudo dentro delas (pede para digitar APAGAR). A conta e o nome da empresa continuam.",
+    href: "/ajuda/primeiros-passos#minha-empresa",
+  },
+  {
     data: "2026-11-27",
     texto: "Roteiro da semana: a página da obra mostra em que ponto do ciclo do LPS você está (encerrar, Lookahead, programar, turno de hoje). E a nova \"Pauta da reunião\" junta PPC, causas, restrições por responsável e o Lookahead numa página para projetar ou imprimir.",
     href: "/ajuda/metodo-lps#reuniao",

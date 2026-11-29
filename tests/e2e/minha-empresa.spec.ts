@@ -29,3 +29,29 @@ test("Minha empresa: troca o nome, salva sozinho e exige o nome", async ({ page 
   await page.getByLabel("Nome da empresa (aparece no RDO)").fill("");
   await expect(page.getByText("Informe o nome da empresa.")).toBeVisible();
 });
+
+test("Minha empresa: apagar todas as obras exige APAGAR e volta para a lista vazia", async ({ page }) => {
+  test.setTimeout(90_000);
+  const v = await criarUsuarioTeste();
+  try {
+    await v.cliente.from("obras").insert({ empresa_id: v.empresaId, nome: "Obra de teste" });
+    await page.goto("/login");
+    await page.getByLabel("E-mail").fill(v.email);
+    await page.getByLabel("Senha").fill(v.senha);
+    await page.getByRole("button", { name: "Entrar" }).click();
+    await page.waitForURL("**/obras**");
+    await page.goto("/empresa");
+
+    await page.getByRole("button", { name: "Apagar todas as obras…" }).click();
+    const apagar = page.getByRole("button", { name: "Apagar todas as obras", exact: true });
+    await expect(apagar).toBeDisabled();
+    await page.getByLabel("Para confirmar, digite APAGAR").fill("apaga");
+    await expect(apagar).toBeDisabled();
+    await page.getByLabel("Para confirmar, digite APAGAR").fill("APAGAR");
+    await apagar.click();
+    await page.waitForURL(/\/obras$/);
+    await expect(page.getByText("Obra de teste")).toHaveCount(0);
+  } finally {
+    await removerUsuarioTeste(v.userId);
+  }
+});
