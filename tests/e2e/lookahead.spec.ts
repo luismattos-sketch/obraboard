@@ -47,7 +47,7 @@ test("lookahead: importar CSV, reimportar, item manual e levar para a semana", a
   const csv = (linhas: string[]) => Buffer.from(["EDT;Nome da tarefa;Início;Término;Quantidade;Unidade", ...linhas].join("\r\n"), "latin1");
   const subir = async (nome: string, linhas: string[]) => {
     await page.getByRole("button", { name: "Subir cronograma" }).click();
-    await page.getByLabel("Arquivo do cronograma (.xlsx ou .csv)").setInputFiles({ name: nome, mimeType: "text/csv", buffer: csv(linhas) });
+    await page.getByLabel("Arquivo do cronograma (.xml, .xlsx ou .csv)").setInputFiles({ name: nome, mimeType: "text/csv", buffer: csv(linhas) });
   };
   await subir("crono-v1.csv", [
     `1.1;Montar tubulação linha 3;qua ${seg.quarta} 07:00;sex ${seg.sexta} 17:00;120;m`,
@@ -67,6 +67,16 @@ test("lookahead: importar CSV, reimportar, item manual e levar para a semana", a
   await expect(page.getByText("Montar tubulação linha 3 (rev.)")).toBeVisible();
   await expect(page.getByText("Pintura do suporte")).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Mostrar removidos (1)" })).toBeVisible();
+
+  // XML do Project/ProjectLibre: grupo fica de fora; só a prévia (cancelar mantém o cronograma).
+  const tarefa = (uid: number, wbs: string, nome: string, resumo = 0) =>
+    `<Task><UID>${uid}</UID><ID>${uid}</ID><Name>${nome}</Name><WBS>${wbs}</WBS><Start>${seg.iso}T08:00:00</Start><Finish>${seg.iso}T17:00:00</Finish><Summary>${resumo}</Summary></Task>`;
+  const xml = `<?xml version="1.0"?><Project xmlns="http://schemas.microsoft.com/project"><Tasks>${tarefa(0, "0", "Projeto", 1)}${tarefa(1, "1", "Área 100", 1)}${tarefa(2, "1.1", "Montar tubulação linha 3 (rev.)")}${tarefa(3, "1.3", "Isolamento térmico")}</Tasks></Project>`;
+  await page.getByRole("button", { name: "Subir cronograma" }).click();
+  await page.getByLabel("Arquivo do cronograma (.xml, .xlsx ou .csv)").setInputFiles({ name: "crono.xml", mimeType: "text/xml", buffer: Buffer.from(xml, "utf8") });
+  await expect(page.getByText("1 novos · 1 atualizados · 0 saem do cronograma")).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Área 100" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Cancelar" }).click();
 
   // Item manual
   await page.getByRole("button", { name: "Adicionar item" }).click();
