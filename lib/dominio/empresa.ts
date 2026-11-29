@@ -7,3 +7,11 @@ export function validarNomeEmpresa(bruto: string): { ok: true; nome: string } | 
   if (nome.length > LIMITES.empresa) return { ok: false, erro: mensagemMaximo(LIMITES.empresa) };
   return { ok: true, nome };
 }
+
+/** Palavra que a pessoa digita para liberar "Apagar todas as obras". */
+export const PALAVRA_APAGAR = "APAGAR";
+
+/** Aceita maiúsculas/minúsculas e espaços nas pontas; qualquer outra coisa não libera. */
+export function confirmouApagar(digitado: string): boolean {
+  return digitado.trim().toUpperCase() === PALAVRA_APAGAR;
+}
