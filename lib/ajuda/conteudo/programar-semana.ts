@@ -11,7 +11,7 @@ export const programarSemana: Capitulo = {
       titulo: "Olhe as próximas semanas no Lookahead",
       texto: [
         "Na etapa \"Lookahead\" do menu, veja o que vem nas próximas 3 a 6 semanas (escolha 3, 4, 5 ou 6 no topo). Cada semana lista os itens do cronograma cujo período cai nela; um item longo aparece em todas as semanas que cobre.",
-        "Para trazer o cronograma da contratada, exporte do Project ou do Primavera em Excel (.xlsx) ou CSV e use \"Subir cronograma\". O Frentia adivinha as colunas (código/EDT, nome, início, término e, se houver, local, quantidade e unidade) e mostra uma prévia: quantos itens são novos, quantos mudaram, quantos saem do cronograma e quais linhas foram ignoradas.",
+        "Para trazer o cronograma da contratada, use \"Subir cronograma\". Do MS Project ou do ProjectLibre, o mais fácil é \"Salvar como\" → XML: o arquivo entra direto, só com as tarefas (os grupos ficam de fora). Do Primavera ou de outra planilha, exporte em Excel (.xlsx) ou CSV: o Frentia adivinha as colunas (código/EDT, nome, início, término e, se houver, local, quantidade e unidade) e mostra uma prévia: quantos itens são novos, quantos mudaram, quantos saem do cronograma e quais linhas foram ignoradas.",
         "Quando o cronograma for revisado, suba o arquivo de novo: cada linha é reconhecida pelo código. O que mudou é atualizado, o que sumiu fica como \"Saiu do cronograma\" e nada que já foi levado para uma semana é apagado.",
         "Sem cronograma? Use \"Adicionar item\" e monte o lookahead à mão (descrição, início e término). Itens manuais podem ser editados e apagados; os importados seguem o arquivo.",
       ],

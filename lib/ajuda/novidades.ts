@@ -4,6 +4,11 @@ import type { Novidade } from "./tipos";
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-11-29",
+    texto: "Lookahead aceita o XML do MS Project e do ProjectLibre: em \"Subir cronograma\", escolha o arquivo salvo como XML. Entram só as tarefas (sem os grupos), com código, nome, início e término.",
+    href: "/ajuda/programar-semana#lookahead",
+  },
+  {
+    data: "2026-11-29",
     texto: "Recomeçar do zero: em \"Minha empresa\", o botão \"Apagar todas as obras…\" tira todas as obras e tudo dentro delas (pede para digitar APAGAR). A conta e o nome da empresa continuam.",
     href: "/ajuda/primeiros-passos#minha-empresa",
   },

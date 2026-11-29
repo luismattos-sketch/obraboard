@@ -3,7 +3,7 @@
 import { useMemo, useState, useTransition } from "react";
 import { Aviso } from "@/components/ui/Aviso";
 import { Botao } from "@/components/ui/Botao";
-import { decodificarTexto, lerCsv, lerXlsx } from "@/lib/dominio/arquivoCronograma";
+import { decodificarTexto, lerCsv, lerXlsx, lerXmlProject } from "@/lib/dominio/arquivoCronograma";
 import {
   adivinharMapeamento,
   CAMPOS_OBRIGATORIOS,
@@ -57,15 +57,20 @@ export function SubirCronograma({
     if (!f) return;
     if (f.size > MAX_BYTES) return setErro(GRANDE);
     try {
+      const xml = /\.xml$/i.test(f.name);
       const linhas = /\.xlsx$/i.test(f.name)
         ? await lerXlsx(f)
-        : lerCsv(decodificarTexto(new Uint8Array(await f.arrayBuffer())));
-      if (linhas.length < 2) return setErro("O arquivo não tem linhas além do cabeçalho.");
+        : xml
+          ? lerXmlProject(decodificarTexto(new Uint8Array(await f.arrayBuffer())))
+          : lerCsv(decodificarTexto(new Uint8Array(await f.arrayBuffer())));
+      if (linhas.length < 2) return setErro(xml ? "O XML não tem tarefas (só grupos ou vazio)." : "O arquivo não tem linhas além do cabeçalho.");
       if (linhas.length - 1 > MAX_LINHAS) return setErro(GRANDE);
       setArquivo({ nome: f.name, linhas });
-      setMapa(mapeamentoInicial(linhas[0].map((c) => String(c ?? "").trim()), mapeamentoAnterior));
+      const cab = linhas[0].map((c) => String(c ?? "").trim());
+      // XML tem colunas fixas: não reaproveitar a escolha feita para uma planilha.
+      setMapa(xml ? adivinharMapeamento(cab) : mapeamentoInicial(cab, mapeamentoAnterior));
     } catch {
-      setErro("Não foi possível ler o arquivo. Exporte do Project/Primavera em Excel (.xlsx) ou CSV.");
+      setErro("Não foi possível ler o arquivo. Use o XML do Project/ProjectLibre ou exporte em Excel (.xlsx) ou CSV.");
     }
   }
 
@@ -92,12 +97,12 @@ export function SubirCronograma({
   return (
     <div className="flex w-full flex-col gap-3 rounded-botao border border-borda p-3">
       <label className="flex flex-col gap-1 text-sm font-semibold">
-        Arquivo do cronograma (.xlsx ou .csv)
-        <input type="file" accept=".xlsx,.csv,text/csv" onChange={(e) => escolher(e.target.files?.[0])}
+        Arquivo do cronograma (.xml, .xlsx ou .csv)
+        <input type="file" accept=".xml,.xlsx,.csv,text/csv,text/xml,application/xml" onChange={(e) => escolher(e.target.files?.[0])}
           className="text-sm font-normal" />
       </label>
       <p className="text-sm text-texto-suave">
-        No Project ou Primavera, exporte para Excel com código (EDT/Id), nome, início e término. Local, quantidade e unidade são opcionais.
+        No Project ou ProjectLibre, use “Salvar como” → XML: entra direto, só com as tarefas (sem os grupos). Do Primavera ou de outra planilha, exporte para Excel com código (EDT/Id), nome, início e término; local, quantidade e unidade são opcionais.
       </p>
       {erro && <Aviso tom="perigo">{erro}</Aviso>}
 
