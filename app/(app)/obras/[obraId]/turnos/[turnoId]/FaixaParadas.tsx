@@ -2,7 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { horaCurta, linhaOcorrencia, type Iniciado, type Ocorrencia, type Terminado } from "@/lib/dominio/efetivoHH";
+import { horaCurta, type Iniciado, type Ocorrencia, type Terminado } from "@/lib/dominio/efetivoHH";
+import { agruparParadas, textoParada, type AtividadeRef } from "@/lib/dominio/paradaAtividades";
 import { paradasDoTurnoAcao } from "./acoesExecucao";
 
 const INTERVALO_MS = 30_000;
@@ -10,6 +11,8 @@ const INTERVALO_MS = 30_000;
 /** Só a apresentação (testável sem servidor). */
 export function FaixaParadasVisao({
   abertas,
+  atividades = [],
+  efetivo = [],
   iniciados = [],
   terminados,
   nome,
@@ -17,6 +20,9 @@ export function FaixaParadasVisao({
   atualizar,
 }: {
   abertas: Ocorrencia[];
+  /** Atividades e efetivo do turno: a linha começa pela atividade parada e diz se foi a equipe toda. */
+  atividades?: AtividadeRef[];
+  efetivo?: { funcao: string; quantidade: number; responsavel_id: string | null }[];
   iniciados?: Iniciado[];
   terminados: Terminado[];
   nome: (id: string | null) => string;
@@ -27,11 +33,16 @@ export function FaixaParadasVisao({
   if (abertas.length === 0 && iniciados.length === 0 && terminados.length === 0 && !mudou) return null;
   return (
     <section aria-label="Paradas do turno" className="flex flex-col gap-2">
-      {abertas.map((o) => (
-        <p key={o.id} role="alert" className="rounded-cartao border-2 border-perigo bg-perigo/5 p-3 font-semibold text-texto">
-          ⚠ {linhaOcorrencia(o, nome)}
-        </p>
-      ))}
+      {agruparParadas(abertas).map((grupo) => {
+        const t = textoParada(grupo, { nome, atividades, efetivo });
+        const obs = grupo.flatMap((o) => o.observacao ?? []).join("; ");
+        return (
+          <p key={grupo[0].id} role="alert" className="rounded-cartao border-2 border-perigo bg-perigo/5 p-3 font-semibold text-texto">
+            {`⚠ ${t.principal} · desde ${horaCurta(grupo[0].hora_inicio)}${obs ? ` — ${obs}` : ""}`}
+            <span className="block text-sm font-normal text-texto-suave">{t.detalhe}</span>
+          </p>
+        );
+      })}
       {iniciados.length > 0 && (
         <p className="text-sm text-texto">
           {iniciados.map((t) => `▶ ${nome(t.responsavel_id)} iniciou às ${horaCurta(t.iniciou_em)}`).join(" · ")}
@@ -68,12 +79,16 @@ export function FaixaParadas({
   terminados: terminadosIniciais,
   iniciados: iniciadosIniciais,
   responsaveis,
+  atividades,
+  efetivo,
 }: {
   turnoId: string;
   abertas: Ocorrencia[];
   terminados: Terminado[];
   iniciados: Iniciado[];
   responsaveis: { id: string; nome: string }[];
+  atividades: AtividadeRef[];
+  efetivo: { funcao: string; quantidade: number; responsavel_id: string | null }[];
 }) {
   const router = useRouter();
   // A página recarregada (router.refresh) traz dados novos: viram a nova base de comparação.
@@ -101,6 +116,8 @@ export function FaixaParadas({
       iniciados={dados.iniciados}
       terminados={dados.terminados}
       nome={nome}
+      atividades={atividades}
+      efetivo={efetivo}
       mudou={assinatura(dados.abertas, dados.terminados, dados.iniciados) !== estado.base}
       atualizar={() => router.refresh()}
     />

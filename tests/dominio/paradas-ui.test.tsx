@@ -200,6 +200,13 @@ describe("PainelParadas", () => {
     expect(renderToStaticMarkup(<PainelParadas {...painel({ ocorrencias: duas })} />)).toContain("Equipe toda voltou a trabalhar");
     expect(renderToStaticMarkup(<PainelParadas {...painel()} />)).not.toContain("Equipe toda voltou");
   });
+  it("cartão começa pela atividade e o WhatsApp diz a atividade", () => {
+    const html = renderToStaticMarkup(
+      <PainelParadas {...painel({ atividades: [{ id: "a", descricao: "Bomba B-301" }], ocorrencias: [aberta({ atividade_ids: ["a"] })] })} />,
+    );
+    expect(html).toContain("⚠ Bomba B-301 · 2 Mecânicos parados desde 10:40");
+    expect(html).toContain(encodeURIComponent("Atividade: Bomba B-301"));
+  });
   it("sem efetivo na equipe: sem Avisar parada", () => {
     expect(renderToStaticMarkup(<PainelParadas {...painel({ efetivo: [] })} />)).not.toContain("Avisar parada");
   });

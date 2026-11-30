@@ -32,9 +32,30 @@ describe("FaixaParadasVisao", () => {
     const html = renderToStaticMarkup(
       <FaixaParadasVisao abertas={[aberta()]} terminados={[{ responsavel_id: "ana", terminou_em: "15:20:00" }]} nome={nome} mudou={false} />,
     );
-    expect(html).toContain("João · Mecânico: 2 parados desde 10:40 · Falta material");
+    expect(html).toContain("⚠ 2 Mecânicos parados · Falta material · desde 10:40");
+    expect(html).toMatch(/text-sm[^"]*">João<\/span>/);
     expect(html).toContain("✓ Ana terminou às 15:20");
     expect(html).not.toContain("Atualizar números");
+  });
+  it("observação vai no fim da linha", () => {
+    const html = renderToStaticMarkup(<FaixaParadasVisao abertas={[aberta({ observacao: "rolamento 6312" })]} terminados={[]} nome={nome} mudou={false} />);
+    expect(html).toContain("· desde 10:40 — rolamento 6312");
+  });
+  it("lançadas juntas com a atividade: uma linha, começando pela atividade", () => {
+    const juntas = [aberta({ atividade_ids: ["a"] }), aberta({ id: "p2", funcao: "Soldador", quantidade: 1, atividade_ids: ["a"] })];
+    const html = renderToStaticMarkup(
+      <FaixaParadasVisao
+        abertas={juntas}
+        atividades={[{ id: "a", descricao: "Bomba B-301" }]}
+        efetivo={[{ funcao: "Mecânico", quantidade: 2, responsavel_id: "joao" }, { funcao: "Soldador", quantidade: 1, responsavel_id: "joao" }]}
+        terminados={[]}
+        nome={nome}
+        mudou={false}
+      />,
+    );
+    expect(html.match(/role="alert"/g)).toHaveLength(1);
+    expect(html).toContain("⚠ Bomba B-301 · Falta material · desde 10:40");
+    expect(html).toContain("João · equipe toda (3 pessoas)");
   });
   it("mudou desde que a página abriu: oferece atualizar", () => {
     expect(renderToStaticMarkup(<FaixaParadasVisao abertas={[]} terminados={[]} nome={nome} mudou />)).toContain("Atualizar números");

@@ -158,6 +158,8 @@ export default async function TurnoPage({ params }: { params: Promise<{ obraId: 
               terminados={turno.terminados ?? []}
               iniciados={turno.iniciados ?? []}
               responsaveis={responsaveis}
+              atividades={turno.atividades}
+              efetivo={turno.efetivo}
             />
             <OQueFalta
               grupos={faltasDoTurno({ turno, atividades: turno.atividades, relatos, terminados: turno.terminados ?? [], agora: new Date() })}

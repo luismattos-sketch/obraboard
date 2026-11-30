@@ -9,7 +9,7 @@ import { horaAgoraSaoPaulo } from "@/lib/dominio/entrada";
 import type { ResponsavelRef } from "@/lib/dominio/quadro";
 import type { Periodo } from "@/lib/dominio/tipos";
 import { linkWhatsapp, mensagemParada, mensagemRetomada } from "@/lib/dominio/whatsapp";
-import type { AtividadeRef } from "@/lib/dominio/paradaAtividades";
+import { nomesDasAtividades, type AtividadeRef } from "@/lib/dominio/paradaAtividades";
 import { FormParada, funcoesDaEquipe, montarParadas } from "./FormParada";
 import type { OcorrenciaNaTela } from "./OcorrenciasEfetivo";
 
@@ -125,11 +125,13 @@ export function PainelParadas(p: PropsPainelParadas) {
         const foto = o.foto_path ? p.fotos[o.foto_path] : undefined;
         const estado = p.estadoFoto[o.id];
         const confirmada = !o.pendente;
-        const texto = mensagemParada({ ...ctx(o), o, aguardando: o.aguardando_responsavel_id ? p.nome(o.aguardando_responsavel_id) : null, atividades: "" });
+        const atividades = nomesDasAtividades(o.atividade_ids, p.atividades);
+        const texto = mensagemParada({ ...ctx(o), o, aguardando: o.aguardando_responsavel_id ? p.nome(o.aguardando_responsavel_id) : null, atividades });
         return (
           <div key={o.id} className="flex flex-col gap-2 rounded-cartao border-2 border-perigo bg-perigo/5 p-3" role="status">
             <p className="font-semibold text-texto">
               ⚠ {p.responsavelId === null ? `${p.nome(o.responsavel_id)} · ` : ""}
+              {atividades ? `${atividades} · ` : ""}
               {`${pessoas(o.quantidade, o.funcao)} ${descreverOcorrencia(o, p.nome).replace(/^\d+ /, "")}`}
             </p>
             {o.observacao && <p className="text-sm text-texto">“{o.observacao}”</p>}
