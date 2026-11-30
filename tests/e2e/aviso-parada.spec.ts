@@ -69,6 +69,8 @@ test("João avisa parada pelo link → quadro e turno mostram → encerra → RD
   await cel.getByRole("radio", { name: "Só parte da equipe" }).check();
   await cel.getByRole("checkbox", { name: /Mecânico/ }).check();
   await cel.getByLabel("Quantos Mecânico parados").fill("2");
+  // João só tem a Bomba B-301 no turno: o aviso mostra o nome, sem caixinhas.
+  await expect(cel.getByText("Atividade: Bomba B-301")).toBeVisible();
   await cel.getByLabel("Por quê?").selectOption("atividade_predecessora");
   await cel.getByLabel("Qual equipe vocês aguardam").selectOption({ label: "Carlos" });
   await cel.getByLabel("Desde").fill("10:40");
@@ -77,21 +79,24 @@ test("João avisa parada pelo link → quadro e turno mostram → encerra → RD
   await cel.getByRole("button", { name: "Registrar parada" }).click();
 
   const parada = cel.getByRole("status").filter({ hasText: "parados desde 10:40" });
-  await expect(parada).toContainText("2 Mecânicos parados desde 10:40 · Aguardando outra equipe (Carlos)");
+  await expect(parada).toContainText("Bomba B-301 · 2 Mecânicos parados desde 10:40 · Aguardando outra equipe (Carlos)");
   await expect(parada.getByRole("button", { name: "Voltamos a trabalhar" })).toBeVisible();
   const whats = parada.getByRole("link", { name: "Avisar no WhatsApp" });
-  await expect(whats).toHaveAttribute("href", /^https:\/\/wa\.me\/5511988887777\?text=.*Parada/);
+  await expect(whats).toHaveAttribute("href", /^https:\/\/wa\.me\/5511988887777\?text=.*Parada.*Atividade%3A%20Bomba%20B-301/);
   await expect(parada.getByRole("img", { name: "Foto da parada" })).toBeVisible({ timeout: 30_000 });
 
   // TV (quadro público): faixa vermelha com a parada.
   const tv = await browser.newPage();
   await request.get(`/q/${codigo}`);
   await tv.goto(`/q/${codigo}`);
-  await expect(tv.getByRole("alert", { name: "Paradas em aberto" })).toContainText("João · 2 Mecânico parados desde 10:40");
+  const faixaTv = tv.getByRole("alert", { name: "Paradas em aberto" });
+  await expect(faixaTv).toContainText("⚠ Bomba B-301 · Aguardando outra equipe (Carlos)");
+  await expect(faixaTv).toContainText("João · 2 Mecânicos");
 
   // Planejador: faixa no topo do turno.
   await pl.reload();
-  await expect(pl.getByRole("region", { name: "Paradas do turno" })).toContainText("João · Mecânico: 2 parados desde 10:40 · Aguardando outra equipe (Carlos) — rolamento 6312");
+  await expect(pl.getByRole("region", { name: "Paradas do turno" })).toContainText("⚠ Bomba B-301 · Aguardando outra equipe (Carlos) · desde 10:40 — rolamento 6312");
+  await expect(pl.getByRole("region", { name: "Paradas do turno" })).toContainText("João · 2 Mecânicos");
 
   // João encerra a parada.
   await parada.getByRole("button", { name: "Voltamos a trabalhar" }).click();
@@ -125,6 +130,7 @@ test("João avisa parada pelo link → quadro e turno mostram → encerra → RD
   const t = await obterTurnoCompleto(u.cliente, turno.id);
   const p = t!.ocorrencias.find((o) => o.tipo === "parado")!;
   expect(p).toMatchObject({ hora_fim: "13:15:00", aguardando_responsavel_id: carlos, observacao: "rolamento 6312" });
+  expect(p.atividade_ids).toEqual([t!.atividades.find((a) => a.descricao === "Bomba B-301")!.id]);
   expect(p.foto_path).toBeTruthy();
   expect(t!.terminados?.map((x) => x.responsavel_id)).toEqual([ana]);
 });

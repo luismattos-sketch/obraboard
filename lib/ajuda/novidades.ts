@@ -4,6 +4,11 @@ import type { Novidade } from "./tipos";
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-11-29",
+    texto: "Paradas pela atividade: o aviso pergunta \"Qual atividade parou?\" (todas marcadas) e o quadro da TV mostra primeiro a atividade, o motivo e o tempo. A equipe vem embaixo, menor, dizendo se parou a equipe toda ou só algumas funções; avisos lançados juntos viram uma linha só.",
+    href: "/ajuda/campo#parada",
+  },
+  {
+    data: "2026-11-29",
     texto: "Avisar parada já vem com a equipe toda: um toque registra todas as funções paradas. Se só parte parou, escolha \"Só parte da equipe\" e marque as funções e quantos de cada. Para voltar, \"Equipe toda voltou a trabalhar\" encerra todas juntas.",
     href: "/ajuda/campo#parada",
   },
