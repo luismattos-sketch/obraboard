@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { BotaoTerminei } from "@/components/execucao/BotaoTerminei";
-import { FormParada, funcoesDaEquipe, montarParada, montarParadas, type FormParadaDados } from "@/components/execucao/FormParada";
+import { atividadesMarcadas, FormParada, funcoesDaEquipe, montarParada, montarParadas, type FormParadaDados } from "@/components/execucao/FormParada";
 import { PainelParadas, type PropsPainelParadas } from "@/components/execucao/PainelParadas";
 import type { OcorrenciaNaTela } from "@/components/execucao/OcorrenciasEfetivo";
 
@@ -66,6 +66,13 @@ describe("atividades da parada", () => {
     const html = formulario([{ id: A, descricao: "Bomba B-301" }]);
     expect(html).toContain("Atividade: Bomba B-301");
     expect(html).not.toContain("Qual atividade parou?");
+  });
+  it("envia só as atividades que ainda existem; nova atividade entra marcada", () => {
+    // Simula o formulário aberto antes de a lista mudar: o envio usa a lista atual.
+    expect(atividadesMarcadas([{ id: A, descricao: "Bomba" }, { id: B, descricao: "Nova" }], [])).toEqual([A, B]);
+    expect(atividadesMarcadas([{ id: B, descricao: "Nova" }], [A])).toEqual([B]);
+    expect(atividadesMarcadas([{ id: A, descricao: "Bomba" }], [A])).toEqual([]);
+    expect(atividadesMarcadas([], [])).toBeNull();
   });
   it("equipe sem atividades: sem pergunta", () => {
     const html = formulario(undefined);

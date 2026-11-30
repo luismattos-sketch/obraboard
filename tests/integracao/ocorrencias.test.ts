@@ -15,7 +15,7 @@ import {
   removerOcorrenciaPlanejador,
 } from "@/lib/db/ocorrencias";
 import type { DadosOcorrencia } from "@/lib/db/validacao";
-import { ERRO_ATIVIDADE_INVALIDA, ERRO_OCORRENCIA_INVALIDA, ERRO_RESPONSAVEL_INVALIDO } from "@/lib/db/mensagens";
+import { ERRO_OCORRENCIA_INVALIDA, ERRO_RESPONSAVEL_INVALIDO } from "@/lib/db/mensagens";
 import { salvarExecucaoPlanejador } from "@/lib/db/execucao";
 import { criarClienteAdmin } from "@/lib/supabase/admin";
 import { criarUsuarioTeste, ligado, removerUsuarioTeste, VAZIO, type UsuarioTeste } from "./ajuda";
@@ -263,11 +263,15 @@ describe.skipIf(!ligado)("ocorrências do efetivo", () => {
     expect((await lerParada(c.turnoId, d.id))?.atividade_ids).toEqual([bomba]);
   });
 
-  it("atividade de outra equipe é recusada", { timeout: 60_000 }, async () => {
+  it("atividade de outra equipe ou apagada é descartada; a parada é gravada", { timeout: 60_000 }, async () => {
     const c = await cenario();
+    const minha = await atividadeDe(c.turnoId, "Bomba", c.rita);
     const daAna = await atividadeDe(c.turnoId, "Cabos", c.ana);
-    const r = await criarOcorrenciaCampo(c.token, aviso({ causa: "material", atividade_ids: [daAna] }), c.rita);
-    expect(r).toMatchObject({ ok: false, erro: ERRO_ATIVIDADE_INVALIDA });
+    const d = aviso({ causa: "material", atividade_ids: [minha, daAna, "9b1f6f0e-6a0a-4f43-9d8e-2b7a0f1d2c3e"] });
+    expect(await criarOcorrenciaCampo(c.token, d, c.rita)).toEqual({ ok: true, dados: undefined });
+    expect((await lerParada(c.turnoId, d.id))?.atividade_ids).toEqual([minha]);
+    // Reenvio (sem conexão na primeira vez) com a lista original: continua sucesso.
+    expect(await criarOcorrenciaCampo(c.token, d, c.rita)).toEqual({ ok: true, dados: undefined });
   });
 
   it("reenvio com as atividades em outra ordem é sucesso", { timeout: 60_000 }, async () => {

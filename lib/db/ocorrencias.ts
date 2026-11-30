@@ -9,7 +9,6 @@ import { turnoAbertoParaCorrecao } from "./execucao";
 import { aplicarAcao, obterTurnoCompleto } from "./turnos";
 import { transicaoTurno } from "@/lib/dominio/regras";
 import {
-  ERRO_ATIVIDADE_INVALIDA,
   ERRO_FECHADO_CAMPO,
   ERRO_FECHADO_PLANEJADOR,
   ERRO_OCORRENCIA_INVALIDA,
@@ -55,14 +54,9 @@ const mesmaOcorrencia = (a: Linha, b: Record<string, unknown>) =>
   a.emprestimo_id === (b.emprestimo_id ?? null) &&
   a.causa === (b.causa ?? null) &&
   (a.observacao ?? null) === (b.observacao ?? null) &&
-  (a.aguardando_responsavel_id ?? null) === (b.aguardando_responsavel_id ?? null) &&
-  idsIguais(a.atividade_ids, b.atividade_ids);
-
-/** Mesmas atividades, em qualquer ordem (o reenvio pode vir em outra ordem). */
-const idsIguais = (a: unknown, b: unknown) => {
-  const norm = (x: unknown) => (Array.isArray(x) ? x.map(String).sort().join(",") : "");
-  return norm(a) === norm(b);
-};
+  (a.aguardando_responsavel_id ?? null) === (b.aguardando_responsavel_id ?? null);
+// atividade_ids fica fora da comparação: é só exibição e o servidor descarta as que não valem (apagada/outra equipe),
+// então o reenvio do mesmo registro pode chegar com uma lista diferente da gravada.
 
 async function gravar(
   c: SupabaseClient,
@@ -136,7 +130,9 @@ async function gravar(
     const q = c.from("atividades").select("id").eq("turno_id", turnoId).in("id", ids);
     const { data: achadas, error } = await (responsavelId === null ? q.is("responsavel_id", null) : q.eq("responsavel_id", responsavelId));
     if (error) return traduzir(error, erroFechado);
-    if ((achadas ?? []).length !== ids.length) return falha(ERRO_ATIVIDADE_INVALIDA);
+    // Atividade apagada ou passada a outra equipe enquanto o aviso esperava conexão: some do registro, a parada fica.
+    const validas = new Set((achadas ?? []).map((x) => x.id as string));
+    d.atividade_ids = ids.filter((id) => validas.has(id));
   }
 
   const linha: Linha = { ...d, funcao, turno_id: turnoId, responsavel_id: responsavelId };

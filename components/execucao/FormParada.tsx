@@ -35,6 +35,15 @@ export function funcoesDaEquipe(efetivo: { funcao: string; quantidade: number }[
 }
 
 /** Parada da equipe: uma ocorrência por função marcada (a equipe toda = todas as funções). */
+/**
+ * Atividades a enviar: as da lista atual que não foram desmarcadas (guarda-se o que foi desmarcado, então
+ * atividade nova entra marcada e atividade apagada some). null = a equipe não tem atividade no turno.
+ */
+export function atividadesMarcadas(opcoes: AtividadeRef[], desmarcadas: string[]): string[] | null {
+  if (opcoes.length === 0) return null;
+  return opcoes.filter((a) => !desmarcadas.includes(a.id)).map((a) => a.id);
+}
+
 export function montarParadas(f: FormParadaDados, novoId: () => string): DadosOcorrencia[] | string {
   if (!f.itens) {
     const d = montarParada(f, novoId());
@@ -107,8 +116,8 @@ export function FormParada({
   /** Só parte da equipe: função marcada → quantidade. */
   const [parte, setParte] = useState<Record<string, string>>({});
   const opcoes = atividades ?? [];
-  const [marcadas, setMarcadas] = useState<string[]>(() => opcoes.map((a) => a.id));
-  const comAtividades = (x: FormParadaDados): FormParadaDados => ({ ...x, atividadeIds: opcoes.length > 0 ? marcadas : null });
+  const [desmarcadas, setDesmarcadas] = useState<string[]>([]);
+  const comAtividades = (x: FormParadaDados): FormParadaDados => ({ ...x, atividadeIds: atividadesMarcadas(opcoes, desmarcadas) });
   const mudar = (p: Partial<FormParadaDados>) => setF((x) => ({ ...x, ...p }));
   const outras = destinos.filter((d) => d.id !== responsavelId && d.ativo);
   const daEquipe = equipe && equipe.length > 0 ? equipe : null;
@@ -204,8 +213,8 @@ export function FormParada({
               <input
                 type="checkbox"
                 className="h-5 w-5"
-                checked={marcadas.includes(a.id)}
-                onChange={(e) => setMarcadas((m) => (e.target.checked ? [...m, a.id] : m.filter((x) => x !== a.id)))}
+                checked={!desmarcadas.includes(a.id)}
+                onChange={(e) => setDesmarcadas((m) => (e.target.checked ? m.filter((x) => x !== a.id) : [...m, a.id]))}
               />
               {a.descricao}
             </label>

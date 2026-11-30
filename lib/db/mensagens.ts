@@ -17,7 +17,6 @@ export const ERRO_LIMITE_IA = "Limite de uso da IA neste turno — lance nos car
 export const ERRO_RELATO_TAMANHO = "Escreva até 1.000 caracteres.";
 export const ERRO_IA_INDISPONIVEL = "Não deu para organizar agora — tente de novo ou lance nos cards.";
 export const ERRO_OCORRENCIA_INVALIDA ="Este registro não vale para esta equipe. Recarregue a página.";
-export const ERRO_ATIVIDADE_INVALIDA = "Atividade não encontrada neste turno. Recarregue a página.";
 
 /** Exceções de negócio levantadas pelos triggers/funções do banco (P0001 + mensagem fixa). */
 export type ErroBanco =
