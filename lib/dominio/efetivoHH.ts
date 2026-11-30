@@ -25,6 +25,8 @@ export type Ocorrencia = {
   aguardando_responsavel_id?: string | null;
   foto_path?: string | null;
   avisado_em?: string | null;
+  /** Parada: atividades da equipe que pararam (ausente = nenhuma informada). */
+  atividade_ids?: string[];
   created_at: string;
 };
 export type Janela = { inicio: string; fim: string };
@@ -101,6 +103,7 @@ export function lerOcorrencias(x: unknown): Ocorrencia[] {
       aguardando_responsavel_id: (r.aguardando_responsavel_id as string | null) ?? null,
       foto_path: (r.foto_path as string | null) ?? null,
       avisado_em: (r.avisado_em as string | null) ?? null,
+      atividade_ids: Array.isArray(r.atividade_ids) ? r.atividade_ids.map(String) : [],
       created_at: String(r.created_at ?? ""),
     }))
     .sort((a, b) => (a.created_at === b.created_at ? a.id.localeCompare(b.id) : a.created_at.localeCompare(b.created_at)));

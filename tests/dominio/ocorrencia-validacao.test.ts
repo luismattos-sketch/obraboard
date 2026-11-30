@@ -12,7 +12,18 @@ const base: DadosOcorrencia = {
 describe("validarOcorrencia", () => {
   it("parado válido passa e apara a função", () => {
     const r = validarOcorrencia({ ...base, funcao: "  Montador " }, DIA);
-    expect(r).toEqual({ ok: true, dados: { ...base, funcao: "Montador", observacao: null, aguardando_responsavel_id: null } });
+    expect(r).toEqual({ ok: true, dados: { ...base, funcao: "Montador", observacao: null, aguardando_responsavel_id: null, atividade_ids: [] } });
+  });
+  it("parada com atividades: sem repetidas", () => {
+    const r = validarOcorrencia({ ...base, atividade_ids: [DEST, DEST, ID] }, DIA);
+    expect(r).toMatchObject({ ok: true, dados: { atividade_ids: [DEST, ID] } });
+  });
+  it("atividade com id inválido é recusada", () => {
+    expect(validarOcorrencia({ ...base, atividade_ids: ["x"] }, DIA)).toMatchObject({ ok: false, erro: "Registro inválido" });
+  });
+  it("atividades só em parada", () => {
+    const r = validarOcorrencia({ ...base, tipo: "saida", hora_fim: null, causa: null, atividade_ids: [DEST] }, DIA);
+    expect(r).toMatchObject({ ok: false, erro: "Registro inválido" });
   });
   it("hora inválida", () => {
     expect(validarOcorrencia({ ...base, hora_inicio: "25:00" }, DIA).ok).toBe(false);

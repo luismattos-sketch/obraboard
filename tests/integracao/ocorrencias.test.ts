@@ -15,7 +15,7 @@ import {
   removerOcorrenciaPlanejador,
 } from "@/lib/db/ocorrencias";
 import type { DadosOcorrencia } from "@/lib/db/validacao";
-import { ERRO_OCORRENCIA_INVALIDA, ERRO_RESPONSAVEL_INVALIDO } from "@/lib/db/mensagens";
+import { ERRO_ATIVIDADE_INVALIDA, ERRO_OCORRENCIA_INVALIDA, ERRO_RESPONSAVEL_INVALIDO } from "@/lib/db/mensagens";
 import { salvarExecucaoPlanejador } from "@/lib/db/execucao";
 import { criarClienteAdmin } from "@/lib/supabase/admin";
 import { criarUsuarioTeste, ligado, removerUsuarioTeste, VAZIO, type UsuarioTeste } from "./ajuda";
@@ -247,4 +247,44 @@ describe.skipIf(!ligado)("ocorrências do efetivo", () => {
     expect((await lerParada(c.turnoId, a.id))?.hora_fim).toBeNull();
   });
 
+  async function atividadeDe(turnoId: string, descricao: string, responsavelId: string | null): Promise<string> {
+    const a = await adicionarAtividade(u.cliente, turnoId, { descricao, unidade: "un", qtd_planejada: 1 });
+    if (!a.ok) throw new Error(a.erro);
+    const { error } = await u.cliente.from("atividades").update({ responsavel_id: responsavelId }).eq("id", a.dados.id);
+    if (error) throw new Error(error.message);
+    return a.dados.id;
+  }
+
+  it("parada da equipe com a atividade dela é aceita e lida de volta", { timeout: 60_000 }, async () => {
+    const c = await cenario();
+    const bomba = await atividadeDe(c.turnoId, "Bomba B-301", c.rita);
+    const d = aviso({ causa: "material", atividade_ids: [bomba] });
+    expect(await criarOcorrenciaCampo(c.token, d, c.rita)).toEqual({ ok: true, dados: undefined });
+    expect((await lerParada(c.turnoId, d.id))?.atividade_ids).toEqual([bomba]);
+  });
+
+  it("atividade de outra equipe é recusada", { timeout: 60_000 }, async () => {
+    const c = await cenario();
+    const daAna = await atividadeDe(c.turnoId, "Cabos", c.ana);
+    const r = await criarOcorrenciaCampo(c.token, aviso({ causa: "material", atividade_ids: [daAna] }), c.rita);
+    expect(r).toMatchObject({ ok: false, erro: ERRO_ATIVIDADE_INVALIDA });
+  });
+
+  it("reenvio com as atividades em outra ordem é sucesso", { timeout: 60_000 }, async () => {
+    const c = await cenario();
+    const a = await atividadeDe(c.turnoId, "Bomba", c.rita);
+    const b = await atividadeDe(c.turnoId, "Caldeiraria", c.rita);
+    const d = aviso({ causa: "material", atividade_ids: [a, b] });
+    expect((await criarOcorrenciaCampo(c.token, d, c.rita)).ok).toBe(true);
+    expect(await criarOcorrenciaCampo(c.token, { ...d, atividade_ids: [b, a] }, c.rita)).toEqual({ ok: true, dados: undefined });
+  });
+
+  it("equipe sem responsável: atividade sem responsável é aceita", { timeout: 60_000 }, async () => {
+    const c = await cenario();
+    const e = await salvarEfetivo(c.token, [{ funcao: "Pintor", quantidade: 2 }], [], null);
+    if (!e.ok) throw new Error(e.erro);
+    const solta = await atividadeDe(c.turnoId, "Pintura", null);
+    const r = await criarOcorrenciaCampo(c.token, aviso({ funcao: "Pintor", causa: "material", atividade_ids: [solta] }), null);
+    expect(r).toEqual({ ok: true, dados: undefined });
+  });
 });
