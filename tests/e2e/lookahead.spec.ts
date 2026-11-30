@@ -88,7 +88,11 @@ test("lookahead: importar CSV, reimportar, item manual e levar para a semana", a
   await expect(page.getByText("Manual").first()).toBeVisible();
 
   // Restrições (5.2): prazo vencido → selo "1 vencida"; "Removida" → selo some.
-  const tubo = page.getByRole("listitem").filter({ hasText: "Montar tubulação linha 3 (rev.)" }).first();
+  // Quadro em post-its: o item ocupa qua a sex; tocar abre os detalhes.
+  const postit = page.getByRole("button", { name: /^Montar tubulação linha 3 \(rev\.\)/ });
+  await expect(postit).toContainText("Livre");
+  await postit.click();
+  const tubo = page.getByRole("dialog", { name: "Montar tubulação linha 3 (rev.)" });
   await tubo.getByRole("button", { name: /^Restrições/ }).click();
   await tubo.getByRole("button", { name: "Adicionar restrição" }).click();
   await tubo.getByLabel("Tipo").selectOption({ label: "Área não liberada / interferência" });
@@ -107,9 +111,12 @@ test("lookahead: importar CSV, reimportar, item manual e levar para a semana", a
   await tubo.getByLabel("Responsável").fill("Carlos");
   await tubo.getByRole("button", { name: "Salvar" }).click();
   await expect(tubo.getByText("1 restrição aberta")).toBeVisible();
+  await tubo.getByRole("button", { name: "Voltar ao quadro" }).click();
+  await expect(postit).toContainText("Com restrição");
 
   // Levar para a semana
-  const item = page.getByRole("listitem").filter({ hasText: "Montar tubulação linha 3 (rev.)" }).first();
+  await postit.click();
+  const item = page.getByRole("dialog", { name: "Montar tubulação linha 3 (rev.)" });
   await item.getByRole("button", { name: "Levar para esta semana" }).click();
   await page.waitForURL(`**/programacao/${seg.iso}?item=*`);
   await expect(page.getByRole("heading", { name: "Do lookahead" })).toBeVisible();
@@ -122,7 +129,7 @@ test("lookahead: importar CSV, reimportar, item manual e levar para a semana", a
   await expect(page.getByText("Cronograma: 1.1")).toBeVisible();
 
   await page.goto(page.url().replace(/\/programacao\/.*/, "/lookahead"));
-  await expect(page.getByText(/Na semana de/).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Montar tubulação linha 3 \(rev\.\)/ })).toContainText("já na semana");
 
   // Roteiro da semana e pauta da reunião (5.4).
   await page.goto(page.url().replace(/\/lookahead.*/, ""));

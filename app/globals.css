@@ -25,6 +25,15 @@
   --color-alerta-clara: #fef5dc;
   --color-perigo: #c62828;
   --color-perigo-clara: #fdecea;
+  /* Papel dos post-its do Lookahead (cor = situação das restrições; sempre com texto junto). */
+  --color-postit-livre: #fff3a3;
+  --color-postit-livre-borda: #e2c93c;
+  --color-postit-restricao: #ffd8b0;
+  --color-postit-restricao-borda: #e89a52;
+  --color-postit-vencida: #f9cbc6;
+  --color-postit-vencida-borda: #d0534b;
+  --color-postit-levado: #d3e3f7;
+  --color-postit-levado-borda: #6f9bd3;
 
   --radius-botao: 10px;
   --radius-cartao: 14px;

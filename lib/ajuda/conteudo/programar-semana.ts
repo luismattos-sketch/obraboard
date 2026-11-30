@@ -10,13 +10,14 @@ export const programarSemana: Capitulo = {
       id: "lookahead",
       titulo: "Olhe as próximas semanas no Lookahead",
       texto: [
-        "Na etapa \"Lookahead\" do menu, veja o que vem nas próximas 3 a 6 semanas (escolha 3, 4, 5 ou 6 no topo). Cada semana lista os itens do cronograma cujo período cai nela; um item longo aparece em todas as semanas que cobre.",
+        "Na etapa \"Lookahead\" do menu, veja o que vem nas próximas 3 a 6 semanas (escolha 3, 4, 5 ou 6 no topo). Cada semana é um quadro com uma coluna por dia (segunda a sábado; o domingo aparece quando alguma atividade começa ou termina nele) e cada item do cronograma é um post-it esticado pelos dias que ocupa. Um item longo aparece em todas as semanas que cobre, com \"◀ desde dd/mm\" ou \"até dd/mm ▶\" quando passa da semana.",
+        "A cor do post-it mostra a situação: amarelo = livre, laranja = com restrição aberta, vermelho = restrição vencida, azul = já levado para a semana (a legenda fica no topo). Toque no post-it para abrir os detalhes: restrições, \"Levar para esta semana\" e, nos itens manuais, editar e apagar.",
         "Para trazer o cronograma da contratada, use \"Subir cronograma\". Do MS Project ou do ProjectLibre, o mais fácil é \"Salvar como\" → XML: o arquivo entra direto, só com as tarefas (os grupos ficam de fora). Do Primavera ou de outra planilha, exporte em Excel (.xlsx) ou CSV: o Frentia adivinha as colunas (código/EDT, nome, início, término e, se houver, local, quantidade e unidade) e mostra uma prévia: quantos itens são novos, quantos mudaram, quantos saem do cronograma e quais linhas foram ignoradas.",
         "Quando o cronograma for revisado, suba o arquivo de novo: cada linha é reconhecida pelo código. O que mudou é atualizado, o que sumiu fica como \"Saiu do cronograma\" e nada que já foi levado para uma semana é apagado.",
         "Sem cronograma? Use \"Adicionar item\" e monte o lookahead à mão (descrição, início e término). Itens manuais podem ser editados e apagados; os importados seguem o arquivo.",
       ],
       captura: {
-        alt: "Lookahead com as próximas semanas e os itens do cronograma em cada uma",
+        alt: "Lookahead em quadro: cada semana com colunas de segunda a sábado e os itens como post-its coloridos",
         alvo: { papel: "heading", nome: "Lookahead" },
         dispositivo: "computador",
       },
@@ -25,8 +26,8 @@ export const programarSemana: Capitulo = {
       id: "restricoes",
       titulo: "Marque as restrições de cada item",
       texto: [
-        "No cartão do item, toque em \"Restrições\" e em \"Adicionar restrição\": escolha o tipo (material, área não liberada, segurança, falta de projeto…), descreva o que impede, informe o responsável por destravar (alguém da equipe ou do cliente) e, se quiser, o prazo.",
-        "O item mostra quantas restrições estão abertas; se alguma passou do prazo, o selo fica vermelho com \"vencida\". Quando a trava for resolvida, toque em \"Removida\" — ela vai para \"Removidas\" e pode ser reaberta.",
+        "Toque no post-it do item e, nos detalhes, em \"Restrições\" e em \"Adicionar restrição\": escolha o tipo (material, área não liberada, segurança, falta de projeto…), descreva o que impede, informe o responsável por destravar (alguém da equipe ou do cliente) e, se quiser, o prazo.",
+        "O post-it fica laranja enquanto houver restrição aberta e vermelho se alguma passou do prazo (nos detalhes, o selo mostra quantas e \"vencida\"). Quando a trava for resolvida, toque em \"Removida\" — ela vai para \"Removidas\" e pode ser reaberta.",
         "Use a lista na reunião semanal: o objetivo é chegar à semana com o item sem restrição aberta.",
       ],
       captura: {
@@ -39,13 +40,13 @@ export const programarSemana: Capitulo = {
       id: "levar-lookahead",
       titulo: "Leve o item para a semana",
       texto: [
-        "Em \"Levar para esta semana\", o Frentia abre a programação daquela semana (cria o rascunho se ainda não existe) com o formulário preenchido: descrição, local, unidade, dias do período e meta igual à quantidade do item. Ajuste a meta, o responsável e a equipe para o que cabe na semana.",
-        "Para quebrar um item grande em partes, leve-o de novo e mude a descrição e a meta. No Lookahead, o item passa a mostrar \"Na semana de dd/mm\"; se o cronograma mudar depois, aparece \"Mudou desde que foi levado\" (a atividade da semana não muda sozinha).",
+        "Nos detalhes do post-it, em \"Levar para esta semana\", o Frentia abre a programação daquela semana (cria o rascunho se ainda não existe) com o formulário preenchido: descrição, local, unidade, dias do período e meta igual à quantidade do item. Ajuste a meta, o responsável e a equipe para o que cabe na semana.",
+        "Para quebrar um item grande em partes, leve-o de novo e mude a descrição e a meta. No Lookahead, o post-it fica azul (ou mostra \"já na semana\") e os detalhes dizem \"Na semana de dd/mm\"; se o cronograma mudar depois, aparece \"mudou\" no post-it e \"Mudou desde que foi levado\" nos detalhes (a atividade da semana não muda sozinha).",
         "Se o item tem restrição aberta, o formulário mostra quais são e pede \"Por que entra mesmo assim?\". A atividade entra com o selo \"Entrou com restrição\" e o motivo, e a Análise mostra depois quantas dessas foram cumpridas.",
         "Semana já programada não recebe itens do lookahead.",
       ],
       captura: {
-        alt: "Item do lookahead com o botão Levar para esta semana",
+        alt: "Detalhes do post-it com o botão Levar para esta semana",
         alvo: { papel: "button", nome: "Levar para esta semana" },
         dispositivo: "computador",
       },
