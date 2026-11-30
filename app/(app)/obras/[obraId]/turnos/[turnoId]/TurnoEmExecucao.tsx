@@ -212,6 +212,7 @@ export function TurnoEmExecucao({
           estadoFoto={mov.estadoFoto}
           contexto={contexto}
           efetivo={[]}
+          atividades={[]}
           destinos={responsaveis}
           criar={() => {}}
           encerrar={(id, hora) => void mov.encerrar(id, hora)}
@@ -250,6 +251,7 @@ export function TurnoEmExecucao({
           responsaveis={responsaveis}
           efetivo={efetivo}
           opcoesFuncao={opcoesFuncao}
+          atividades={atividades}
           equipesIniciais={[...new Set(atividades.map((a) => a.responsavel_id))]}
           salvar={(id, l, esperado) => corrigirEfetivo(turnoId, id, l, esperado)}
           notaDe={(id) => {

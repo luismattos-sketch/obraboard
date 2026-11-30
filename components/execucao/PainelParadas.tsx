@@ -9,6 +9,7 @@ import { horaAgoraSaoPaulo } from "@/lib/dominio/entrada";
 import type { ResponsavelRef } from "@/lib/dominio/quadro";
 import type { Periodo } from "@/lib/dominio/tipos";
 import { linkWhatsapp, mensagemParada, mensagemRetomada } from "@/lib/dominio/whatsapp";
+import type { AtividadeRef } from "@/lib/dominio/paradaAtividades";
 import { FormParada, funcoesDaEquipe, montarParadas } from "./FormParada";
 import type { OcorrenciaNaTela } from "./OcorrenciasEfetivo";
 
@@ -26,6 +27,8 @@ export type PropsPainelParadas = {
   contexto: { obra: string; data: string; periodo: Periodo; whatsapp: string | null };
   /** Efetivo da equipe (formulário "Avisar parada": o padrão é a equipe toda). */
   efetivo: { funcao: string; quantidade: number }[];
+  /** Atividades da equipe no turno (aviso pergunta qual parou; cartão mostra o nome). */
+  atividades: AtividadeRef[];
   destinos: ResponsavelRef[];
   somenteLeitura?: boolean;
   /** Turno do planejador: todas as equipes, com "Voltamos a trabalhar" e WhatsApp (avisar é pelo efetivo de cada equipe). */
@@ -75,6 +78,7 @@ export function PainelParadas(p: PropsPainelParadas) {
           responsavelId={p.responsavelId}
           funcoes={equipe.map((e) => e.funcao)}
           equipe={equipe}
+          atividades={p.atividades}
           destinos={p.destinos}
           cancelar={() => setAberto(false)}
           enviar={(f, foto) => {

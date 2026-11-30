@@ -27,6 +27,8 @@ type Props = {
   /** Equipe prevista por responsável (soma das atividades), mostrada enquanto a equipe não tem efetivo gravado. */
   previsto?: Map<string | null, LinhaEfetivo[]>;
   salvar: (responsavelId: string | null, linhas: LinhaEfetivo[], esperado: LinhaEfetivo[]) => Promise<Resultado<unknown>>;
+  /** Atividades do turno (o aviso de parada pergunta qual delas parou). */
+  atividades?: { id: string; descricao: string; responsavel_id: string | null }[];
   /** Texto curto embaixo da equipe (ex.: última alteração, só no planejador). */
   notaDe?: (responsavelId: string | null) => string | null;
   /** Empréstimo, saída antes e parados (turno em andamento). Ausente = só as linhas de efetivo. */
@@ -57,6 +59,7 @@ export function EfetivoPorEquipe({
   responsaveis,
   efetivo,
   opcoesFuncao,
+  atividades,
   somenteLeitura,
   adicionarEquipe = true,
   equipesIniciais = [],
@@ -109,6 +112,7 @@ export function EfetivoPorEquipe({
         destinos={responsaveis}
         nome={nome}
         resumo={hh?.equipes.find((e) => e.responsavel_id === id) ?? null}
+        atividades={(atividades ?? []).filter((a) => a.responsavel_id === id)}
         somenteLeitura={somenteLeitura}
         criar={(d, foto) => mov.criar(id, d, foto ?? null)}
         remover={mov.remover}

@@ -6,6 +6,7 @@ import { Aviso } from "@/components/ui/Aviso";
 import type { DadosOcorrencia } from "@/lib/db/validacao";
 import { descreverOcorrencia, type HHEquipe, type Ocorrencia, type TipoOcorrencia } from "@/lib/dominio/efetivoHH";
 import { hhBR } from "@/lib/dominio/formato";
+import type { AtividadeRef } from "@/lib/dominio/paradaAtividades";
 import type { ResponsavelRef } from "@/lib/dominio/quadro";
 import { CAUSAS, type Causa } from "@/lib/dominio/tipos";
 import { FormParada, montarParada } from "./FormParada";
@@ -152,6 +153,7 @@ export function OcorrenciasEfetivo({
   destinos,
   nome,
   resumo,
+  atividades,
   somenteLeitura,
   criar,
   remover,
@@ -164,6 +166,8 @@ export function OcorrenciasEfetivo({
   destinos: ResponsavelRef[];
   nome: (id: string | null) => string;
   resumo: HHEquipe | null;
+  /** Atividades desta equipe no turno (pergunta "Qual atividade parou?"). */
+  atividades?: AtividadeRef[];
   somenteLeitura?: boolean;
   criar: (d: DadosOcorrencia, foto?: File | null) => Promise<unknown> | void;
   remover: (id: string) => Promise<unknown> | void;
@@ -223,6 +227,7 @@ export function OcorrenciasEfetivo({
           funcoes={aberto.funcoes}
           destinos={destinos}
           emprestimoId={aberto.emprestimoId}
+          atividades={atividades}
           cancelar={() => setAberto(null)}
           enviar={(f, foto) => {
             const d = montarParada(f, crypto.randomUUID());
