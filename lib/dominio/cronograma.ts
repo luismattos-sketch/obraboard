@@ -173,3 +173,41 @@ export function diasDoItemNaSemana(item: { inicio: string; fim: string }, segund
 
 export const mudouDesdeLevado = (item: { updated_at: string }, ultimaLevadaEm: string | null) =>
   ultimaLevadaEm !== null && new Date(item.updated_at).getTime() > new Date(ultimaLevadaEm).getTime();
+
+export type PostitNoQuadro<T> = {
+  item: T;
+  /** Índice da 1ª coluna (0 = segunda) e quantas colunas ocupa. */
+  coluna: number;
+  span: number;
+  /** Começou antes da segunda / termina depois do fim da semana. */
+  antes: boolean;
+  depois: boolean;
+};
+
+/**
+ * Quadro de uma semana do lookahead: colunas seg a sáb (domingo só se alguma atividade começa ou termina nele)
+ * e um post-it por item, esticado pelos dias que ele ocupa na semana.
+ */
+export function quadroDaSemana<T extends { inicio: string; fim: string }>(itens: T[], segunda: string) {
+  const sabado = somarDias(segunda, 5);
+  const domingo = somarDias(segunda, 6);
+  const daSemana = itensDaSemana(itens, segunda);
+  // Atividade longa que só atravessa o domingo não abre a coluna; começar ou terminar nele, sim.
+  const comDomingo = daSemana.some((i) => i.inicio === domingo || i.fim === domingo);
+  const ultimo = comDomingo ? domingo : sabado;
+  const indice = (data: string) => Math.round((Date.parse(`${data}T00:00:00Z`) - Date.parse(`${segunda}T00:00:00Z`)) / 86_400_000);
+  const postits: PostitNoQuadro<T>[] = daSemana.map((item) => {
+    const ini = item.inicio < segunda ? segunda : item.inicio;
+    const fim = item.fim > ultimo ? ultimo : item.fim;
+    const coluna = Math.min(indice(ini), indice(ultimo));
+    return { item, coluna, span: Math.max(1, indice(fim) - coluna + 1), antes: item.inicio < segunda, depois: item.fim > ultimo };
+  });
+  postits.sort((a, b) => a.coluna - b.coluna || b.span - a.span);
+  const dias = Array.from({ length: comDomingo ? 7 : 6 }, (_, d) => d as DiaSemana);
+  return { dias, postits };
+}
+
+export type CorPostit = "livre" | "restricao" | "vencida" | "levado";
+/** Cor do post-it: restrição vencida > restrição aberta > já levado para uma semana > livre. */
+export const corDoPostit = (r: { abertas: number; vencidas: number }, levado: boolean): CorPostit =>
+  r.vencidas > 0 ? "vencida" : r.abertas > 0 ? "restricao" : levado ? "levado" : "livre";

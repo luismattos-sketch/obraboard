@@ -106,8 +106,6 @@ test("capturas do manual", async ({ browser, page: pl, request }) => {
   if (!crono.ok) throw new Error(crono.erro);
   const manual = await salvarItemManual(c, obraId, { descricao: "Liberar PT da área 2 com o cliente", inicio: prox, fim: prox, local: null, unidade: null, quantidade: null });
   if (!manual.ok) throw new Error(manual.erro);
-  await pl.goto(`${obraUrl}/lookahead`);
-  await fotografar(pl, "programar-semana", "lookahead");
   // Item 5.2: duas restrições no item 3.1.1 (uma removida) e o painel aberto.
   const tubo = (await listarItensCronograma(c, obraId)).find((i) => i.codigo === "3.1.1")!;
   for (const r of [
@@ -117,9 +115,13 @@ test("capturas do manual", async ({ browser, page: pl, request }) => {
     const s = await salvarRestricao(c, tubo.id, r);
     if (!s.ok) throw new Error(s.erro);
   }
+  // Quadro em post-its: tocar no post-it abre os detalhes (levar, restrições).
   await pl.goto(`${obraUrl}/lookahead`);
+  await fotografar(pl, "programar-semana", "lookahead");
+  await pl.getByRole("button", { name: /^Montar tubulação da linha 3/ }).first().click();
+  const detalhe = pl.getByRole("dialog");
   await fotografar(pl, "programar-semana", "levar-lookahead");
-  await pl.getByRole("listitem").filter({ hasText: "Montar tubulação da linha 3" }).getByRole("button", { name: /^Restrições/ }).click();
+  await detalhe.getByRole("button", { name: /^Restrições/ }).click();
   await fotografar(pl, "programar-semana", "restricoes");
   // Item 5.4: roteiro da semana e pauta da reunião.
   await pl.goto(obraUrl);
