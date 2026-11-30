@@ -236,7 +236,7 @@ test("capturas do manual", async ({ browser, page: pl, request }) => {
   await expect(cartao("Pintura do guarda-corpo").getByText("Salvo ✓")).toBeVisible({ timeout: 20_000 });
   const paradas = cel.getByRole("region", { name: "Paradas", exact: true });
   await paradas.getByRole("button", { name: "⚠ Avisar parada" }).click();
-  await paradas.getByLabel("Quantos parados").fill("2");
+  // Padrão: a equipe toda (os 2 pintores do João).
   await paradas.getByLabel("Por quê?").selectOption("material");
   await paradas.getByLabel("Desde").fill("09:30");
   await fotografar(cel, "campo", "parada");

@@ -4,6 +4,11 @@ import type { Novidade } from "./tipos";
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-11-29",
+    texto: "Avisar parada já vem com a equipe toda: um toque registra todas as funções paradas. Se só parte parou, escolha \"Só parte da equipe\" e marque as funções e quantos de cada. Para voltar, \"Equipe toda voltou a trabalhar\" encerra todas juntas.",
+    href: "/ajuda/campo#parada",
+  },
+  {
+    data: "2026-11-29",
     texto: "Lookahead em quadro: cada semana tem uma coluna por dia e as atividades viram post-its, esticados pelos dias que ocupam. A cor mostra a situação (livre, com restrição, restrição vencida, já na semana); toque no post-it para ver os detalhes.",
     href: "/ajuda/programar-semana#lookahead",
   },

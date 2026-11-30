@@ -64,7 +64,11 @@ test("João avisa parada pelo link → quadro e turno mostram → encerra → RD
   await cel.goto(urlJoao);
   await expect(cel.getByText("Lançando como")).toBeVisible();
   await cel.getByRole("button", { name: "⚠ Avisar parada" }).click();
-  await cel.getByLabel("Quantos parados").fill("2");
+  // Padrão é a equipe toda (3 Mecânicos); aqui só 2 pararam.
+  await expect(cel.getByRole("radio", { name: "Equipe toda (3 pessoas)" })).toBeChecked();
+  await cel.getByRole("radio", { name: "Só parte da equipe" }).check();
+  await cel.getByRole("checkbox", { name: /Mecânico/ }).check();
+  await cel.getByLabel("Quantos Mecânico parados").fill("2");
   await cel.getByLabel("Por quê?").selectOption("atividade_predecessora");
   await cel.getByLabel("Qual equipe vocês aguardam").selectOption({ label: "Carlos" });
   await cel.getByLabel("Desde").fill("10:40");

@@ -9,7 +9,7 @@ import { horaAgoraSaoPaulo } from "@/lib/dominio/entrada";
 import type { ResponsavelRef } from "@/lib/dominio/quadro";
 import type { Periodo } from "@/lib/dominio/tipos";
 import { linkWhatsapp, mensagemParada, mensagemRetomada } from "@/lib/dominio/whatsapp";
-import { FormParada, montarParada } from "./FormParada";
+import { FormParada, funcoesDaEquipe, montarParadas } from "./FormParada";
 import type { OcorrenciaNaTela } from "./OcorrenciasEfetivo";
 
 export type EstadoFoto = "enviando" | "falhou";
@@ -24,8 +24,8 @@ export type PropsPainelParadas = {
   fotos: Record<string, string>;
   estadoFoto: Record<string, EstadoFoto>;
   contexto: { obra: string; data: string; periodo: Periodo; whatsapp: string | null };
-  /** Funções da equipe (formulário "Avisar parada"). */
-  funcoes: string[];
+  /** Efetivo da equipe (formulário "Avisar parada": o padrão é a equipe toda). */
+  efetivo: { funcao: string; quantidade: number }[];
   destinos: ResponsavelRef[];
   somenteLeitura?: boolean;
   /** Turno do planejador: todas as equipes, com "Voltamos a trabalhar" e WhatsApp (avisar é pelo efetivo de cada equipe). */
@@ -42,6 +42,8 @@ const botao =
   "inline-flex min-h-12 items-center justify-center rounded-botao border border-operacional bg-superficie px-3 font-semibold text-primaria hover:bg-primaria-clara";
 const botaoAlerta =
   "min-h-12 rounded-botao border-2 border-alerta bg-superficie px-3 text-base font-semibold text-texto hover:bg-alerta/10";
+/** "Equipe toda voltou a trabalhar" (encerra todas as paradas abertas da equipe). */
+const TODAS = "__todas__";
 const campo =
   "min-h-12 rounded-botao border border-borda bg-superficie px-3 text-base text-texto focus-visible:outline-2 focus-visible:outline-operacional";
 
@@ -54,8 +56,12 @@ export function PainelParadas(p: PropsPainelParadas) {
   const daEquipe = (o: OcorrenciaNaTela) => p.responsavelId === null || o.responsavel_id === p.responsavelId;
   const abertas = p.ocorrencias.filter((o) => o.tipo === "parado" && !o.hora_fim && daEquipe(o));
   const voltaram = p.ocorrencias.filter((o) => retomadas.includes(o.id) && o.hora_fim && !o.pendente);
-  const podeRegistrar = !p.somenteLeitura && p.responsavelId !== null && p.funcoes.length > 0;
+  const equipe = funcoesDaEquipe(p.efetivo);
+  const podeRegistrar = !p.somenteLeitura && p.responsavelId !== null && equipe.length > 0;
   const ctx = (o: OcorrenciaNaTela) => ({ ...p.contexto, equipe: p.nome(o.responsavel_id) });
+  // Mais de uma parada aberta da equipe (ex.: equipe toda, uma por função): volta todas de uma vez.
+  const podeVoltarTodas =
+    !p.somenteLeitura && p.responsavelId !== null && abertas.length > 1 && abertas.every((o) => !o.pendente);
 
   return (
     <section className="flex flex-col gap-3" aria-label="Paradas">
@@ -67,19 +73,49 @@ export function PainelParadas(p: PropsPainelParadas) {
       {aberto && (
         <FormParada
           responsavelId={p.responsavelId}
-          funcoes={p.funcoes}
+          funcoes={equipe.map((e) => e.funcao)}
+          equipe={equipe}
           destinos={p.destinos}
           cancelar={() => setAberto(false)}
           enviar={(f, foto) => {
-            const d = montarParada(f, crypto.randomUUID());
-            if (typeof d === "string") return setErro(d);
+            const lista = montarParadas(f, () => crypto.randomUUID());
+            if (typeof lista === "string") return setErro(lista);
             setErro(null);
             setAberto(false);
-            p.criar(d, foto);
+            // A foto vai na primeira parada (a da equipe toda é uma foto só).
+            lista.forEach((d, i) => p.criar(d, i === 0 ? foto : null));
           }}
         />
       )}
       {erro && <Aviso tom="alerta">{erro}</Aviso>}
+
+      {podeVoltarTodas && (
+        encerrando?.id === TODAS ? (
+          <div className="flex flex-wrap items-end gap-2">
+            <label className="flex flex-col text-sm text-texto-suave">
+              Equipe toda voltou às
+              <input type="time" className={campo} value={encerrando.hora} onChange={(e) => setEncerrando({ id: TODAS, hora: e.target.value })} />
+            </label>
+            <button
+              type="button"
+              className={botao}
+              onClick={() => {
+                if (!encerrando.hora) return;
+                for (const o of abertas) p.encerrar(o.id, encerrando.hora);
+                setRetomadas((r) => [...r, ...abertas.map((o) => o.id)]);
+                setEncerrando(null);
+              }}
+            >
+              Confirmar
+            </button>
+            <button type="button" className="min-h-12 px-2 text-texto-suave underline" onClick={() => setEncerrando(null)}>Cancelar</button>
+          </div>
+        ) : (
+          <button type="button" className={botao} onClick={() => setEncerrando({ id: TODAS, hora: horaAgoraSaoPaulo() })}>
+            Equipe toda voltou a trabalhar
+          </button>
+        )
+      )}
 
       {abertas.map((o) => {
         const foto = o.foto_path ? p.fotos[o.foto_path] : undefined;
