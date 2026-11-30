@@ -218,8 +218,14 @@ describe("quadro: paradas abertas e equipes que terminaram", () => {
     });
   it("com agora: duração e HH parado até agora", () => {
     const m = montarQuadro(comParada(), "13:15");
-    expect(m.paradas).toEqual([{ equipe: "João", texto: "2 Mecânico parados desde 10:40 · Falta material", desde: "10:40", duracaoMin: 155 }]);
+    expect(m.paradas).toEqual([{ principal: "2 Mecânicos parados · Falta material", detalhe: "João", desde: "10:40", duracaoMin: 155 }]);
     expect(m.faixas.find((f) => f.responsavel?.id === "j")!.resumo.hhParado).toBeCloseTo(3.2);
+  });
+  it("parada com a atividade: começa pelo nome dela", () => {
+    const e = comParada();
+    const m = montarQuadro({ ...e, ocorrencias: e.ocorrencias!.map((o) => ({ ...o, atividade_ids: [e.atividades[0].id] })) }, "13:15");
+    expect(m.paradas[0].principal).toBe(`${e.atividades[0].descricao} · Falta material`);
+    expect(m.paradas[0].detalhe).toBe("João · 2 Mecânicos");
   });
   it("sem agora: sem duração (conta até o fim do turno)", () => {
     expect(montarQuadro(comParada()).paradas[0].duracaoMin).toBeNull();

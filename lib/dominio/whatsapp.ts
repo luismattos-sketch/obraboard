@@ -26,11 +26,13 @@ type Contexto = { obra: string; data: string; periodo: Periodo; equipe: string }
 const ddmm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 const onde = (c: Contexto) => `${c.obra} · ${ddmm(c.data)} ${ROTULO_PERIODO[c.periodo]}`;
 
-export function mensagemParada(p: Contexto & { o: Ocorrencia; aguardando: string | null }): string {
+/** `atividades`: nomes das atividades paradas ("" = nenhuma informada). */
+export function mensagemParada(p: Contexto & { o: Ocorrencia; aguardando: string | null; atividades: string }): string {
   const q = p.o.quantidade;
   const motivo = p.o.causa ? `${CAUSAS[p.o.causa]}${p.aguardando ? ` (${p.aguardando})` : ""}` : "—";
   return [
     `⚠ Parada — ${onde(p)}`,
+    ...(p.atividades ? [`Atividade: ${p.atividades}`] : []),
     `${p.equipe}: ${pessoas(q, p.o.funcao)} ${q === 1 ? "parado" : "parados"} desde ${horaCurta(p.o.hora_inicio)}`,
     `Motivo: ${motivo}`,
     ...(p.o.observacao ? [p.o.observacao] : []),

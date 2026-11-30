@@ -32,17 +32,22 @@ describe("linkWhatsapp", () => {
 
 describe("mensagens", () => {
   it("parada com equipe aguardada e observação", () => {
-    expect(mensagemParada({ ...ctx, o: parada(), aguardando: "Carlos" })).toBe(
+    expect(mensagemParada({ ...ctx, o: parada(), aguardando: "Carlos", atividades: "" })).toBe(
       "⚠ Parada — Caldeira 3 · 16/11 Diurno\nJoão: 2 Mecânicos parados desde 10:40\nMotivo: Aguardando outra equipe (Carlos)\nrolamento 6312",
     );
   });
   it("parada sem aguardando nem observação", () => {
-    expect(mensagemParada({ ...ctx, o: parada({ causa: "material", observacao: null, aguardando_responsavel_id: null }), aguardando: null })).toBe(
+    expect(mensagemParada({ ...ctx, o: parada({ causa: "material", observacao: null, aguardando_responsavel_id: null }), aguardando: null, atividades: "" })).toBe(
       "⚠ Parada — Caldeira 3 · 16/11 Diurno\nJoão: 2 Mecânicos parados desde 10:40\nMotivo: Falta material",
     );
   });
+  it("com atividade: linha logo depois do cabeçalho", () => {
+    expect(mensagemParada({ ...ctx, o: parada({ observacao: null }), aguardando: "Carlos", atividades: "Bomba B-301" })).toBe(
+      "⚠ Parada — Caldeira 3 · 16/11 Diurno\nAtividade: Bomba B-301\nJoão: 2 Mecânicos parados desde 10:40\nMotivo: Aguardando outra equipe (Carlos)",
+    );
+  });
   it("uma pessoa: singular", () => {
-    expect(mensagemParada({ ...ctx, o: parada({ quantidade: 1, observacao: null }), aguardando: "Carlos" })).toContain("João: 1 Mecânico parado desde 10:40");
+    expect(mensagemParada({ ...ctx, o: parada({ quantidade: 1, observacao: null }), aguardando: "Carlos", atividades: "" })).toContain("João: 1 Mecânico parado desde 10:40");
   });
   it("retomada", () => {
     expect(mensagemRetomada({ ...ctx, o: parada({ hora_fim: "13:15:00" }) })).toBe(

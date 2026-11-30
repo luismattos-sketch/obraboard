@@ -96,8 +96,8 @@ describe("Quadro: paradas abertas e terminou", () => {
   it("faixa vermelha com duração e equipe aguardada", () => {
     const h = renderToStaticMarkup(<Quadro modelo={montarQuadro(e(), "13:15")} visao="checkout" />);
     expect(h).toContain('role="alert"');
-    expect(h).toContain("2 Eletricista parados desde 10:40 · Aguardando outra equipe (Marcos)");
-    expect(h).toContain("(2h35)");
+    expect(h).toContain("⚠ 2 Eletricistas parados · Aguardando outra equipe (Marcos) · 2h35");
+    expect(h).toMatch(/<span class="[^"]*text-sm[^"]*">Marcos<\/span>/);
     expect(h).toContain("✓ terminou 15:20");
   });
   it("sem paradas: sem alerta", () => {

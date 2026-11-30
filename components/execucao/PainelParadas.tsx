@@ -121,7 +121,7 @@ export function PainelParadas(p: PropsPainelParadas) {
         const foto = o.foto_path ? p.fotos[o.foto_path] : undefined;
         const estado = p.estadoFoto[o.id];
         const confirmada = !o.pendente;
-        const texto = mensagemParada({ ...ctx(o), o, aguardando: o.aguardando_responsavel_id ? p.nome(o.aguardando_responsavel_id) : null });
+        const texto = mensagemParada({ ...ctx(o), o, aguardando: o.aguardando_responsavel_id ? p.nome(o.aguardando_responsavel_id) : null, atividades: "" });
         return (
           <div key={o.id} className="flex flex-col gap-2 rounded-cartao border-2 border-perigo bg-perigo/5 p-3" role="status">
             <p className="font-semibold text-texto">
