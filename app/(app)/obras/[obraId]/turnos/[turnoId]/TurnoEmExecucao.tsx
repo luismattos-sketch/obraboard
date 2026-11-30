@@ -211,7 +211,7 @@ export function TurnoEmExecucao({
           fotos={fotos}
           estadoFoto={mov.estadoFoto}
           contexto={contexto}
-          funcoes={[]}
+          efetivo={[]}
           destinos={responsaveis}
           criar={() => {}}
           encerrar={(id, hora) => void mov.encerrar(id, hora)}

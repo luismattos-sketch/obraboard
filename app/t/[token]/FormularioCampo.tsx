@@ -323,7 +323,7 @@ export function FormularioCampo({
         fotos={turno.fotos}
         estadoFoto={mov.estadoFoto}
         contexto={contexto}
-        funcoes={[...new Set(turno.efetivo.map((e) => e.funcao))]}
+        efetivo={turno.efetivo.filter((e) => e.responsavel_id === responsavelId)}
         destinos={responsaveis}
         somenteLeitura={somenteLeitura || responsavelId === null}
         criar={(d, foto) => void mov.criar(responsavelId, d, foto)}

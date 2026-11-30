@@ -82,8 +82,8 @@ export const campo: Capitulo = {
       id: "parada",
       titulo: "Registre uma parada",
       texto: [
-        "A equipe parou? Toque em \"⚠ Avisar parada\". Diga \"Quantos parados\", a função, \"Por quê?\" (por exemplo, \"Aguardando outra equipe\" e qual equipe), \"Desde\" que horas e, se quiser, tire uma foto. Toque em \"Registrar parada\".",
-        "O planejador vê o aviso na hora. Quando voltarem, toque em \"Voltamos a trabalhar\" e informe o horário.",
+        "A equipe parou? Toque em \"⚠ Avisar parada\". O padrão é \"Equipe toda\"; se só parte parou, toque em \"Só parte da equipe\", marque as funções e ajuste quantos de cada. Diga \"Por quê?\" (por exemplo, \"Aguardando outra equipe\" e qual equipe), \"Desde\" que horas e, se quiser, tire uma foto. Toque em \"Registrar parada\".",
+        "O planejador vê o aviso na hora. Quando voltarem, toque em \"Voltamos a trabalhar\" e informe o horário. Com mais de uma função parada, \"Equipe toda voltou a trabalhar\" encerra todas de uma vez.",
       ],
       captura: {
         alt: "Formulário de aviso de parada no celular",

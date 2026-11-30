@@ -20,7 +20,33 @@ export type FormParadaDados = {
   observacao: string;
   /** Parada dos recebidos por empréstimo. */
   emprestimoId: string | null;
+  /** "Avisar parada" da equipe: uma parada por função (no lugar de quantidade/função). */
+  itens?: { funcao: string; quantidade: string }[] | null;
 };
+
+/** Efetivo da equipe somado por função (só quem tem gente). */
+export function funcoesDaEquipe(efetivo: { funcao: string; quantidade: number }[]): { funcao: string; quantidade: number }[] {
+  const soma = new Map<string, number>();
+  for (const e of efetivo) if (e.quantidade > 0) soma.set(e.funcao, (soma.get(e.funcao) ?? 0) + e.quantidade);
+  return [...soma].map(([funcao, quantidade]) => ({ funcao, quantidade }));
+}
+
+/** Parada da equipe: uma ocorrência por função marcada (a equipe toda = todas as funções). */
+export function montarParadas(f: FormParadaDados, novoId: () => string): DadosOcorrencia[] | string {
+  if (!f.itens) {
+    const d = montarParada(f, novoId());
+    return typeof d === "string" ? d : [d];
+  }
+  const itens = f.itens.filter((i) => i.quantidade !== "" && Number(i.quantidade) !== 0);
+  if (itens.length === 0) return "Escolha quem parou";
+  const lista: DadosOcorrencia[] = [];
+  for (const i of itens) {
+    const d = montarParada({ ...f, funcao: i.funcao, quantidade: i.quantidade, itens: null }, novoId());
+    if (typeof d === "string") return d === "Informe a quantidade" ? `Informe quantos ${i.funcao} pararam` : d;
+    lista.push(d);
+  }
+  return lista;
+}
 
 export function montarParada(f: FormParadaDados, id: string): DadosOcorrencia | string {
   const quantidade = Number(f.quantidade);
@@ -47,6 +73,7 @@ export const rotuloCausa = (c: Causa) => `${CAUSAS[c]}${GRUPO_CAUSA[c] === "exte
 export function FormParada({
   responsavelId,
   funcoes,
+  equipe,
   destinos,
   emprestimoId = null,
   inicial,
@@ -55,6 +82,8 @@ export function FormParada({
 }: {
   responsavelId: string | null;
   funcoes: string[];
+  /** "Avisar parada" da equipe: efetivo por função; o padrão é a equipe toda parada. */
+  equipe?: { funcao: string; quantidade: number }[];
   destinos: ResponsavelRef[];
   emprestimoId?: string | null;
   inicial?: Partial<FormParadaDados>;
@@ -66,17 +95,74 @@ export function FormParada({
     emprestimoId, ...inicial,
   }));
   const [foto, setFoto] = useState<File | null>(null);
+  const [quem, setQuem] = useState<"toda" | "parte">("toda");
+  /** Só parte da equipe: função marcada → quantidade. */
+  const [parte, setParte] = useState<Record<string, string>>({});
   const mudar = (p: Partial<FormParadaDados>) => setF((x) => ({ ...x, ...p }));
   const outras = destinos.filter((d) => d.id !== responsavelId && d.ativo);
+  const daEquipe = equipe && equipe.length > 0 ? equipe : null;
+  const total = daEquipe?.reduce((s, e) => s + e.quantidade, 0) ?? 0;
   return (
     <form
       className="flex flex-col gap-2 rounded-botao border border-alerta p-3"
       onSubmit={(e) => {
         e.preventDefault();
-        enviar(f, foto);
+        if (!daEquipe) return enviar(f, foto);
+        const itens =
+          quem === "toda"
+            ? daEquipe.map((x) => ({ funcao: x.funcao, quantidade: String(x.quantidade) }))
+            : daEquipe.filter((x) => x.funcao in parte).map((x) => ({ funcao: x.funcao, quantidade: parte[x.funcao] }));
+        enviar({ ...f, itens }, foto);
       }}
     >
       <p className="font-semibold text-texto">⚠ Parada</p>
+      {daEquipe ? (
+        <fieldset className="flex flex-col gap-2">
+          <legend className="text-sm text-texto-suave">Quem parou?</legend>
+          <label className="flex min-h-12 items-center gap-2 text-texto">
+            <input type="radio" name="quem-parou" className="h-5 w-5" checked={quem === "toda"} onChange={() => setQuem("toda")} />
+            Equipe toda ({total} {total === 1 ? "pessoa" : "pessoas"})
+          </label>
+          <label className="flex min-h-12 items-center gap-2 text-texto">
+            <input type="radio" name="quem-parou" className="h-5 w-5" checked={quem === "parte"} onChange={() => setQuem("parte")} />
+            Só parte da equipe
+          </label>
+          {quem === "parte" &&
+            daEquipe.map((x) => {
+              const marcada = x.funcao in parte;
+              return (
+                <div key={x.funcao} className="flex items-center gap-2 pl-7">
+                  <label className="flex min-h-12 min-w-0 flex-1 items-center gap-2 text-texto">
+                    <input
+                      type="checkbox"
+                      className="h-5 w-5"
+                      checked={marcada}
+                      onChange={(e) =>
+                        setParte((m) => {
+                          const n = { ...m };
+                          if (e.target.checked) n[x.funcao] = String(x.quantidade);
+                          else delete n[x.funcao];
+                          return n;
+                        })
+                      }
+                    />
+                    {x.funcao} <span className="text-sm text-texto-suave">(de {x.quantidade})</span>
+                  </label>
+                  {marcada && (
+                    <input
+                      aria-label={`Quantos ${x.funcao} parados`}
+                      inputMode="numeric"
+                      maxLength={3}
+                      className={`${campo} w-20 text-center`}
+                      value={parte[x.funcao]}
+                      onChange={(e) => setParte((m) => ({ ...m, [x.funcao]: e.target.value.replace(/\D/g, "") }))}
+                    />
+                  )}
+                </div>
+              );
+            })}
+        </fieldset>
+      ) : (
       <div className="flex gap-2">
         <input
           aria-label="Quantos parados"
@@ -97,6 +183,7 @@ export function FormParada({
           <span className="flex min-h-12 items-center text-texto">{f.funcao}</span>
         )}
       </div>
+      )}
       <select aria-label="Por quê?" className={campo} value={f.causa} onChange={(e) => mudar({ causa: e.target.value })}>
         <option value="">Por quê?</option>
         {(Object.keys(CAUSAS) as Causa[]).map((c) => (

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { BotaoTerminei } from "@/components/execucao/BotaoTerminei";
-import { FormParada, montarParada, type FormParadaDados } from "@/components/execucao/FormParada";
+import { FormParada, funcoesDaEquipe, montarParada, montarParadas, type FormParadaDados } from "@/components/execucao/FormParada";
 import { PainelParadas, type PropsPainelParadas } from "@/components/execucao/PainelParadas";
 import type { OcorrenciaNaTela } from "@/components/execucao/OcorrenciasEfetivo";
 
@@ -36,7 +36,50 @@ describe("montarParada", () => {
   });
 });
 
+describe("montarParadas (equipe)", () => {
+  let n = 0;
+  const novoId = () => `id-${++n}`;
+  it("uma parada por função, com a mesma causa e hora", () => {
+    n = 0;
+    const r = montarParadas(form({ itens: [{ funcao: "Mecânico", quantidade: "3" }, { funcao: "Soldador", quantidade: "2" }] }), novoId);
+    expect(r).toEqual([
+      expect.objectContaining({ id: "id-1", funcao: "Mecânico", quantidade: 3, causa: "material", hora_inicio: "10:40" }),
+      expect.objectContaining({ id: "id-2", funcao: "Soldador", quantidade: 2, causa: "material", hora_inicio: "10:40" }),
+    ]);
+  });
+  it("sem função marcada pede quem parou", () => {
+    expect(montarParadas(form({ itens: [] }), novoId)).toBe("Escolha quem parou");
+  });
+  it("quantidade inválida diz a função", () => {
+    expect(montarParadas(form({ itens: [{ funcao: "Soldador", quantidade: "x" }] }), novoId)).toBe("Informe quantos Soldador pararam");
+  });
+  it("sem itens: a parada de uma função, como antes", () => {
+    expect(montarParadas(form(), novoId)).toEqual([expect.objectContaining({ funcao: "Mecânico", quantidade: 2 })]);
+  });
+  it("efetivo somado por função, sem as vazias", () => {
+    expect(funcoesDaEquipe([{ funcao: "Mecânico", quantidade: 2 }, { funcao: "Mecânico", quantidade: 1 }, { funcao: "Ajudante", quantidade: 0 }])).toEqual([
+      { funcao: "Mecânico", quantidade: 3 },
+    ]);
+  });
+});
+
 describe("FormParada", () => {
+  it("da equipe: equipe toda marcada por padrão, com o total de pessoas", () => {
+    const html = renderToStaticMarkup(
+      <FormParada
+        responsavelId="joao"
+        funcoes={["Mecânico", "Soldador"]}
+        equipe={[{ funcao: "Mecânico", quantidade: 3 }, { funcao: "Soldador", quantidade: 2 }]}
+        destinos={[]}
+        enviar={() => {}}
+        cancelar={() => {}}
+      />,
+    );
+    expect(html).toContain("Equipe toda (5 pessoas)");
+    expect(html).toContain("Só parte da equipe");
+    expect(html).toContain('checked=""/>Equipe toda');
+    expect(html).not.toContain("Quantos parados");
+  });
   it("mostra causas simples com a etiqueta externa e não lista a própria equipe", () => {
     const html = renderToStaticMarkup(
       <FormParada
@@ -69,7 +112,7 @@ const painel = (p: Partial<PropsPainelParadas> = {}): PropsPainelParadas => ({
   fotos: {},
   estadoFoto: {},
   contexto: { obra: "Caldeira 3", data: "2026-11-16", periodo: "diurno", whatsapp: "5511988887777" },
-  funcoes: ["Mecânico"],
+  efetivo: [{ funcao: "Mecânico", quantidade: 3 }],
   destinos: [{ id: "joao", nome: "João", ativo: true }, { id: "carlos", nome: "Carlos", ativo: true }],
   criar: () => {},
   encerrar: () => {},
@@ -112,6 +155,14 @@ describe("PainelParadas", () => {
       <PainelParadas {...painel({ ocorrencias: [aberta({ hora_fim: "13:00" }), aberta({ id: "p2", responsavel_id: "carlos" })] })} />,
     );
     expect(html).not.toContain("parados desde");
+  });
+  it("duas paradas abertas da equipe: Equipe toda voltou a trabalhar", () => {
+    const duas = [aberta(), aberta({ id: "p2", funcao: "Soldador" })];
+    expect(renderToStaticMarkup(<PainelParadas {...painel({ ocorrencias: duas })} />)).toContain("Equipe toda voltou a trabalhar");
+    expect(renderToStaticMarkup(<PainelParadas {...painel()} />)).not.toContain("Equipe toda voltou");
+  });
+  it("sem efetivo na equipe: sem Avisar parada", () => {
+    expect(renderToStaticMarkup(<PainelParadas {...painel({ efetivo: [] })} />)).not.toContain("Avisar parada");
   });
 });
 
