@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { BotaoTerminei } from "@/components/execucao/BotaoTerminei";
-import { FormParada, funcoesDaEquipe, montarParada, montarParadas, type FormParadaDados } from "@/components/execucao/FormParada";
+import { atividadesMarcadas, FormParada, funcoesDaEquipe, montarParada, montarParadas, type FormParadaDados } from "@/components/execucao/FormParada";
 import { PainelParadas, type PropsPainelParadas } from "@/components/execucao/PainelParadas";
 import type { OcorrenciaNaTela } from "@/components/execucao/OcorrenciasEfetivo";
 
@@ -16,6 +16,7 @@ describe("montarParada", () => {
     expect(montarParada(form({ observacao: " peça " }), ID)).toEqual({
       id: ID, tipo: "parado", funcao: "Mecânico", quantidade: 2, hora_inicio: "10:40", hora_fim: null,
       destino_responsavel_id: null, emprestimo_id: null, causa: "material", observacao: "peça", aguardando_responsavel_id: null,
+      atividade_ids: [],
     });
   });
   it("já voltaram: leva o fim", () => {
@@ -33,6 +34,50 @@ describe("montarParada", () => {
   });
   it("equipe aguardada é descartada se a causa mudou", () => {
     expect(montarParada(form({ causa: "material", aguardando: CARLOS }), ID)).toMatchObject({ aguardando_responsavel_id: null });
+  });
+});
+
+describe("atividades da parada", () => {
+  const A = "11111111-1111-4111-8111-111111111111";
+  const B = "22222222-2222-4222-8222-222222222222";
+  it("havia atividades e nenhuma marcada: pede a atividade", () => {
+    expect(montarParada(form({ atividadeIds: [] }), ID)).toBe("Escolha a atividade que parou");
+  });
+  it("leva as atividades marcadas; sem opções, lista vazia", () => {
+    expect(montarParada(form({ atividadeIds: [A] }), ID)).toMatchObject({ atividade_ids: [A] });
+    expect(montarParada(form(), ID)).toMatchObject({ atividade_ids: [] });
+    expect(montarParada(form({ atividadeIds: null }), ID)).toMatchObject({ atividade_ids: [] });
+  });
+  it("equipe toda: todas as paradas levam as mesmas atividades", () => {
+    const r = montarParadas(form({ atividadeIds: [A, B], itens: [{ funcao: "Mecânico", quantidade: "3" }, { funcao: "Soldador", quantidade: "1" }] }), () => crypto.randomUUID());
+    expect(r).toEqual([expect.objectContaining({ atividade_ids: [A, B] }), expect.objectContaining({ atividade_ids: [A, B] })]);
+  });
+  const formulario = (atividades?: { id: string; descricao: string }[]) =>
+    renderToStaticMarkup(
+      <FormParada responsavelId="joao" funcoes={["Mecânico"]} equipe={[{ funcao: "Mecânico", quantidade: 3 }]} atividades={atividades} destinos={[]} enviar={() => {}} cancelar={() => {}} />,
+    );
+  it("várias atividades: pergunta, todas marcadas", () => {
+    const html = formulario([{ id: A, descricao: "Bomba B-301" }, { id: B, descricao: "Caldeiraria" }]);
+    expect(html).toContain("Qual atividade parou?");
+    expect(html).toContain('checked=""/>Bomba B-301');
+    expect(html).toContain('checked=""/>Caldeiraria');
+  });
+  it("uma atividade: só o nome", () => {
+    const html = formulario([{ id: A, descricao: "Bomba B-301" }]);
+    expect(html).toContain("Atividade: Bomba B-301");
+    expect(html).not.toContain("Qual atividade parou?");
+  });
+  it("envia só as atividades que ainda existem; nova atividade entra marcada", () => {
+    // Simula o formulário aberto antes de a lista mudar: o envio usa a lista atual.
+    expect(atividadesMarcadas([{ id: A, descricao: "Bomba" }, { id: B, descricao: "Nova" }], [])).toEqual([A, B]);
+    expect(atividadesMarcadas([{ id: B, descricao: "Nova" }], [A])).toEqual([B]);
+    expect(atividadesMarcadas([{ id: A, descricao: "Bomba" }], [A])).toEqual([]);
+    expect(atividadesMarcadas([], [])).toBeNull();
+  });
+  it("equipe sem atividades: sem pergunta", () => {
+    const html = formulario(undefined);
+    expect(html).not.toContain("Qual atividade parou?");
+    expect(html).not.toContain("Atividade:");
   });
 });
 
@@ -113,6 +158,7 @@ const painel = (p: Partial<PropsPainelParadas> = {}): PropsPainelParadas => ({
   estadoFoto: {},
   contexto: { obra: "Caldeira 3", data: "2026-11-16", periodo: "diurno", whatsapp: "5511988887777" },
   efetivo: [{ funcao: "Mecânico", quantidade: 3 }],
+  atividades: [],
   destinos: [{ id: "joao", nome: "João", ativo: true }, { id: "carlos", nome: "Carlos", ativo: true }],
   criar: () => {},
   encerrar: () => {},
@@ -160,6 +206,13 @@ describe("PainelParadas", () => {
     const duas = [aberta(), aberta({ id: "p2", funcao: "Soldador" })];
     expect(renderToStaticMarkup(<PainelParadas {...painel({ ocorrencias: duas })} />)).toContain("Equipe toda voltou a trabalhar");
     expect(renderToStaticMarkup(<PainelParadas {...painel()} />)).not.toContain("Equipe toda voltou");
+  });
+  it("cartão começa pela atividade e o WhatsApp diz a atividade", () => {
+    const html = renderToStaticMarkup(
+      <PainelParadas {...painel({ atividades: [{ id: "a", descricao: "Bomba B-301" }], ocorrencias: [aberta({ atividade_ids: ["a"] })] })} />,
+    );
+    expect(html).toContain("⚠ Bomba B-301 · 2 Mecânicos parados desde 10:40");
+    expect(html).toContain(encodeURIComponent("Atividade: Bomba B-301"));
   });
   it("sem efetivo na equipe: sem Avisar parada", () => {
     expect(renderToStaticMarkup(<PainelParadas {...painel({ efetivo: [] })} />)).not.toContain("Avisar parada");

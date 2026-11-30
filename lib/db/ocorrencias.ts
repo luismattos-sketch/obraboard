@@ -55,6 +55,8 @@ const mesmaOcorrencia = (a: Linha, b: Record<string, unknown>) =>
   a.causa === (b.causa ?? null) &&
   (a.observacao ?? null) === (b.observacao ?? null) &&
   (a.aguardando_responsavel_id ?? null) === (b.aguardando_responsavel_id ?? null);
+// atividade_ids fica fora da comparação: é só exibição e o servidor descarta as que não valem (apagada/outra equipe),
+// então o reenvio do mesmo registro pode chegar com uma lista diferente da gravada.
 
 async function gravar(
   c: SupabaseClient,
@@ -121,6 +123,16 @@ async function gravar(
       .eq("obra_id", t.obra_id)
       .maybeSingle();
     if (!r) return falha(ERRO_RESPONSAVEL_INVALIDO);
+  }
+
+  const ids = d.atividade_ids ?? [];
+  if (ids.length > 0) {
+    const q = c.from("atividades").select("id").eq("turno_id", turnoId).in("id", ids);
+    const { data: achadas, error } = await (responsavelId === null ? q.is("responsavel_id", null) : q.eq("responsavel_id", responsavelId));
+    if (error) return traduzir(error, erroFechado);
+    // Atividade apagada ou passada a outra equipe enquanto o aviso esperava conexão: some do registro, a parada fica.
+    const validas = new Set((achadas ?? []).map((x) => x.id as string));
+    d.atividade_ids = ids.filter((id) => validas.has(id));
   }
 
   const linha: Linha = { ...d, funcao, turno_id: turnoId, responsavel_id: responsavelId };

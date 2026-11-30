@@ -41,6 +41,22 @@ const base = {
 };
 
 describe("TurnoEmExecucao", () => {
+  it("cartão de parada do planejador começa pela atividade", () => {
+    const atividade = { id: "a1", descricao: "Bomba B-301", responsavel_id: "j", equipe: [], unidade: "un", qtd_planejada: 1, qtd_realizada: null, causa: null, tipo: "programada" } as unknown as (typeof base.atividades)[number];
+    const html = renderToStaticMarkup(
+      <TurnoEmExecucao
+        {...base}
+        atividades={[atividade] as never}
+        responsaveis={[{ id: "j", nome: "João", ativo: true }] as never}
+        ocorrencias={[{ id: "p1", responsavel_id: "j", funcao: "Mecânico", tipo: "parado", quantidade: 2, hora_inicio: "10:40", hora_fim: null,
+          destino_responsavel_id: null, emprestimo_id: null, causa: "material", atividade_ids: ["a1"], created_at: "1" }]}
+        cabecalho={null}
+        acompanhamento={null}
+        recolhidos={null}
+      />,
+    );
+    expect(html).toContain("Bomba B-301 · 2 Mecânicos parados desde 10:40");
+  });
   it("Fechar turno no cabeçalho, acompanhamento antes, Corrigir execução recolhido", () => {
     const html = renderToStaticMarkup(
       <TurnoEmExecucao {...base} cabecalho={<h1>TITULO</h1>} acompanhamento={<p>ACOMPANHA</p>} recolhidos={<p>RECOLHIDOS</p>} />,

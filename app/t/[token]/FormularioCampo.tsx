@@ -298,6 +298,7 @@ export function FormularioCampo({
         efetivo={turno.efetivo}
         previsto={equipePrevista(turno.atividades)}
         opcoesFuncao={opcoesFuncao}
+        atividades={turno.atividades}
         somenteLeitura={leitura}
         adicionarEquipe={false}
         equipesIniciais={responsavelId !== null ? [responsavelId] : [...new Set(turno.atividades.map((a) => a.responsavel_id))]}
@@ -324,6 +325,7 @@ export function FormularioCampo({
         estadoFoto={mov.estadoFoto}
         contexto={contexto}
         efetivo={turno.efetivo.filter((e) => e.responsavel_id === responsavelId)}
+        atividades={turno.atividades.filter((a) => a.responsavel_id === responsavelId)}
         destinos={responsaveis}
         somenteLeitura={somenteLeitura || responsavelId === null}
         criar={(d, foto) => void mov.criar(responsavelId, d, foto)}

@@ -184,6 +184,10 @@ export function validarOcorrencia(
   const observacao = obsBruta ? obsBruta : null;
   const aguardando = d.aguardando_responsavel_id ?? null;
   if (d.tipo !== "parado" && (observacao !== null || aguardando !== null)) return falha("Registro inválido");
+  const brutas = d.atividade_ids ?? [];
+  if (!Array.isArray(brutas) || brutas.length > 50 || !brutas.every(ehUuid)) return falha("Registro inválido");
+  const atividade_ids = [...new Set(brutas)];
+  if (d.tipo !== "parado" && atividade_ids.length > 0) return falha("Registro inválido");
 
   let destino: string | null = null;
   let causa: Causa | null = null;
@@ -213,6 +217,7 @@ export function validarOcorrencia(
   return ok({
     id: d.id, tipo: d.tipo, funcao, quantidade: d.quantidade, hora_inicio: d.hora_inicio, hora_fim: fim,
     destino_responsavel_id: destino, emprestimo_id: emprestimoId, causa, observacao, aguardando_responsavel_id: aguardando,
+    atividade_ids,
   });
 }
 

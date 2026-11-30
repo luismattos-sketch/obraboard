@@ -1,7 +1,6 @@
 import { minutos, statusAtividade } from "./calculos";
 import {
   calcularHH,
-  descreverOcorrencia,
   horaCurta,
   intervaloDoTurno,
   janelaDoTurno,
@@ -13,6 +12,7 @@ import {
   type Recebido,
   type Terminado,
 } from "./efetivoHH";
+import { agruparParadas, textoParada } from "./paradaAtividades";
 import { compararTurnos } from "./regras";
 import type { Causa, Periodo, StatusAtividade, StatusTurno, TipoAtividade } from "./tipos";
 
@@ -96,8 +96,8 @@ export type FaixaQuadro = {
   aguarda?: string[];
   aguardadaPor?: (string | null)[];
 };
-/** Parada em aberto (faixa vermelha do topo). `duracaoMin` só quando há "agora". */
-export type ParadaQuadro = { equipe: string; texto: string; desde: string; duracaoMin: number | null };
+/** Parada em aberto (faixa vermelha do topo): o que parou e por quê; equipe/funções no detalhe. `duracaoMin` só quando há "agora". */
+export type ParadaQuadro = { principal: string; detalhe: string; desde: string; duracaoMin: number | null };
 export type ModeloQuadro = { entrada: EntradaQuadro; faixas: FaixaQuadro[]; paradas: ParadaQuadro[] };
 export type TurnoRef = { id: string; data: string; periodo: Periodo; status: StatusTurno };
 
@@ -200,12 +200,11 @@ export function montarQuadro(e: EntradaQuadro, agora?: string): ModeloQuadro {
   });
   const nome = nomeDaEquipe(e.responsaveis);
   const ag = agora ? minutos(agora) : null;
-  const paradas = paradasAbertas(e.ocorrencias ?? []).map((o) => {
-    const ini = minutos(horaCurta(o.hora_inicio));
+  const paradas = agruparParadas(paradasAbertas(e.ocorrencias ?? [])).map((grupo) => {
+    const ini = minutos(horaCurta(grupo[0].hora_inicio));
     return {
-      equipe: nome(o.responsavel_id),
-      texto: `${o.quantidade} ${o.funcao} ${descreverOcorrencia(o, nome).replace(/^\d+ /, "")}`,
-      desde: horaCurta(o.hora_inicio),
+      ...textoParada(grupo, { nome, atividades: e.atividades, efetivo: e.efetivo }),
+      desde: horaCurta(grupo[0].hora_inicio),
       duracaoMin: ag !== null && ini !== null ? duracaoAte(ini, ag) : null,
     };
   });

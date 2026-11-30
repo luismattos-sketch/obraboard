@@ -222,7 +222,8 @@ export function Quadro({ modelo, visao, navegacao, aviso, clima, aderenciaObra, 
         <section role="alert" aria-label="Paradas em aberto" className="flex flex-col gap-1 rounded-cartao bg-perigo px-4 py-3 text-white">
           {modelo.paradas.map((p, i) => (
             <p key={i} className="text-lg font-bold xl:text-2xl">
-              {`⚠ ${p.equipe} · ${p.texto}${p.duracaoMin !== null ? ` (${duracao(p.duracaoMin)})` : ""}`}
+              {`⚠ ${p.principal} · ${p.duracaoMin !== null ? duracao(p.duracaoMin) : `desde ${p.desde}`}`}
+              <span className="block text-sm font-normal opacity-90 xl:text-lg">{p.detalhe}</span>
             </p>
           ))}
         </section>
