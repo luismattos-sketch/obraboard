@@ -3,6 +3,11 @@ import type { Novidade } from "./tipos";
 
 export const NOVIDADES: Novidade[] = [
   {
+    data: "2026-12-01",
+    texto: "Resumo da semana: ao encerrar a semana, um cartão junta PPC, causas, HH parado (externas × internas), restrições abertas e extras para medição. A IA escreve um texto curto sobre esses números; você revisa, salva e manda pelo WhatsApp ou copia.",
+    href: "/ajuda/encerrar-semana#resumo-semana",
+  },
+  {
     data: "2026-11-30",
     texto: "Texto de abertura no Relatório da Obra: a IA redige um resumo do período só com o que foi registrado, citando o RDO de cada informação. Você revisa, corrige e salva; o PDF sai com a \"Visão geral do período\" no começo.",
     href: "/ajuda/fechar-turno#relatorio-obra",
