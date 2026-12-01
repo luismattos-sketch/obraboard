@@ -24,7 +24,7 @@ export const encerrarSemana: Capitulo = {
       id: "resumo-semana",
       titulo: "Gere e repasse o resumo da semana",
       texto: [
-        "Com a semana encerrada, aparece o cartão \"Resumo da semana\" logo no topo. Os números vêm direto do que foi registrado: PPC e avanço físico, causas do que não foi cumprido, HH parado por causas externas × internas (dos turnos fechados), restrições abertas hoje no Lookahead por responsável e serviços extras para medição.",
+        "Com a semana encerrada, aparece o cartão \"Resumo da semana\" logo abaixo do PPC. Os números vêm direto do que foi registrado: PPC e avanço físico, causas do que não foi cumprido, HH parado por causas externas × internas (dos turnos fechados), restrições abertas hoje no Lookahead por responsável e serviços extras para medição.",
         "Clique em \"Gerar com IA\": a IA escreve um texto curto comentando esses números, só com o que foi registrado. Revise, corrija o que quiser e clique em \"Salvar texto\". São até 10 textos gerados por semana; \"Gerar de novo\" só troca o texto depois que você salvar.",
         "\"Copiar\" e \"Enviar no WhatsApp\" levam os números e o texto salvo, prontos para mandar a quem você quiser. Sem turno fechado na semana não há o que a IA comentar, e o botão fica desativado.",
       ],
