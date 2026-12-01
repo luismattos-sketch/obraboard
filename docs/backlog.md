@@ -166,5 +166,7 @@ conta de IA"). Regra: a IA nunca inventa dado — só organiza e redige o que fo
   lembrete no momento certo; planejador vê registros incompletos.
 - **Bloco 2 — Planejamento:** importar cronograma do Project (XML/Excel); lookahead com restrições prováveis;
   pré-programação da semana (planejador confirma); sugestões pelo histórico de PPC.
-- **Bloco 3 — Dono:** IA redige o Relatório da Obra (semana/mês/final, texto imparcial; depende do 4.4); resumo
-  semanal. Data book completo na geladeira. Não usar "pleito" no app.
+- **Bloco 3 — Dono:** IA redige o Relatório da Obra (semana/mês/final, texto imparcial; depende do 4.4) — **10.9 NO AR
+  2026-11-30**; resumo semanal — **10.10 NO AR 2026-12-01** (cartão "Resumo da semana" na semana encerrada: números do
+  código + texto da IA, Copiar/Enviar no WhatsApp; migration 20261212000000). Data book completo na geladeira. Não usar
+  "pleito" no app.
