@@ -7,6 +7,7 @@ import { reabrirSemanaAcao, type EstadoSemana } from "./acoes";
 
 export function FormReabrir({ semanaId, rotulo }: { semanaId: string; rotulo: "Reabrir programação" | "Reabrir" }) {
   const [aberto, setAberto] = useState(false);
+  const [motivo, setMotivo] = useState("");
   const [estado, action, pendente] = useActionState<EstadoSemana, FormData>(reabrirSemanaAcao, null);
   if (!aberto) {
     return (
@@ -26,6 +27,8 @@ export function FormReabrir({ semanaId, rotulo }: { semanaId: string; rotulo: "R
       <textarea
         id="motivo-reabertura-semana"
         name="motivo"
+        value={motivo}
+        onChange={(e) => setMotivo(e.target.value)}
         required
         minLength={3}
         maxLength={500}
