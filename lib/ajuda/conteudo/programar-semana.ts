@@ -37,6 +37,20 @@ export const programarSemana: Capitulo = {
       },
     },
     {
+      id: "restricoes-provaveis",
+      titulo: "Peça à IA as restrições prováveis",
+      texto: [
+        "No topo do Lookahead, \"Sugerir restrições com IA\" lê as atividades das semanas que estão na tela (até 60, as que começam primeiro) e sugere o que provavelmente vai travar cada uma: PT de trabalho em altura ou a quente, andaime, liberação de área, material do cliente, guindaste… Só entra o que a descrição ou o local indicam, e nada que já esteja aberto no item.",
+        "Cada sugestão vem com tipo, descrição, responsável e prazo (o dia anterior ao início da atividade) e uma linha dizendo por quê. Para corrigir algum campo, toque em \"Editar\"; depois, em \"Aceitar\": a sugestão vira uma restrição do item, igual às que você cadastra à mão. \"Descartar\" só tira da lista; \"Aceitar todas\" aceita as da atividade de uma vez. Nada é gravado sem o seu aceite.",
+        "As sugestões ficam só na tela: se sair da página, gere de novo. São até 10 análises por obra por dia.",
+      ],
+      captura: {
+        alt: "Sugestões de restrições da IA agrupadas por atividade, com Aceitar e Descartar",
+        alvo: { papel: "button", nome: "Sugerir restrições com IA" },
+        dispositivo: "computador",
+      },
+    },
+    {
       id: "levar-lookahead",
       titulo: "Leve o item para a semana",
       texto: [

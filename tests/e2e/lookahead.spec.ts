@@ -141,4 +141,27 @@ test("lookahead: importar CSV, reimportar, item manual e levar para a semana", a
   await expect(page.getByRole("heading", { name: "Pauta da reunião" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Carlos" })).toBeVisible();
   await expect(page.getByText("Guindaste em manutenção")).toBeVisible();
+
+  // Restrições prováveis (10.6) com a IA falsa: aceitar uma, descartar outra.
+  await page.goto(page.url().replace(/\/reuniao.*/, "/lookahead"));
+  await page.getByRole("button", { name: "Sugerir restrições com IA" }).click();
+  const aceitar = page.getByRole("button", { name: "Aceitar", exact: true });
+  await expect(aceitar.first()).toBeVisible({ timeout: 60_000 });
+  const antes = await aceitar.count();
+  expect(antes).toBeGreaterThan(1);
+  // A IA falsa deixa o 3º item sem responsável: aceitar mostra o erro e abre os campos, que continuam
+  // abertos enquanto a pessoa digita.
+  const semResp = page.locator("li", { hasText: "Responsável: —" }).first();
+  await semResp.getByRole("button", { name: "Aceitar", exact: true }).click();
+  await expect(page.getByText("Informe o responsável")).toBeVisible();
+  await expect(aceitar).toHaveCount(antes);
+  const campoResp = page.getByLabel("Responsável").first();
+  await campoResp.pressSequentially("Seg");
+  await expect(campoResp).toBeVisible();
+  await campoResp.fill("Segurança do trabalho");
+  await page.getByLabel("Responsável").first().locator("xpath=ancestor::li[1]").getByRole("button", { name: "Aceitar", exact: true }).click();
+  await expect(page.getByText("Restrição criada ✓").first()).toBeVisible({ timeout: 20_000 });
+  await expect(aceitar).toHaveCount(antes - 1);
+  await page.getByRole("button", { name: "Descartar", exact: true }).first().click();
+  await expect(aceitar).toHaveCount(antes - 2);
 });

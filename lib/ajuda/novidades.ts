@@ -4,6 +4,11 @@ import type { Novidade } from "./tipos";
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-01",
+    texto: "Restrições prováveis no Lookahead: \"Sugerir restrições com IA\" lê as atividades das próximas semanas e sugere PT, andaime, liberação de área, material do cliente e outras travas que a descrição indica. Você corrige, aceita ou descarta; nada é gravado sem o seu aceite.",
+    href: "/ajuda/programar-semana#restricoes-provaveis",
+  },
+  {
+    data: "2026-12-01",
     texto: "Resumo da semana: ao encerrar a semana, um cartão junta PPC, causas, HH parado (externas × internas), restrições abertas e extras para medição. A IA escreve um texto curto sobre esses números; você revisa, salva e manda pelo WhatsApp ou copia.",
     href: "/ajuda/encerrar-semana#resumo-semana",
   },

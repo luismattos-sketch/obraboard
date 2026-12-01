@@ -123,6 +123,11 @@ test("capturas do manual", async ({ browser, page: pl, request }) => {
   await fotografar(pl, "programar-semana", "levar-lookahead");
   await detalhe.getByRole("button", { name: /^Restrições/ }).click();
   await fotografar(pl, "programar-semana", "restricoes");
+  // Item 10.6: restrições prováveis (IA falsa).
+  await pl.goto(`${obraUrl}/lookahead`);
+  await pl.getByRole("button", { name: "Sugerir restrições com IA" }).click();
+  await expect(pl.getByRole("button", { name: "Aceitar", exact: true }).first()).toBeVisible({ timeout: 60_000 });
+  await fotografar(pl, "programar-semana", "restricoes-provaveis");
   // Item 5.4: roteiro da semana e pauta da reunião.
   await pl.goto(obraUrl);
   await fotografar(pl, "metodo-lps", "ciclo");
