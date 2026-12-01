@@ -295,6 +295,16 @@ test("capturas do manual", async ({ browser, page: pl, request }) => {
   await pl.goto(`${obraUrl}/programacao/${inicio}`);
   await fotografar(pl, "programar-semana", "acompanhar");
   await fotografar(pl, "encerrar-semana", "encerrar");
+  // Toda atividade não cumprida precisa de causa para encerrar.
+  const semCausa = pl.locator("form select:has(option[value='']:checked)");
+  while ((await semCausa.count()) > 0) await semCausa.first().selectOption({ label: "Falta de gente" });
+  await pl.getByRole("button", { name: "Encerrar semana" }).click();
+  await expect(pl.getByRole("heading", { name: /^Resumo da semana/ })).toBeVisible({ timeout: 30_000 });
+  await pl.getByRole("button", { name: "Gerar com IA" }).click();
+  await expect(pl.getByLabel("Texto do resumo")).not.toHaveValue("", { timeout: 60_000 });
+  await pl.getByRole("button", { name: "Salvar texto" }).click();
+  await expect(pl.getByText(/^Salvo em /)).toBeVisible({ timeout: 20_000 });
+  await fotografar(pl, "encerrar-semana", "resumo-semana");
   await pl.goto(`${obraUrl}/analise`);
   await fotografar(pl, "encerrar-semana", "analise");
   await fotografar(pl, "encerrar-semana", "ppc-dia-a-dia");

@@ -122,6 +122,15 @@ test("programação semanal: programar, executar no turno, encerrar e ver o PPC"
   await expect(page.getByText("0% — 0 de 1")).toBeVisible();
   await expect(page.getByText("Causa: Falta material")).toBeVisible();
 
+  // 10.10: resumo da semana encerrada (IA falsa no servidor de teste)
+  await expect(page.getByRole("heading", { name: /^Resumo da semana/ })).toBeVisible();
+  await expect(page.getByText("PPC 0% (0 de 1)", { exact: false })).toBeVisible();
+  await page.getByRole("button", { name: "Gerar com IA" }).click();
+  await expect(page.getByLabel("Texto do resumo")).toHaveValue(/cumpriu 0 de 1 atividades/, { timeout: 60_000 });
+  await page.getByRole("button", { name: "Salvar texto" }).click();
+  await expect(page.getByText(/^Salvo em /)).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole("link", { name: "Enviar no WhatsApp" })).toHaveAttribute("href", /cumpriu%200%20de%201/);
+
   // Análise usa o PPC da programação
   await page.request.get(`${obraUrl}/analise`);
   await page.goto(`${obraUrl}/analise`);

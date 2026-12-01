@@ -15,6 +15,9 @@ import { pendentesDaSemanaAnterior, saldoDaOrigem } from "@/lib/dominio/trazerSa
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import { AbrirSemana } from "../AbrirSemana";
 import { Acompanhamento } from "./Acompanhamento";
+import { ResumoSemana } from "./ResumoSemana";
+import { dadosDoResumo, obterResumo } from "@/lib/db/resumosSemana";
+import { iaLigada } from "@/lib/ia/cliente";
 import { ListaRascunho } from "./ListaRascunho";
 import { listarItensCronograma } from "@/lib/db/cronograma";
 import { diasDoItemNaSemana } from "@/lib/dominio/cronograma";
@@ -82,7 +85,8 @@ export default async function SemanaPage({
   }
 
   const rascunho = semana.status === "rascunho";
-  const [dados, sugestoesFuncao, responsaveis, anterior, itensCronograma, restricoes] = await Promise.all([
+  const encerrada = semana.status === "encerrada";
+  const [dados, sugestoesFuncao, responsaveis, anterior, itensCronograma, restricoes, resumoSemana] = await Promise.all([
     dadosOficiais(supabase, semana),
     semana.status === "rascunho"
       ? sugestoesFuncaoDaObra(supabase, obra.id).catch(() => [...FUNCOES_SUGERIDAS])
@@ -91,6 +95,12 @@ export default async function SemanaPage({
     semana.status === "encerrada" ? Promise.resolve(null) : resumoSemanaAnterior(supabase, semana),
     rascunho ? listarItensCronograma(supabase, obra.id, { incluirRemovidos: true }) : Promise.resolve([]),
     rascunho && itemId ? listarRestricoesDaObra(supabase, obra.id) : Promise.resolve(new Map()),
+    // Item 10.10: resumo só da semana encerrada.
+    encerrada
+      ? Promise.all([dadosDoResumo(supabase, semana, { id: obra.id, nome: obra.nome }, hoje), obterResumo(supabase, semana.id)])
+          .then(([d, salvo]) => ({ numeros: d.numeros, salvo, ia: iaLigada() }))
+          .catch(() => null)
+      : Promise.resolve(null),
   ]);
   // Item 5.1: "Levar para esta semana" do lookahead chega com ?item= (só no rascunho).
   const codigosCronograma = Object.fromEntries(itensCronograma.map((i) => [i.id, i.codigo]));
@@ -132,7 +142,14 @@ export default async function SemanaPage({
           codigosCronograma={codigosCronograma}
         />
       ) : (
-        <Acompanhamento semana={semana} resumo={resumirSemana(dados)} hoje={hoje} responsaveis={responsaveis} saldosAtuais={saldosAtuais} />
+        <Acompanhamento
+          semana={semana}
+          resumo={resumirSemana(dados)}
+          hoje={hoje}
+          responsaveis={responsaveis}
+          saldosAtuais={saldosAtuais}
+          resumoSemana={resumoSemana ? <ResumoSemana obraId={obra.id} inicio={semana.inicio} obraNome={obra.nome} {...resumoSemana} /> : null}
+        />
       )}
     </div>
   );
