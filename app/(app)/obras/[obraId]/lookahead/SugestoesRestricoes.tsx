@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, useTransition } from "react";
+import { useId, useRef, useState, useTransition } from "react";
 import { Aviso } from "@/components/ui/Aviso";
 import { Botao } from "@/components/ui/Botao";
 import { Campo } from "@/components/ui/Campo";
@@ -13,11 +13,13 @@ import { aceitarSugestaoAcao, sugerirRestricoesAcao } from "./acoesSugestoes";
 const diaMes = (iso: string) => formatarData(iso).slice(0, 5);
 type Rascunho = Sugestao & { erro?: string };
 
-function CartaoSugestao({ s, lista, aoMudar, aoAceitar, aoDescartar, ocupado }: {
-  s: Rascunho; lista: string; ocupado: boolean;
+function CartaoSugestao({ s, lista, aoMudar, aoAceitar, aoDescartar, ocupado, travado }: {
+  s: Rascunho; lista: string; ocupado: boolean; travado: boolean;
   aoMudar: (campos: Partial<Sugestao>) => void; aoAceitar: () => void; aoDescartar: () => void;
 }) {
   const [editando, setEditando] = useState(false);
+  // Abriu por erro, fica aberto enquanto a pessoa corrige (limpar o erro ao digitar não fecha os campos).
+  if (s.erro && !editando) setEditando(true);
   const aberto = editando || !!s.erro;
   return (
     <li className="flex flex-col gap-2 rounded-botao border border-borda p-3">
@@ -47,9 +49,9 @@ function CartaoSugestao({ s, lista, aoMudar, aoAceitar, aoDescartar, ocupado }: 
       {s.motivo && <p className="text-xs text-texto-suave">Por quê: {s.motivo}</p>}
       {s.erro && <Aviso tom="perigo">{s.erro}</Aviso>}
       <div className="flex flex-wrap gap-2">
-        <Botao type="button" onClick={aoAceitar} carregando={ocupado}>Aceitar</Botao>
-        {!aberto && <Botao type="button" variante="secundario" onClick={() => setEditando(true)} disabled={ocupado}>Editar</Botao>}
-        <Botao type="button" variante="discreto" onClick={aoDescartar} disabled={ocupado}>Descartar</Botao>
+        <Botao type="button" onClick={aoAceitar} carregando={ocupado} disabled={travado && !ocupado}>Aceitar</Botao>
+        {!aberto && <Botao type="button" variante="secundario" onClick={() => setEditando(true)} disabled={travado}>Editar</Botao>}
+        <Botao type="button" variante="discreto" onClick={aoDescartar} disabled={travado}>Descartar</Botao>
       </div>
     </li>
   );
@@ -70,11 +72,21 @@ export function SugestoesRestricoes({ obraId, semanas, responsaveis, inicial }: 
   const [erro, setErro] = useState<string | null>(null);
   const [ocupadas, setOcupadas] = useState<Set<string>>(new Set());
   const [gerando, iniciar] = useTransition();
+  const [aceitandoTodas, setAceitandoTodas] = useState(false);
+  const atuais = useRef(pendentes);
+  atuais.current = pendentes;
+  // Enquanto uma restrição é gravada, o painel inteiro fica travado (evita aceitar duas vezes ou descartar no meio).
+  const travado = ocupadas.size > 0 || aceitandoTodas;
 
   const sugerir = () => {
     if (pendentes.length && !window.confirm("Gerar sugestões novas? As que estão na tela e não foram aceitas somem.")) return;
     iniciar(async () => {
-      const r = await sugerirRestricoesAcao(obraId, semanas);
+      let r: Awaited<ReturnType<typeof sugerirRestricoesAcao>>;
+      try {
+        r = await sugerirRestricoesAcao(obraId, semanas);
+      } catch {
+        return setErro("Não deu para sugerir agora. Tente de novo em instantes.");
+      }
       if (!r.ok) return setErro(r.erro);
       setErro(null);
       setResultado(r.dados);
@@ -88,14 +100,32 @@ export function SugestoesRestricoes({ obraId, semanas, responsaveis, inicial }: 
 
   const aceitar = async (s: Rascunho) => {
     setOcupadas((o) => new Set(o).add(s.chave));
-    const r = await aceitarSugestaoAcao(obraId, s.item_id, { tipo: s.tipo, descricao: s.descricao, responsavel: s.responsavel, prazo: s.prazo });
+    let r: Awaited<ReturnType<typeof aceitarSugestaoAcao>>;
+    try {
+      r = await aceitarSugestaoAcao(obraId, s.item_id, { tipo: s.tipo, descricao: s.descricao, responsavel: s.responsavel, prazo: s.prazo });
+    } catch {
+      r = { ok: false, erro: "Sem conexão — tente de novo." };
+    }
     setOcupadas((o) => { const n = new Set(o); n.delete(s.chave); return n; });
-    if (!r.ok) return mudar(s.chave, { erro: r.erro });
+    if (!r.ok) {
+      mudar(s.chave, { erro: r.erro });
+      return false;
+    }
     setPendentes((l) => l.filter((x) => x.chave !== s.chave));
     setCriadas((c) => ({ ...c, [s.item_id]: (c[s.item_id] ?? 0) + 1 }));
+    return true;
   };
   const aceitarTodas = async (itemId: string) => {
-    for (const s of pendentes.filter((x) => x.item_id === itemId)) await aceitar(s);
+    setAceitandoTodas(true);
+    try {
+      // Lê a lista atual a cada passo; para na primeira que der erro (ela fica aberta para corrigir).
+      for (;;) {
+        const proxima = atuais.current.find((x) => x.item_id === itemId && !x.erro);
+        if (!proxima || !(await aceitar(proxima))) break;
+      }
+    } finally {
+      setAceitandoTodas(false);
+    }
   };
 
   const comSugestao = resultado ? resultado.itens.filter((i) => pendentes.some((s) => s.item_id === i.id) || criadas[i.id]) : [];
@@ -104,7 +134,7 @@ export function SugestoesRestricoes({ obraId, semanas, responsaveis, inicial }: 
     <section aria-labelledby="titulo-sugestoes" className="flex flex-col gap-3">
       <h2 id="titulo-sugestoes" className="sr-only">Restrições prováveis</h2>
       <div>
-        <Botao type="button" variante="secundario" onClick={sugerir} carregando={gerando}>Sugerir restrições com IA</Botao>
+        <Botao type="button" variante="secundario" onClick={sugerir} carregando={gerando} disabled={travado}>Sugerir restrições com IA</Botao>
       </div>
       {erro && <Aviso tom="alerta">{erro}</Aviso>}
       {resultado && (
@@ -125,7 +155,7 @@ export function SugestoesRestricoes({ obraId, semanas, responsaveis, inicial }: 
                     {i.descricao} <span className="text-sm font-normal text-texto-suave">· começa {diaMes(i.inicio)}</span>
                   </h3>
                   {minhas.length > 1 && (
-                    <Botao type="button" variante="secundario" onClick={() => aceitarTodas(i.id)} disabled={ocupadas.size > 0}>
+                    <Botao type="button" variante="secundario" onClick={() => aceitarTodas(i.id)} disabled={travado}>
                       Aceitar todas
                     </Botao>
                   )}
@@ -137,9 +167,9 @@ export function SugestoesRestricoes({ obraId, semanas, responsaveis, inicial }: 
                 ) : null}
                 <ul className="flex flex-col gap-2">
                   {minhas.map((s) => (
-                    <CartaoSugestao key={s.chave} s={s} lista={lista} ocupado={ocupadas.has(s.chave)}
+                    <CartaoSugestao key={s.chave} s={s} lista={lista} ocupado={ocupadas.has(s.chave)} travado={travado}
                       aoMudar={(c) => mudar(s.chave, { ...c, erro: undefined })}
-                      aoAceitar={() => aceitar(s)}
+                      aoAceitar={() => void aceitar(s)}
                       aoDescartar={() => setPendentes((l) => l.filter((x) => x.chave !== s.chave))} />
                   ))}
                 </ul>

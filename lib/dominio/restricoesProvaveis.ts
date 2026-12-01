@@ -7,6 +7,14 @@ import { CAUSAS, type Causa } from "./tipos";
 export const MAX_ITENS_IA = 60;
 export const MAX_POR_ITEM = 3;
 export const MAX_DESCRICAO_SUGESTAO = 120;
+/** Itens por chamada da IA: lotes pequenos em paralelo cabem no tempo da função. */
+export const ITENS_POR_LOTE = 15;
+
+export function lotesDeItens<T>(itens: T[]): T[][] {
+  const lotes: T[][] = [];
+  for (let i = 0; i < itens.length; i += ITENS_POR_LOTE) lotes.push(itens.slice(i, i + ITENS_POR_LOTE));
+  return lotes;
+}
 
 export type ItemParaIA = {
   id: string;
@@ -43,13 +51,13 @@ export function itensParaAnalise<T extends ItemParaIA & { removido_em: string | 
   return { itens: naJanela.slice(0, MAX_ITENS_IA), total: naJanela.length };
 }
 
-/** O que a IA recebe: tipos possíveis, itens com as restrições já abertas e responsáveis já usados. */
+/** O que a IA recebe: tipos possíveis, itens (numerados 1, 2, 3… no lote) com as restrições já abertas e responsáveis já usados. */
 export function entradaRestricoesIA(itens: ItemParaIA[], abertas: Map<string, Aberta[]>, responsaveis: string[]): object {
   return {
     tipos: Object.entries(CAUSAS).map(([tipo, rotulo]) => ({ tipo, rotulo })),
     responsaveisConhecidos: responsaveis,
-    itens: itens.map((i) => ({
-      item_id: i.id,
+    itens: itens.map((i, k) => ({
+      item_id: String(k + 1),
       codigo: i.codigo,
       descricao: i.descricao,
       local: i.local,
@@ -66,11 +74,11 @@ const normal = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLower
 const limpar = (s: string) => s.replace(/encarregad[oa]s?/gi, "responsável").replace(/pleitos?/gi, "relatório").trim();
 const texto = (v: unknown) => (typeof v === "string" ? v : "");
 
-/** Confere a saída da IA: só itens enviados, tipos da lista, sem repetir o que está aberto; até 3 por item. */
+/** Confere a saída da IA (item_id = número do item no lote): só itens enviados, tipos da lista, sem repetir o que está aberto; até 3 por item. */
 export function lerSugestoes(json: unknown, itens: ItemParaIA[], abertas: Map<string, Aberta[]>, hoje: string): Sugestao[] | null {
   const lista = (json as { sugestoes?: unknown })?.sugestoes;
   if (!Array.isArray(lista)) return null;
-  const porId = new Map(itens.map((i) => [i.id, i]));
+  const porId = new Map(itens.map((i, k) => [String(k + 1), i]));
   const contagem = new Map<string, number>();
   const saida: Sugestao[] = [];
   for (const bruta of lista) {

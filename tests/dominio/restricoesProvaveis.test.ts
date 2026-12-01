@@ -3,6 +3,7 @@ import {
   entradaRestricoesIA,
   itensParaAnalise,
   lerSugestoes,
+  lotesDeItens,
   MAX_ITENS_IA,
   type ItemParaIA,
 } from "@/lib/dominio/restricoesProvaveis";
@@ -50,6 +51,12 @@ const ITENS: ItemParaIA[] = [
 const ABERTAS = new Map([["i1", [{ tipo: "seguranca" as const, descricao: "PT de trabalho a quente" }]]]);
 
 describe("entradaRestricoesIA (10.6)", () => {
+  it("usa números curtos no lugar dos ids", () => {
+    const e = entradaRestricoesIA(ITENS, ABERTAS, []) as { itens: { item_id: string }[] };
+    expect(e.itens.map((i) => i.item_id)).toEqual(["1", "2"]);
+    expect(JSON.stringify(e)).not.toContain('"i1"');
+  });
+
   it("leva tipos, itens com restrições abertas e responsáveis conhecidos", () => {
     const e = entradaRestricoesIA(ITENS, ABERTAS, ["Cliente", "Ana"]) as Record<string, unknown>;
     const json = JSON.stringify(e);
@@ -61,8 +68,16 @@ describe("entradaRestricoesIA (10.6)", () => {
   });
 });
 
+describe("lotesDeItens (10.6)", () => {
+  it("divide em lotes de 15 mantendo a ordem", () => {
+    const l = lotesDeItens(Array.from({ length: 32 }, (_, i) => i));
+    expect(l.map((x) => x.length)).toEqual([15, 15, 2]);
+    expect(l[1][0]).toBe(15);
+  });
+});
+
 describe("lerSugestoes (10.6)", () => {
-  const s = (o: Record<string, unknown>) => ({ item_id: "i1", tipo: "equipamento", descricao: "Andaime até 6 m", responsavel: " Andaimes ", motivo: "trabalho em altura", ...o });
+  const s = (o: Record<string, unknown>) => ({ item_id: "1", tipo: "equipamento", descricao: "Andaime até 6 m", responsavel: " Andaimes ", motivo: "trabalho em altura", ...o });
 
   it("aceita o formato, apara, prazo na véspera do início e chave única", () => {
     const r = lerSugestoes({ sugestoes: [s({})] }, ITENS, ABERTAS, HOJE)!;
@@ -72,14 +87,15 @@ describe("lerSugestoes (10.6)", () => {
   });
 
   it("prazo vazio quando a véspera já passou", () => {
-    expect(lerSugestoes({ sugestoes: [s({ item_id: "i2", tipo: "liberacao_area" })] }, ITENS, ABERTAS, HOJE)![0].prazo).toBeNull();
+    expect(lerSugestoes({ sugestoes: [s({ item_id: "2", tipo: "liberacao_area" })] }, ITENS, ABERTAS, HOJE)![0].prazo).toBeNull();
   });
 
   it("descarta item inventado, tipo fora da lista, descrição vazia e igual a aberta", () => {
     const r = lerSugestoes(
       {
         sugestoes: [
-          s({ item_id: "x9" }),
+          s({ item_id: "9" }),
+          s({ item_id: "i1" }),
           s({ tipo: "andaime" }),
           s({ descricao: "   " }),
           s({ tipo: "seguranca", descricao: "pt de  trabalho a QUENTE" }),

@@ -44,12 +44,12 @@ let cliente: Anthropic | null = null;
 export async function sugerirRestricoesIA(entrada: object): Promise<ResultadoSugestoes> {
   if (process.env.FRENTIA_IA_FALSA === "1") return { ok: true, json: respostaFalsa(entrada) };
   if (!process.env.ANTHROPIC_API_KEY) return { ok: false, motivo: "indisponivel" };
-  cliente ??= new Anthropic({ timeout: 90_000, maxRetries: 0 });
+  cliente ??= new Anthropic({ timeout: 50_000, maxRetries: 0 });
   let resposta: Anthropic.Message;
   try {
     resposta = await cliente.messages.create({
       model: MODELO,
-      max_tokens: 8000,
+      max_tokens: 4000,
       output_config: { effort: "low", format: { type: "json_schema", schema: ESQUEMA } },
       system: SISTEMA,
       messages: [{ role: "user", content: JSON.stringify(entrada) }],
@@ -71,11 +71,12 @@ export async function sugerirRestricoesIA(entrada: object): Promise<ResultadoSug
 function respostaFalsa(entrada: object) {
   const itens = (entrada as { itens?: { item_id: string }[] }).itens ?? [];
   return {
-    sugestoes: itens.map((i) => ({
+    sugestoes: itens.map((i, k) => ({
       item_id: i.item_id,
       tipo: "seguranca",
       descricao: "PT de trabalho em altura emitida",
-      responsavel: "Segurança do trabalho",
+      // O último item (de lote com 2 ou mais) vem sem responsável, para testar o erro de validação ao aceitar.
+      responsavel: itens.length > 1 && k === itens.length - 1 ? "" : "Segurança do trabalho",
       motivo: "A atividade é feita em altura.",
     })),
   };

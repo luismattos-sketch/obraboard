@@ -25,6 +25,9 @@ const diaMes = (iso: string) => formatarData(iso).slice(0, 5);
 const OPCOES = [3, 4, 5, 6] as const;
 const CORES: CorPostit[] = ["livre", "restricao", "vencida", "levado"];
 
+
+// Item 10.6: "Sugerir restrições com IA" (server action desta página) chama a IA em lotes paralelos.
+export const maxDuration = 60;
 export default async function LookaheadPage({
   params,
   searchParams,
