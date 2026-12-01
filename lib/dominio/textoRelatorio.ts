@@ -67,3 +67,8 @@ export function textoComFontes(paragrafos: ParagrafoIA[], r: RelatorioObra): str
     })
     .join("\n\n");
 }
+
+/** "Obra inteira" termina hoje, que muda todo dia: a chave do texto usa um fim fixo para não perdê-lo. */
+export function chaveDoTexto(tipo: string, periodo: { de: string; ate: string }): { de: string; ate: string } {
+  return tipo === "obra" ? { de: periodo.de, ate: "9999-12-31" } : { de: periodo.de, ate: periodo.ate };
+}

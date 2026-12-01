@@ -16,7 +16,10 @@ create table public.relatorio_textos (
 
 alter table public.relatorio_textos enable row level security;
 revoke all on public.relatorio_textos from anon, authenticated;
-grant select, insert, update, delete on public.relatorio_textos to authenticated;
+-- O contador de gerações só muda pela função abaixo (colunas liberadas uma a uma, sem geracoes).
+grant select, delete on public.relatorio_textos to authenticated;
+grant insert (obra_id, periodo_de, periodo_ate, texto, gerado_em, editado_em, updated_at) on public.relatorio_textos to authenticated;
+grant update (obra_id, periodo_de, periodo_ate, texto, gerado_em, editado_em, updated_at) on public.relatorio_textos to authenticated;
 grant all on public.relatorio_textos to service_role;
 
 create policy relatorio_textos_all on public.relatorio_textos
@@ -28,11 +31,15 @@ create policy relatorio_textos_all on public.relatorio_textos
 create or replace function public.registrar_geracao_relatorio(p_obra_id uuid, p_de date, p_ate date)
 returns smallint
 language plpgsql
+security definer
 set search_path = ''
 as $$
 declare
   v smallint;
 begin
+  if not exists (select 1 from public.obras o where o.id = p_obra_id and public.eh_membro(o.empresa_id)) then
+    raise exception 'obra_nao_encontrada' using errcode = 'P0001';
+  end if;
   insert into public.relatorio_textos (obra_id, periodo_de, periodo_ate, geracoes)
   values (p_obra_id, p_de, p_ate, 1)
   on conflict (obra_id, periodo_de, periodo_ate)
@@ -46,4 +53,5 @@ begin
 end;
 $$;
 
+revoke execute on function public.registrar_geracao_relatorio(uuid, date, date) from public, anon;
 grant execute on function public.registrar_geracao_relatorio(uuid, date, date) to authenticated;

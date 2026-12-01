@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { RelatorioObra } from "@/lib/dominio/relatorioObra";
-import { entradaParaIA, lerParagrafos, textoComFontes } from "@/lib/dominio/textoRelatorio";
+import { chaveDoTexto, entradaParaIA, lerParagrafos, textoComFontes } from "@/lib/dominio/textoRelatorio";
 
 const rel = {
   turnos: 2, concluidas: 3, total: 4, cumprimento: 0.75, hh: 160, hhParado: 8,
@@ -47,5 +47,12 @@ describe("lerParagrafos e entradaParaIA", () => {
     const e = entradaParaIA(rel, "Semana de 09/11") as { periodo: string; linhaDoTempo: unknown[] };
     expect(e.periodo).toBe("Semana de 09/11");
     expect(e.linhaDoTempo).toHaveLength(2);
+  });
+});
+
+describe("chaveDoTexto", () => {
+  it("obra inteira tem chave fixa (não muda com o dia de hoje)", () => {
+    expect(chaveDoTexto("obra", { de: "2026-11-01", ate: "2026-11-30" })).toEqual({ de: "2026-11-01", ate: "9999-12-31" });
+    expect(chaveDoTexto("semana", { de: "2026-11-23", ate: "2026-11-29" })).toEqual({ de: "2026-11-23", ate: "2026-11-29" });
   });
 });

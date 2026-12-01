@@ -68,10 +68,16 @@ export async function apagarTextoRelatorio(c: SupabaseClient, obraId: string, de
 }
 
 /** Rascunho da IA para o período; não grava o texto (o planejador revisa e salva). Conta a geração antes da IA. */
-export async function gerarRascunho(c: SupabaseClient, obraId: string, de: string, ate: string, rotulo: string): Promise<Resultado<string>> {
+export async function gerarRascunho(
+  c: SupabaseClient,
+  obraId: string,
+  periodo: { de: string; ate: string; rotulo: string },
+  chave: { de: string; ate: string } = periodo,
+): Promise<Resultado<string>> {
+  const { de, ate, rotulo } = periodo;
   const [turnos, responsaveis] = await Promise.all([turnosDoRelatorio(c, obraId, de, ate), listarResponsaveis(c, obraId)]);
   if (turnos.length === 0) return falha(ERRO_SEM_TURNO);
-  const g = await registrarGeracao(c, obraId, de, ate);
+  const g = await registrarGeracao(c, obraId, chave.de, chave.ate);
   if (!g.ok) return g;
   const relatorio = montarRelatorio(turnos, responsaveis);
   const r = await redigirRelatorio(entradaParaIA(relatorio, rotulo));

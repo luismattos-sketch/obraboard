@@ -10,6 +10,7 @@ import { obterTextoRelatorio } from "@/lib/db/relatorioTextos";
 import { inicioDaObra } from "@/lib/db/turnos";
 import { hojeSaoPaulo } from "@/lib/dominio/entrada";
 import { montarRelatorio, periodoDoRelatorio } from "@/lib/dominio/relatorioObra";
+import { chaveDoTexto } from "@/lib/dominio/textoRelatorio";
 import { nomeArquivoRelatorio } from "@/lib/rdo/nome-arquivo";
 import { DocumentoRelatorioObra, fotosDoRelatorio } from "@/lib/rdo/relatorioObra";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
@@ -33,13 +34,14 @@ export async function GET(req: Request) {
   const periodo = periodoDoRelatorio(url.searchParams.get("tipo"), url.searchParams.get("valor"), hoje, inicio);
   if (!periodo) return Response.json({ erro: "Período inválido" }, { status: 400 });
 
+  const chave = chaveDoTexto(url.searchParams.get("tipo") ?? "", periodo);
   try {
     const [turnos, responsaveis, empresaNome, texto] = await Promise.all([
       turnosDoRelatorio(supabase, obra.id, periodo.de, periodo.ate),
       listarResponsaveis(supabase, obra.id),
       obterNomeEmpresa(supabase),
       // Sem o texto (erro de leitura), o relatório sai como antes.
-      obterTextoRelatorio(supabase, obra.id, periodo.de, periodo.ate).catch(() => null),
+      obterTextoRelatorio(supabase, obra.id, chave.de, chave.ate).catch(() => null),
     ]);
     const relatorio = montarRelatorio(turnos, responsaveis);
     const { fotos, fora } = fotosDoRelatorio(relatorio);

@@ -58,7 +58,7 @@ describe.skipIf(!ligado)("texto do Relatório da Obra (10.9)", () => {
   it("gera rascunho (IA falsa) citando o turno; período sem turno fechado não conta geração", { timeout: 60_000 }, async () => {
     process.env.FRENTIA_IA_FALSA = "1";
     const id = await obra();
-    expect(await gerarRascunho(u.cliente, id, "2026-11-16", "2026-11-22", "Semana")).toEqual({ ok: false, erro: ERRO_SEM_TURNO });
+    expect(await gerarRascunho(u.cliente, id, { de: "2026-11-16", ate: "2026-11-22", rotulo: "Semana" })).toEqual({ ok: false, erro: ERRO_SEM_TURNO });
     expect(await obterTextoRelatorio(u.cliente, id, "2026-11-16", "2026-11-22")).toBeNull();
     const t = await criarTurno(u.cliente, {
       obra_id: id, data: "2026-11-18", periodo: "diurno", hora_inicio_prevista: "07:00", hora_fim_prevista: "17:00",
@@ -70,8 +70,18 @@ describe.skipIf(!ligado)("texto do Relatório da Obra (10.9)", () => {
     const ex = await salvarExecucaoPlanejador(u.cliente, t.dados.id, at.dados.id, { qtd_realizada: 1, causa: null, observacao: null }, VAZIO);
     expect(ex.ok).toBe(true);
     expect((await aplicarAcao(u.cliente, t.dados.id, "fechar")).ok).toBe(true);
-    const r = await gerarRascunho(u.cliente, id, "2026-11-16", "2026-11-22", "Semana");
+    const r = await gerarRascunho(u.cliente, id, { de: "2026-11-16", ate: "2026-11-22", rotulo: "Semana" });
     expect(r).toEqual({ ok: true, dados: "No período (Semana) foram fechados 1 turno(s). (RDO 18/11 · diurno)" });
     expect((await obterTextoRelatorio(u.cliente, id, "2026-11-16", "2026-11-22"))?.geracoes).toBe(1);
+  });
+
+  it("contador de gerações não pode ser mexido direto pela API", { timeout: 60_000 }, async () => {
+    const id = await obra();
+    expect((await registrarGeracao(u.cliente, id, "2026-10-01", "2026-10-31")).ok).toBe(true);
+    const { error } = await u.cliente.from("relatorio_textos").update({ geracoes: 0 }).eq("obra_id", id);
+    expect(error).not.toBeNull();
+    const ins = await u.cliente.from("relatorio_textos").insert({ obra_id: id, periodo_de: "2026-09-01", periodo_ate: "2026-09-30", geracoes: 9 });
+    expect(ins.error).not.toBeNull();
+    expect((await registrarGeracao(outro.cliente, id, "2026-10-01", "2026-10-31")).ok).toBe(false);
   });
 });
