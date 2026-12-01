@@ -56,14 +56,16 @@ export default async function AnalisePage({
   ])
     .then(([t, r]) => hhPerdidoDaObra(t, r))
     .catch(() => null);
+  // D.8: erro na programação não derruba a análise dos turnos; só a parte semanal fica de fora.
+  const programadasPromessa = listarProgramadasParaAnalise(supabase, obraId, semanas[0]).catch(() => null);
   try {
-    [turnos, programadas] = await Promise.all([
-      listarTurnosFechadosParaAnalise(supabase, obraId, semanas[0]),
-      listarProgramadasParaAnalise(supabase, obraId, semanas[0]),
-    ]);
+    turnos = await listarTurnosFechadosParaAnalise(supabase, obraId, semanas[0]);
   } catch {
     turnos = null;
   }
+  const programadasLidas = await programadasPromessa;
+  const programadasFalhou = programadasLidas === null;
+  programadas = programadasLidas ?? [];
   const hh = await hhPromessa;
 
   return (
@@ -97,7 +99,13 @@ export default async function AnalisePage({
       ) : (
         <>
           <Conteudo analise={analisarObra(turnos, semanas, programadas)} obraId={obra.id} dias={ppcPorDia(turnos, semanas[0], hojeSaoPaulo()).dias} />
-          <SecaoComRestricao programadas={programadas} />
+          {programadasFalhou ? (
+            <Aviso tom="alerta">
+              Não foi possível carregar a programação semanal: os números das semanas programadas ficaram de fora. Tente de novo.
+            </Aviso>
+          ) : (
+            <SecaoComRestricao programadas={programadas} />
+          )}
           {turnos.length > 0 && <SecaoHHPerdido hh={hh} />}
         </>
       )}
@@ -205,7 +213,12 @@ function Conteudo({ analise, obraId, dias }: { analise: Analise; obraId: string;
     );
   }
   const atual = analise.semanas.at(-1);
-  const pts = analise.variacao === null ? null : Math.round(analise.variacao * 100);
+  // D.5: diferença dos dois PPCs já arredondados, para bater com os números da tela.
+  const anterior = analise.semanas.at(-2);
+  const pts =
+    analise.variacao === null || atual?.ppc == null || anterior?.ppc == null
+      ? null
+      : Math.round(atual.ppc * 100) - Math.round(anterior.ppc * 100);
 
   return (
     <>
@@ -226,7 +239,7 @@ function Conteudo({ analise, obraId, dias }: { analise: Analise; obraId: string;
           <p className="text-3xl font-semibold text-primaria">{formatarPercentual(atual?.ppc ?? null)}</p>
           {pts !== null && (
             <p className="text-xs text-texto-suave">
-              {pts > 0 ? "▲" : pts < 0 ? "▼" : "="} {Math.abs(pts)} pts vs anterior
+              {pts > 0 ? "▲" : pts < 0 ? "▼" : "="} {Math.abs(pts)} {Math.abs(pts) === 1 ? "pt" : "pts"} vs anterior
             </p>
           )}
         </Cartao>
