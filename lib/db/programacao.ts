@@ -357,18 +357,25 @@ export async function removerAtividadeProgramada(c: SupabaseClient, id: string):
   return ok(undefined);
 }
 
-async function mudarStatus(c: SupabaseClient, semanaId: string, campos: Record<string, unknown>, padrao: string): Promise<Resultado> {
-  const { data, error } = await c.from("semanas").update(campos).eq("id", semanaId).select("id");
+/** D.7: só muda se a semana ainda estiver em `de` (outra aba ou duplo clique não passam por cima). */
+async function mudarStatus(
+  c: SupabaseClient,
+  semanaId: string,
+  de: StatusSemana,
+  campos: Record<string, unknown>,
+  padrao: string,
+): Promise<Resultado> {
+  const { data, error } = await c.from("semanas").update(campos).eq("id", semanaId).eq("status", de).select("id");
   if (error) {
     console.error("mudarStatus semana:", error.message);
     return falha(mensagemProgramacao(error, padrao));
   }
-  if (!data || data.length === 0) return falha("Semana não encontrada");
+  if (!data || data.length === 0) return falha("A semana mudou em outra tela. Recarregue a página.");
   return ok(undefined);
 }
 
 export async function programarSemana(c: SupabaseClient, semanaId: string): Promise<Resultado> {
-  return mudarStatus(c, semanaId, { status: "programada" }, "Não foi possível programar a semana.");
+  return mudarStatus(c, semanaId, "rascunho", { status: "programada" }, "Não foi possível programar a semana.");
 }
 
 export type PendenteMotivo = { id: string; descricao: string; restricoes: string[] };
@@ -418,9 +425,10 @@ export async function reabrirSemana(c: SupabaseClient, semanaId: string, motivo:
   if (!m.ok) return m;
   const { data, error } = await c.from("semanas").select("status").eq("id", semanaId).maybeSingle();
   if (error || !data) return falha("Semana não encontrada");
-  const destino = REABRIR_PARA[(data as { status: StatusSemana }).status];
+  const atual = (data as { status: StatusSemana }).status;
+  const destino = REABRIR_PARA[atual];
   if (!destino) return falha(MENSAGENS_PROGRAMACAO.transicao_invalida!);
-  return mudarStatus(c, semanaId, { status: destino, motivo_reabertura: m.dados }, "Não foi possível reabrir a semana.");
+  return mudarStatus(c, semanaId, atual, { status: destino, motivo_reabertura: m.dados }, "Não foi possível reabrir a semana.");
 }
 
 /** Item 1.6: resumo da semana anterior (segunda − 7) da mesma obra; null se não existe ou é rascunho. */

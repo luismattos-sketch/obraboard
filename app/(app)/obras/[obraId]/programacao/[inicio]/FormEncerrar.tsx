@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { Aviso } from "@/components/ui/Aviso";
 import { Botao } from "@/components/ui/Botao";
 import type { AtividadeResumida } from "@/lib/dominio/programacao";
@@ -9,6 +9,10 @@ import { encerrarSemanaAcao, type EstadoSemana } from "./acoes";
 
 export function FormEncerrar({ semanaId, naoCumpridas }: { semanaId: string; naoCumpridas: AtividadeResumida[] }) {
   const [estado, action, pendente] = useActionState<EstadoSemana, FormData>(encerrarSemanaAcao, null);
+  // Controlado: o React limpa campos não controlados depois do envio, e o digitado se perderia num erro.
+  const [causas, setCausas] = useState<Record<string, string>>(() =>
+    Object.fromEntries(naoCumpridas.map((a) => [a.id, a.causa ?? a.causaSugerida ?? ""])),
+  );
   return (
     <form action={action} className="flex flex-col gap-3">
       <input type="hidden" name="semana_id" value={semanaId} />
@@ -27,7 +31,8 @@ export function FormEncerrar({ semanaId, naoCumpridas }: { semanaId: string; nao
               <select
                 id={`causa-${a.id}`}
                 name={`causa:${a.id}`}
-                defaultValue={a.causa ?? a.causaSugerida ?? ""}
+                value={causas[a.id] ?? ""}
+                onChange={(e) => setCausas((c) => ({ ...c, [a.id]: e.target.value }))}
                 required
                 className="min-h-12 rounded-botao border border-borda bg-superficie px-3 text-base text-texto focus-visible:outline-2 focus-visible:outline-operacional"
               >
