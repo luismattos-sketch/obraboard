@@ -17,15 +17,17 @@ export default async function RdosPage({
 }) {
   const sp = await searchParams;
   const mes = normalizarMes(sp.mes);
-  const obra = typeof sp.obra === "string" && UUID.test(sp.obra) ? sp.obra : null;
+  const obraPedida = typeof sp.obra === "string" && UUID.test(sp.obra) ? sp.obra : null;
+  let obra: string | null = null;
   const supabase = await criarClienteServidor();
 
   let itens: ItemVersao[] | null = null;
   let obras: { id: string; nome: string }[] = [];
   try {
-    const [vs, os] = await Promise.all([listarVersoes(supabase, obra ? { obraId: obra } : {}), listarObras(supabase)]);
-    itens = vs;
-    obras = os.map((o) => ({ id: o.id, nome: o.nome }));
+    obras = (await listarObras(supabase)).map((o) => ({ id: o.id, nome: o.nome }));
+    // D.2: obra que não existe (ou não é desta empresa) cai em "Todas" de verdade, não numa lista vazia.
+    obra = obras.some((o) => o.id === obraPedida) ? obraPedida : null;
+    itens = await listarVersoes(supabase, obra ? { obraId: obra } : {});
   } catch {
     itens = null;
   }

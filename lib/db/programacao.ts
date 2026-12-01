@@ -253,6 +253,37 @@ export async function dadosOficiais(c: SupabaseClient, semana: Semana): Promise<
   return { ...dadosDaFoto(data.dados as DadosSemana), semana };
 }
 
+/**
+ * D.8: dados oficiais de várias semanas sem uma consulta por semana: as encerradas saem da última foto
+ * numa só consulta; só as demais (programadas, poucas) são lidas ao vivo.
+ */
+async function dadosOficiaisEmLote(c: SupabaseClient, semanas: Semana[]): Promise<Map<string, DadosSemana>> {
+  const encerradas = semanas.filter((s) => s.status === "encerrada");
+  const dados = new Map<string, DadosSemana>();
+  if (encerradas.length) {
+    const { data, error } = await c
+      .from("semana_versoes")
+      .select("semana_id, numero, dados")
+      .in(
+        "semana_id",
+        encerradas.map((s) => s.id),
+      )
+      .order("numero", { ascending: false });
+    if (error) {
+      console.error("dadosOficiaisEmLote:", error.message);
+      throw new Error(`dadosOficiaisEmLote: ${error.message}`);
+    }
+    for (const v of (data ?? []) as { semana_id: string; dados: unknown }[]) {
+      const semana = encerradas.find((s) => s.id === v.semana_id);
+      if (semana && !dados.has(v.semana_id)) dados.set(v.semana_id, { ...dadosDaFoto(v.dados as DadosSemana), semana });
+    }
+  }
+  const resto = semanas.filter((s) => !dados.has(s.id));
+  const vivos = await Promise.all(resto.map((s) => obterDadosSemana(c, s)));
+  resto.forEach((s, i) => dados.set(s.id, vivos[i]));
+  return dados;
+}
+
 export async function listarSemanasComResumo(
   c: SupabaseClient,
   obraId: string,
@@ -262,12 +293,15 @@ export async function listarSemanasComResumo(
     console.error("listarSemanasComResumo:", error.message);
     throw new Error(`listarSemanasComResumo: ${error.message}`);
   }
-  return Promise.all(
-    ((data ?? []) as Semana[]).map(async (semana) => ({
-      semana,
-      ppc: semana.status === "rascunho" ? null : resumirSemana(await dadosOficiais(c, semana)).ppc,
-    })),
+  const semanas = (data ?? []) as Semana[];
+  const dados = await dadosOficiaisEmLote(
+    c,
+    semanas.filter((s) => s.status !== "rascunho"),
   );
+  return semanas.map((semana) => ({
+    semana,
+    ppc: semana.status === "rascunho" ? null : resumirSemana(dados.get(semana.id)!).ppc,
+  }));
 }
 
 function validarEntrada(d: EntradaAtividadeProgramada): Resultado<EntradaAtividadeProgramada> {
@@ -558,9 +592,10 @@ export async function listarProgramadasParaAnalise(
     console.error("listarProgramadasParaAnalise:", error.message);
     throw new Error(`listarProgramadasParaAnalise: ${error.message}`);
   }
-  return Promise.all(
-    ((data ?? []) as Semana[]).map(async (semana) => {
-      const r = resumirSemana(await dadosOficiais(c, semana));
+  const semanas = (data ?? []) as Semana[];
+  const dados = await dadosOficiaisEmLote(c, semanas);
+  return semanas.map((semana) => {
+      const r = resumirSemana(dados.get(semana.id)!);
       const encerrada = semana.status === "encerrada";
       return {
         inicio: semana.inicio,
@@ -572,8 +607,7 @@ export async function listarProgramadasParaAnalise(
           .map((a) => ({ descricao: a.descricao, causa: encerrada ? a.causa : (a.causa ?? a.causaSugerida) })),
         comRestricao: resumoComRestricao(r.atividades),
       };
-    }),
-  );
+  });
 }
 
 /**
