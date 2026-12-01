@@ -18,6 +18,8 @@ import { FormItemManual } from "./FormItemManual";
 import { CLASSE_POSTIT, ROTULO_POSTIT } from "./coresPostit";
 import { PostitLookahead } from "./PostitLookahead";
 import { SubirCronograma } from "./SubirCronograma";
+import { SugestoesRestricoes } from "./SugestoesRestricoes";
+import { iaLigada } from "@/lib/ia/cliente";
 
 const diaMes = (iso: string) => formatarData(iso).slice(0, 5);
 const OPCOES = [3, 4, 5, 6] as const;
@@ -102,6 +104,13 @@ export default async function LookaheadPage({
             <SubirCronograma obraId={obraId} existentes={existentes} mapeamentoAnterior={ultima?.mapeamento ?? null} />
             <FormItemManual obraId={obraId} />
           </div>
+          {iaLigada() && (
+            <SugestoesRestricoes
+              obraId={obraId}
+              semanas={n}
+              responsaveis={[...new Set([...sugestoes, ...[...restricoes.values()].flat().map((r) => r.responsavel)])]}
+            />
+          )}
         </div>
       </Cartao>
 
