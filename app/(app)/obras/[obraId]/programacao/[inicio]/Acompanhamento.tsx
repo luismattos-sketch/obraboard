@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Cartao } from "@/components/ui/Cartao";
 import { formatarData, formatarPercentual, numeroBR, ROTULO_PERIODO } from "@/lib/dominio/formato";
 import {
@@ -20,6 +21,7 @@ export function Acompanhamento({
   hoje,
   responsaveis,
   saldosAtuais = {},
+  resumoSemana = null,
 }: {
   semana: Semana;
   resumo: ResumoSemana;
@@ -27,6 +29,8 @@ export function Acompanhamento({
   responsaveis: ResponsavelRef[];
   /** Item 1.6: saldo atual da origem de cada atividade trazida (id da atividade → saldo). */
   saldosAtuais?: Record<string, number>;
+  /** Item 10.10: cartão "Resumo da semana" (só na encerrada). */
+  resumoSemana?: ReactNode;
 }) {
   const encerrada = semana.status === "encerrada";
   const { ppc } = resumo;
@@ -56,6 +60,8 @@ export function Acompanhamento({
           cumprimento de cada dia aparece no turno.
         </p>
       </Cartao>
+
+      {encerrada && resumoSemana}
 
       {mudaram.length > 0 && (
         <Cartao className="flex flex-col gap-3">
