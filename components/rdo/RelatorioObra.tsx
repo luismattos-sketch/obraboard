@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { classesBotao } from "@/components/ui/Botao";
 import { Cartao } from "@/components/ui/Cartao";
+import { TextoRelatorio } from "./TextoRelatorio";
 
 const campo =
   "min-h-12 w-full rounded-botao border border-borda bg-superficie px-3 text-base text-texto focus-visible:outline-2 focus-visible:outline-operacional";
@@ -10,7 +11,7 @@ const campo =
 type Tipo = "semana" | "mes" | "obra";
 
 /** Item 4.4: escolha do período e download do Relatório da Obra em PDF. */
-export function RelatorioObra({ obraId, hoje }: { obraId: string; hoje: string }) {
+export function RelatorioObra({ obraId, hoje, ia = false }: { obraId: string; hoje: string; ia?: boolean }) {
   const [tipo, setTipo] = useState<Tipo>("semana");
   const [dia, setDia] = useState(hoje);
   const [mes, setMes] = useState(hoje.slice(0, 7));
@@ -55,6 +56,7 @@ export function RelatorioObra({ obraId, hoje }: { obraId: string; hoje: string }
           <input type="month" className={campo} value={mes} max={hoje.slice(0, 7)} onChange={(e) => setMes(e.target.value)} />
         </label>
       )}
+      {ia && pronto && <TextoRelatorio key={`${tipo}|${valor}`} obraId={obraId} tipo={tipo} valor={valor} />}
       <a
         href={pronto ? href : undefined}
         aria-disabled={!pronto}

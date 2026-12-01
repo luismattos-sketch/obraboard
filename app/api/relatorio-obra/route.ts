@@ -6,6 +6,7 @@ import { bytesFotos } from "@/lib/db/fotosParada";
 import { obterObra } from "@/lib/db/obras";
 import { listarResponsaveis } from "@/lib/db/responsaveis";
 import { turnosDoRelatorio } from "@/lib/db/relatorioObra";
+import { obterTextoRelatorio } from "@/lib/db/relatorioTextos";
 import { inicioDaObra } from "@/lib/db/turnos";
 import { hojeSaoPaulo } from "@/lib/dominio/entrada";
 import { montarRelatorio, periodoDoRelatorio } from "@/lib/dominio/relatorioObra";
@@ -33,17 +34,19 @@ export async function GET(req: Request) {
   if (!periodo) return Response.json({ erro: "Período inválido" }, { status: 400 });
 
   try {
-    const [turnos, responsaveis, empresaNome] = await Promise.all([
+    const [turnos, responsaveis, empresaNome, texto] = await Promise.all([
       turnosDoRelatorio(supabase, obra.id, periodo.de, periodo.ate),
       listarResponsaveis(supabase, obra.id),
       obterNomeEmpresa(supabase),
+      // Sem o texto (erro de leitura), o relatório sai como antes.
+      obterTextoRelatorio(supabase, obra.id, periodo.de, periodo.ate).catch(() => null),
     ]);
     const relatorio = montarRelatorio(turnos, responsaveis);
     const { fotos, fora } = fotosDoRelatorio(relatorio);
     const cabecalho = { obraNome: obra.nome, cliente: obra.cliente, empresaNome, periodo: periodo.rotulo, geradoEm: new Date() };
     const render = (bytes: Record<string, Uint8Array>) =>
       renderToBuffer(
-        createElement(DocumentoRelatorioObra, { cabecalho, relatorio, fotos, fotosFora: fora, bytes }) as ReactElement<DocumentProps>,
+        createElement(DocumentoRelatorioObra, { cabecalho, relatorio, fotos, fotosFora: fora, bytes, textoAbertura: texto?.texto }) as ReactElement<DocumentProps>,
       );
     const bytes = await bytesFotos(fotos.map((f) => f.caminho));
     let pdf: Buffer;

@@ -1,5 +1,10 @@
 // Item 10.9: texto de abertura do Relatório da Obra (gerado pela IA, revisado e salvo pelo planejador).
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { montarRelatorio } from "@/lib/dominio/relatorioObra";
+import { entradaParaIA, textoComFontes } from "@/lib/dominio/textoRelatorio";
+import { redigirRelatorio } from "@/lib/ia/relatorio";
+import { turnosDoRelatorio } from "./relatorioObra";
+import { listarResponsaveis } from "./responsaveis";
 import { falha, ok, type Resultado } from "./resultado";
 
 export type TextoRelatorio = { texto: string; gerado_em: string | null; editado_em: string | null; geracoes: number };
@@ -8,6 +13,8 @@ export const LIMITE_GERACOES = 10;
 export const MAX_TEXTO = 6000;
 export const ERRO_LIMITE_GERACOES = `Limite de ${LIMITE_GERACOES} textos gerados para este período.`;
 export const ERRO_TEXTO_VAZIO = "Escreva o texto ou apague.";
+export const ERRO_SEM_TURNO = "Não há turno fechado neste período.";
+export const ERRO_IA_TEXTO = "Não deu para gerar o texto agora. Tente de novo em instantes.";
 export const ERRO_TEXTO_LONGO = `O texto passa de ${MAX_TEXTO} caracteres.`;
 
 export async function obterTextoRelatorio(c: SupabaseClient, obraId: string, de: string, ate: string): Promise<TextoRelatorio | null> {
@@ -58,4 +65,16 @@ export async function salvarTextoRelatorio(c: SupabaseClient, obraId: string, de
 
 export async function apagarTextoRelatorio(c: SupabaseClient, obraId: string, de: string, ate: string): Promise<Resultado> {
   return gravar(c, obraId, de, ate, { texto: "", gerado_em: null, editado_em: null });
+}
+
+/** Rascunho da IA para o período; não grava o texto (o planejador revisa e salva). Conta a geração antes da IA. */
+export async function gerarRascunho(c: SupabaseClient, obraId: string, de: string, ate: string, rotulo: string): Promise<Resultado<string>> {
+  const [turnos, responsaveis] = await Promise.all([turnosDoRelatorio(c, obraId, de, ate), listarResponsaveis(c, obraId)]);
+  if (turnos.length === 0) return falha(ERRO_SEM_TURNO);
+  const g = await registrarGeracao(c, obraId, de, ate);
+  if (!g.ok) return g;
+  const relatorio = montarRelatorio(turnos, responsaveis);
+  const r = await redigirRelatorio(entradaParaIA(relatorio, rotulo));
+  if (!r.ok) return falha(ERRO_IA_TEXTO);
+  return ok(textoComFontes(r.paragrafos, relatorio));
 }

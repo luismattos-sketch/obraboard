@@ -75,9 +75,10 @@ export const fecharTurno: Capitulo = {
       texto: [
         "Na etapa \"RDOs\", o bloco \"Relatório da Obra (PDF)\" junta num só documento o que aconteceu num período: escolha \"Semana\" (qualquer dia dela), \"Mês\" ou \"Obra inteira\" e clique em \"Baixar relatório\".",
         "O relatório traz o resumo do período (cumprimento, HH total, HH parado e serviços extras), a linha do tempo turno a turno, as paradas com a causa e o grupo (externa, fora do controle da equipe, × interna), os serviços extras para medição (quem pediu, HH, material e a ciência do cliente) e as fotos. Só entram turnos fechados.",
+        "Quer um texto de abertura? Em \"Texto de abertura\", clique em \"Gerar texto com IA\": a IA escreve um resumo do período só com o que foi registrado, e cada parágrafo termina com o RDO de onde saiu a informação (ex.: \"RDO 12/11 · diurno\"). Leia, corrija o que quiser e clique em \"Salvar texto\". O PDF passa a sair com a \"Visão geral do período\" no começo. Dá para gerar de novo (até 10 vezes por período) ou apagar o texto.",
       ],
       captura: {
-        alt: "Bloco do Relatório da Obra com a escolha do período",
+        alt: "Bloco do Relatório da Obra com a escolha do período e o texto de abertura",
         alvo: { papel: "heading", nome: "Relatório da Obra (PDF)" },
         dispositivo: "computador",
       },

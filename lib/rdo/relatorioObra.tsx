@@ -62,8 +62,11 @@ export function DocumentoRelatorioObra(props: {
   fotos: FotoRelatorio[];
   fotosFora: number;
   bytes: Record<string, Uint8Array>;
+  /** Item 10.9: texto de abertura salvo pelo planejador (redigido pela IA). */
+  textoAbertura?: string | null;
 }) {
   const cab = sanitizarProfundo(props.cabecalho);
+  const abertura = props.textoAbertura ? sanitizarProfundo(props.textoAbertura.trim()) : "";
   const r = sanitizarProfundo(props.relatorio);
   const fotos = sanitizarProfundo(props.fotos).filter((f) => props.bytes[f.caminho]);
   const img = logoFrentia();
@@ -87,6 +90,17 @@ export function DocumentoRelatorioObra(props: {
         <Text style={[s.item, s.suave]}>
           {`Gerado em ${dataHoraBrasilia(cab.geradoEm)} (horário de Brasília). Considera só turnos fechados; HH = pessoas × horas, sem o intervalo de refeição.`}
         </Text>
+
+        {abertura && (
+          <>
+            <Text style={s.secao}>Visão geral do período</Text>
+            {abertura.split(/\n\s*\n/).map((p, i) => (
+              <Text key={i} style={[s.item, { marginBottom: 6, lineHeight: 1.4 }]}>
+                {p}
+              </Text>
+            ))}
+          </>
+        )}
 
         {r.turnos === 0 ? (
           <Text style={[s.item, { marginTop: 12 }]}>Nenhum turno fechado no período.</Text>

@@ -10,6 +10,7 @@ import { Aviso } from "@/components/ui/Aviso";
 import { obterObra } from "@/lib/db/obras";
 import { listarVersoes } from "@/lib/db/rdo-versoes";
 import { agruparVersoes, mesesDisponiveis, normalizarMes, type ItemVersao } from "@/lib/dominio/historico-rdo";
+import { iaLigada } from "@/lib/ia/cliente";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 
 export default async function RdosObraPage({
@@ -51,7 +52,7 @@ export default async function RdosObraPage({
         <>
           <FiltrosRdo acao={`/obras/${obra.id}/rdos`} meses={mesesDisponiveis(itens)} mes={mes} />
           <BaixarLote mes={mes} quantidade={grupos.length} obraId={obra.id} />
-          <RelatorioObra obraId={obra.id} hoje={hojeSaoPaulo()} />
+          <RelatorioObra obraId={obra.id} hoje={hojeSaoPaulo()} ia={iaLigada()} />
           <ListaRdos grupos={grupos} mostrarObra={false} filtrado={mes !== null} />
         </>
       )}

@@ -3,6 +3,11 @@ import type { Novidade } from "./tipos";
 
 export const NOVIDADES: Novidade[] = [
   {
+    data: "2026-11-30",
+    texto: "Texto de abertura no Relatório da Obra: a IA redige um resumo do período só com o que foi registrado, citando o RDO de cada informação. Você revisa, corrige e salva; o PDF sai com a \"Visão geral do período\" no começo.",
+    href: "/ajuda/fechar-turno#relatorio-obra",
+  },
+  {
     data: "2026-11-29",
     texto: "Paradas pela atividade: o aviso pergunta \"Qual atividade parou?\" (todas marcadas) e o quadro da TV mostra primeiro a atividade, o motivo e o tempo. A equipe vem embaixo, menor, dizendo se parou a equipe toda ou só algumas funções; avisos lançados juntos viram uma linha só.",
     href: "/ajuda/campo#parada",
