@@ -17,22 +17,38 @@ function CartaoSugestao({ s, lista, aoMudar, aoAceitar, aoDescartar, ocupado }: 
   s: Rascunho; lista: string; ocupado: boolean;
   aoMudar: (campos: Partial<Sugestao>) => void; aoAceitar: () => void; aoDescartar: () => void;
 }) {
+  const [editando, setEditando] = useState(false);
+  const aberto = editando || !!s.erro;
   return (
     <li className="flex flex-col gap-2 rounded-botao border border-borda p-3">
-      <label className="flex flex-col gap-1 text-sm font-medium text-texto">
-        Tipo
-        <select value={s.tipo} onChange={(e) => aoMudar({ tipo: e.target.value as Causa })}
-          className="min-h-12 rounded-botao border border-borda bg-white px-3 font-normal">
-          {(Object.keys(CAUSAS) as Causa[]).map((c) => <option key={c} value={c}>{CAUSAS[c]}</option>)}
-        </select>
-      </label>
-      <Campo rotulo="Descrição" maxLength={300} value={s.descricao} onChange={(e) => aoMudar({ descricao: e.target.value })} />
-      <Campo rotulo="Responsável" maxLength={100} list={lista} value={s.responsavel} onChange={(e) => aoMudar({ responsavel: e.target.value })} />
-      <Campo rotulo="Prazo (opcional)" type="date" value={s.prazo ?? ""} onChange={(e) => aoMudar({ prazo: e.target.value || null })} />
+      {aberto ? (
+        <>
+          <label className="flex flex-col gap-1 text-sm font-medium text-texto">
+            Tipo
+            <select value={s.tipo} onChange={(e) => aoMudar({ tipo: e.target.value as Causa })}
+              className="min-h-12 rounded-botao border border-borda bg-white px-3 font-normal">
+              {(Object.keys(CAUSAS) as Causa[]).map((c) => <option key={c} value={c}>{CAUSAS[c]}</option>)}
+            </select>
+          </label>
+          <Campo rotulo="Descrição" maxLength={300} value={s.descricao} onChange={(e) => aoMudar({ descricao: e.target.value })} />
+          <Campo rotulo="Responsável" maxLength={100} list={lista} value={s.responsavel} onChange={(e) => aoMudar({ responsavel: e.target.value })} />
+          <Campo rotulo="Prazo (opcional)" type="date" value={s.prazo ?? ""} onChange={(e) => aoMudar({ prazo: e.target.value || null })} />
+        </>
+      ) : (
+        <div className="text-sm text-texto">
+          <p>
+            <span className="font-semibold">{CAUSAS[s.tipo]}</span> · {s.descricao}
+          </p>
+          <p className="text-texto-suave">
+            Responsável: {s.responsavel || "—"}{s.prazo ? ` · prazo ${diaMes(s.prazo)}` : ""}
+          </p>
+        </div>
+      )}
       {s.motivo && <p className="text-xs text-texto-suave">Por quê: {s.motivo}</p>}
       {s.erro && <Aviso tom="perigo">{s.erro}</Aviso>}
       <div className="flex flex-wrap gap-2">
         <Botao type="button" onClick={aoAceitar} carregando={ocupado}>Aceitar</Botao>
+        {!aberto && <Botao type="button" variante="secundario" onClick={() => setEditando(true)} disabled={ocupado}>Editar</Botao>}
         <Botao type="button" variante="discreto" onClick={aoDescartar} disabled={ocupado}>Descartar</Botao>
       </div>
     </li>

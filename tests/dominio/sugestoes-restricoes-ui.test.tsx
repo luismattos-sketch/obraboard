@@ -39,9 +39,11 @@ describe("Painel de restrições prováveis (10.6)", () => {
     expect(h).toContain("começa 08/12");
     expect(h).not.toContain("Pintura do piso");
     expect(h).toContain(CAUSAS.seguranca);
-    expect(h).toContain('value="PT de trabalho a quente"');
-    expect(h).toContain('value="Cliente"');
-    expect(h).toContain('value="2026-12-07"');
+    expect(h).toContain("PT de trabalho a quente");
+    expect(h).toContain("Responsável: Cliente · prazo 07/12");
+    expect(h).toContain("Responsável: Andaimes<");
+    expect(h).toContain(">Editar<");
+    expect(h).not.toContain("<select");
     expect(h).toContain("A atividade tem solda.");
     expect(h).toContain(">Aceitar<");
     expect(h).toContain(">Descartar<");
