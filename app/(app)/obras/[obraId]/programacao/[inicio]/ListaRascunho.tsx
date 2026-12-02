@@ -17,6 +17,8 @@ import { FormAtividadeProgramada } from "./FormAtividadeProgramada";
 import { NaoConcluidasAnterior } from "./NaoConcluidasAnterior";
 import { PreProgramacao } from "./PreProgramacao";
 import type { Proposta } from "@/lib/dominio/preProgramacao";
+import { atencaoPeloHistorico, textoCargaAcima, textoMetaOtimista, type Desempenhos } from "@/lib/dominio/historicoResponsavel";
+import { SeloHistorico } from "./SeloHistorico";
 
 type Comum = { semanaId: string; obraId: string; responsaveis: ResponsavelRef[]; sugestoesFuncao: string[] };
 type Trazida = { id: string; saldo: number };
@@ -27,6 +29,8 @@ function ItemRascunho({
   aoContinuar,
   saldoAtual,
   origemCronograma,
+  desempenho,
+  nestaSemana,
   ...comum
 }: Comum & {
   atividade: AtividadeProgramada;
@@ -34,6 +38,9 @@ function ItemRascunho({
   aoContinuar: (() => void) | null;
   saldoAtual?: number;
   origemCronograma: string | null;
+  desempenho: Desempenhos;
+  /** Item 10.8: quantas atividades da semana têm o mesmo responsável. */
+  nestaSemana: number;
 }) {
   const { responsaveis } = comum;
   const nome = a.responsavel_id ? responsaveis.find((r) => r.id === a.responsavel_id)?.nome : null;
@@ -58,6 +65,16 @@ function ItemRascunho({
         <p className="text-sm text-texto-suave">Responsável: {nome ?? "sem responsável"}</p>
         {origemCronograma && <p className="text-xs text-texto-suave">{origemCronograma}</p>}
         {a.justificativa_restricao && <SeloRestricao motivo={a.justificativa_restricao} />}
+        {nome && a.responsavel_id && (() => {
+          const meta = textoMetaOtimista(desempenho[a.responsavel_id], nome, a.meta, a.unidade);
+          const carga = textoCargaAcima(desempenho[a.responsavel_id], nestaSemana);
+          return (
+            <>
+              {meta && <SeloHistorico rotulo="Meta otimista?" texto={meta} />}
+              {carga && <SeloHistorico rotulo="Carga acima do costume" texto={carga} />}
+            </>
+          );
+        })()}
       </div>
       {saldoAtual !== undefined && <AvisoSaldoMudou atividade={a} saldoAtual={saldoAtual} />}
       <div className="flex flex-wrap gap-2">
@@ -106,6 +123,7 @@ export function ListaRascunho({
   doCronograma,
   codigosCronograma,
   iaLigada = false,
+  desempenho = {},
   ...comum
 }: Comum & {
   atividades: AtividadeProgramada[];
@@ -117,6 +135,8 @@ export function ListaRascunho({
   codigosCronograma: Record<string, string | null>;
   /** Item 10.7: mostra a pré-programação com IA. */
   iaLigada?: boolean;
+  /** Item 10.8: desempenho de cada responsável nas últimas semanas encerradas. */
+  desempenho?: Desempenhos;
 }) {
   const { semanaId } = comum;
   const semResponsavel = textoSemResponsavel(contarSemResponsavel(atividades));
@@ -159,6 +179,13 @@ export function ListaRascunho({
     }));
     novaRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
+  const porResponsavel = new Map<string, number>();
+  for (const a of atividades) if (a.responsavel_id) porResponsavel.set(a.responsavel_id, (porResponsavel.get(a.responsavel_id) ?? 0) + 1);
+  const atencao = atencaoPeloHistorico(
+    desempenho,
+    atividades,
+    Object.fromEntries(comum.responsaveis.map((r) => [r.id, r.nome])),
+  );
   const trazidas = new Set(atividades.flatMap((a) => (a.trazida_de ? [a.trazida_de] : [])));
   const trazer = (p: PendenteAnterior) => duplicar({ ...p.origem, meta: p.saldo, continua_de: null }, null, { id: p.origem.id, saldo: p.saldo });
   const item = (a: AtividadeProgramada) => (
@@ -169,13 +196,33 @@ export function ListaRascunho({
       aoDuplicar={() => duplicar(a)}
       aoContinuar={continuar(a)}
       saldoAtual={saldosAtuais[a.id]}
+      desempenho={desempenho}
+      nestaSemana={a.responsavel_id ? (porResponsavel.get(a.responsavel_id) ?? 0) : 0}
       origemCronograma={!a.cronograma_item_id ? null : codigosCronograma[a.cronograma_item_id] ? `Cronograma: ${codigosCronograma[a.cronograma_item_id]}` : "Do lookahead"}
     />
   );
   return (
     <div className="flex flex-col gap-4">
+      {atencao.length > 0 && (
+        <Cartao className="flex flex-col gap-2 border-alerta">
+          <h2 className="text-lg font-semibold text-primaria">Atenção pelo histórico</h2>
+          <ul className="flex flex-col gap-2 text-sm">
+            {atencao.map((x) => (
+              <li key={x.responsavel_id}>
+                <strong className="text-texto">{x.nome}</strong>
+                {x.textos.map((t) => (
+                  <span key={t} className="block text-texto-suave">{t}</span>
+                ))}
+              </li>
+            ))}
+          </ul>
+          <p className="text-xs text-texto-suave">
+            Números das últimas semanas encerradas desta obra. É só um aviso: a meta é você quem decide.
+          </p>
+        </Cartao>
+      )}
       {iaLigada && (
-        <PreProgramacao semanaId={semanaId} responsaveis={comum.responsaveis} naSemana={atividades} aoEditar={editarProposta} />
+        <PreProgramacao semanaId={semanaId} responsaveis={comum.responsaveis} naSemana={atividades} aoEditar={editarProposta} desempenho={desempenho} />
       )}
       <NaoConcluidasAnterior pendentes={pendentes} trazidas={trazidas} responsaveis={comum.responsaveis} aoTrazer={trazer} />
       <Cartao className="flex flex-col gap-3">

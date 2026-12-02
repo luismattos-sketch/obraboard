@@ -33,6 +33,20 @@ export type ResultadoPreProgramacao = {
   total: number;
 };
 
+type Historico = Awaited<ReturnType<typeof historicoRecente>>[number];
+const paraSemanaHistorico = (h: Historico): SemanaHistorico => ({
+  inicio: h.semana.inicio,
+  encerrada: h.semana.status === "encerrada",
+  atividades: h.resumo.atividades,
+  ppc: h.resumo.ppc.ppc,
+  total: h.resumo.ppc.total,
+});
+
+/** Item 10.8: as últimas 6 semanas programadas/encerradas antes de `antesDe`, no formato do histórico. */
+export async function historicoDaObra(c: SupabaseClient, obraId: string, antesDe: string): Promise<SemanaHistorico[]> {
+  return (await historicoRecente(c, obraId, antesDe, 6)).map(paraSemanaHistorico);
+}
+
 export async function preProgramarSemana(c: SupabaseClient, semana: Semana): Promise<Resultado<ResultadoPreProgramacao>> {
   if (semana.status !== "rascunho") return falha("A pré-programação é só para semana em rascunho.");
   const [itens, restricoes, responsaveis, historico, rascunho, funcoes] = await Promise.all([
@@ -49,13 +63,7 @@ export async function preProgramarSemana(c: SupabaseClient, semana: Semana): Pro
   const { candidatos, total } = candidatosDaSemana(semana.inicio, itens, pendentes, rascunho.atividades, abertas);
   if (candidatos.length === 0) return falha(ERRO_SEM_CANDIDATOS);
 
-  const hist: SemanaHistorico[] = historico.map((h) => ({
-    inicio: h.semana.inicio,
-    encerrada: h.semana.status === "encerrada",
-    atividades: h.resumo.atividades,
-    ppc: h.resumo.ppc.ppc,
-    total: h.resumo.ppc.total,
-  }));
+  const hist = historico.map(paraSemanaHistorico);
   const uso = await registrarUsoIA(c, semana.obra_id, "pre_programacao", LIMITE_PRE_PROGRAMACAO_DIA);
   if (!uso.ok) return uso;
   const r = await preProgramarIA(entradaPreProgramacaoIA(semana.inicio, candidatos, hist, responsaveis, funcoes));

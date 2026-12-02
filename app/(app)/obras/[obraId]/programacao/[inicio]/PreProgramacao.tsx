@@ -11,12 +11,15 @@ import type { Proposta } from "@/lib/dominio/preProgramacao";
 import { resumoDias } from "@/lib/dominio/programacao";
 import type { ResponsavelRef } from "@/lib/dominio/quadro";
 import { aceitarPropostaAcao, preProgramarAcao } from "./acoesPreProgramacao";
+import { textoMetaOtimista, type Desempenhos } from "@/lib/dominio/historicoResponsavel";
+import { SeloHistorico } from "./SeloHistorico";
 
 type ComErro = Proposta & { erro?: string };
 
-function CartaoProposta({ p, responsaveis, ocupado, travado, aoAceitar, aoEditar, aoDescartar }: {
+function CartaoProposta({ p, responsaveis, desempenho, ocupado, travado, aoAceitar, aoEditar, aoDescartar }: {
   p: ComErro;
   responsaveis: ResponsavelRef[];
+  desempenho: Desempenhos;
   ocupado: boolean;
   travado: boolean;
   aoAceitar: () => void;
@@ -27,6 +30,7 @@ function CartaoProposta({ p, responsaveis, ocupado, travado, aoAceitar, aoEditar
   const nome = d.responsavel_id ? responsaveis.find((r) => r.id === d.responsavel_id)?.nome : null;
   const comRestricao = c.restricoesAbertas.length > 0;
   const podeAceitar = !comRestricao && d.meta > 0;
+  const otimista = nome && d.responsavel_id ? textoMetaOtimista(desempenho[d.responsavel_id], nome, d.meta, d.unidade) : null;
   return (
     <li className="flex flex-col gap-2 rounded-botao border border-borda p-3">
       <div className="text-sm text-texto">
@@ -45,6 +49,7 @@ function CartaoProposta({ p, responsaveis, ocupado, travado, aoAceitar, aoEditar
         <p className="text-texto-suave">Responsável: {nome ?? "—"}</p>
       </div>
       {p.motivo && <p className="text-xs text-texto-suave">Por quê: {p.motivo}</p>}
+      {otimista && <SeloHistorico rotulo="Meta otimista?" texto={otimista} />}
       {!p.dimensionada && <p className="text-xs text-texto-suave">A IA não dimensionou esta atividade. Complete em Editar.</p>}
       {comRestricao && (
         <Aviso tom="alerta">
@@ -64,8 +69,10 @@ function CartaoProposta({ p, responsaveis, ocupado, travado, aoAceitar, aoEditar
 }
 
 /** Item 10.7: a IA propõe a semana (saldo da anterior + Lookahead); o planejador aceita, edita ou descarta. */
-export function PreProgramacao({ semanaId, responsaveis, naSemana, aoEditar, inicial }: {
+export function PreProgramacao({ semanaId, responsaveis, naSemana, aoEditar, inicial, desempenho = {} }: {
   semanaId: string;
+  /** Item 10.8: desempenho de cada responsável (selo "Meta otimista?"). */
+  desempenho?: Desempenhos;
   responsaveis: ResponsavelRef[];
   /** O que já está no rascunho: proposta cuja origem já entrou some da lista. */
   naSemana: { cronograma_item_id?: string | null; trazida_de?: string | null }[];
@@ -146,7 +153,7 @@ export function PreProgramacao({ semanaId, responsaveis, naSemana, aoEditar, ini
   };
 
   const cartao = (p: ComErro) => (
-    <CartaoProposta key={p.chave} p={p} responsaveis={responsaveis} ocupado={ocupada === p.chave} travado={travado}
+    <CartaoProposta key={p.chave} p={p} responsaveis={responsaveis} desempenho={desempenho} ocupado={ocupada === p.chave} travado={travado}
       aoAceitar={() => void aceitar(p)}
       aoEditar={() => { aoEditar(p); tirar(p.chave); }}
       aoDescartar={() => tirar(p.chave)} />

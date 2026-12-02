@@ -23,6 +23,8 @@ import { listarItensCronograma } from "@/lib/db/cronograma";
 import { diasDoItemNaSemana } from "@/lib/dominio/cronograma";
 import { listarRestricoesDaObra } from "@/lib/db/restricoes";
 import { restricoesAbertasDoItem } from "@/lib/dominio/travaRestricao";
+import { historicoDaObra } from "@/lib/db/preProgramacao";
+import { desempenhoPorResponsavel } from "@/lib/dominio/historicoResponsavel";
 
 // Item 10.7: a pré-programação chama a IA (até ~1 min).
 export const maxDuration = 60;
@@ -89,7 +91,7 @@ export default async function SemanaPage({
 
   const rascunho = semana.status === "rascunho";
   const encerrada = semana.status === "encerrada";
-  const [dados, sugestoesFuncao, responsaveis, anterior, itensCronograma, restricoes, resumoSemana] = await Promise.all([
+  const [dados, sugestoesFuncao, responsaveis, anterior, itensCronograma, restricoes, resumoSemana, historico] = await Promise.all([
     dadosOficiais(supabase, semana),
     semana.status === "rascunho"
       ? sugestoesFuncaoDaObra(supabase, obra.id).catch(() => [...FUNCOES_SUGERIDAS])
@@ -104,6 +106,13 @@ export default async function SemanaPage({
           .then(([d, salvo]) => ({ numeros: d.numeros, salvo, ia: iaLigada() }))
           .catch(() => null)
       : Promise.resolve(null),
+    // Item 10.8: histórico por responsável (falha não derruba o rascunho; só some o aviso).
+    rascunho
+      ? historicoDaObra(supabase, obra.id, semana.inicio).catch((e: unknown) => {
+          console.error("historicoDaObra:", e instanceof Error ? e.message : e);
+          return [];
+        })
+      : Promise.resolve([]),
   ]);
   // Item 5.1: "Levar para esta semana" do lookahead chega com ?item= (só no rascunho).
   const codigosCronograma = Object.fromEntries(itensCronograma.map((i) => [i.id, i.codigo]));
@@ -144,6 +153,7 @@ export default async function SemanaPage({
           doCronograma={doCronograma}
           codigosCronograma={codigosCronograma}
           iaLigada={iaLigada()}
+          desempenho={desempenhoPorResponsavel(historico)}
         />
       ) : (
         <Acompanhamento
