@@ -12,6 +12,17 @@ import { falha, ok, type Resultado } from "./resultado";
 export type Inscricao = { endpoint: string; p256dh: string; auth: string };
 export const ERRO_INSCRICAO = "Não deu para ligar os lembretes neste celular. Tente de novo.";
 
+/** Serviços de push dos navegadores (Chrome/Android, Safari/iPhone, Firefox, Edge). Nada além deles recebe envio. */
+const HOSTS_PUSH = [/^fcm\.googleapis\.com$/, /^(.+\.)?push\.apple\.com$/, /^(.+\.)?push\.services\.mozilla\.com$/, /^(.+\.)?notify\.windows\.com$/];
+function endpointDePush(endpoint: string): boolean {
+  try {
+    const u = new URL(endpoint);
+    return u.protocol === "https:" && !u.username && !u.password && !u.port && HOSTS_PUSH.some((h) => h.test(u.hostname));
+  } catch {
+    return false;
+  }
+}
+
 const texto = (x: unknown, max: number) => (typeof x === "string" && x.length > 0 && x.length <= max ? x : null);
 
 /** Valida o `PushSubscription.toJSON()` vindo do navegador. */
@@ -21,7 +32,7 @@ export function lerInscricao(x: unknown): Inscricao | null {
   const endpoint = texto(o.endpoint, 1000);
   const p256dh = texto(o.keys?.p256dh, 200);
   const auth = texto(o.keys?.auth, 200);
-  if (!endpoint || !endpoint.startsWith("https://") || !p256dh || !auth) return null;
+  if (!endpoint || !endpointDePush(endpoint) || !p256dh || !auth) return null;
   return { endpoint, p256dh, auth };
 }
 

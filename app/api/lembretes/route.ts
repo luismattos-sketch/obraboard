@@ -32,15 +32,21 @@ export async function POST(req: Request): Promise<Response> {
   let falhas = 0;
   for (const t of turnos) {
     for (const l of lembretesDevidos(t, nomes, enviados.get(t.id) ?? [], agora)) {
-      const aparelhos = await inscricoesDe(l.responsavelId);
-      if (aparelhos.length === 0) continue;
-      if (!(await registrarEnvio(l.turnoId, l.responsavelId, l.tipo))) continue;
-      const carga = { titulo: l.titulo, texto: l.texto, url: l.url, tag: `${l.turnoId}:${l.tipo}:${l.responsavelId}` };
-      for (const a of aparelhos) {
-        const r = await enviarPush(a, carga);
-        if (r === "ok") ok++;
-        else if (r === "expirada") await apagarInscricao(a.id);
-        else falhas++;
+      // Um erro num lembrete não para os outros (o que não foi gravado tenta de novo na próxima rodada).
+      try {
+        const aparelhos = await inscricoesDe(l.responsavelId);
+        if (aparelhos.length === 0) continue;
+        if (!(await registrarEnvio(l.turnoId, l.responsavelId, l.tipo))) continue;
+        const carga = { titulo: l.titulo, texto: l.texto, url: l.url, tag: `${l.turnoId}:${l.tipo}:${l.responsavelId}` };
+        const resultados = await Promise.all(aparelhos.map((a) => enviarPush(a, carga)));
+        for (const [k, r] of resultados.entries()) {
+          if (r === "ok") ok++;
+          else if (r === "expirada") await apagarInscricao(aparelhos[k].id);
+          else falhas++;
+        }
+      } catch (e) {
+        console.error("lembretes: falha num lembrete", e instanceof Error ? e.message : "erro");
+        falhas++;
       }
     }
   }

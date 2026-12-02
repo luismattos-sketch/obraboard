@@ -28,7 +28,7 @@ export async function enviarPush(
     await sendNotification(
       { endpoint: i.endpoint, keys: { p256dh: i.p256dh, auth: i.auth } },
       JSON.stringify(carga),
-      { TTL: 60 * 60, urgency: "high" },
+      { TTL: 60 * 60, urgency: "high", timeout: 10_000 },
     );
     return "ok";
   } catch (e) {

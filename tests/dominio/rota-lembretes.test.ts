@@ -89,6 +89,14 @@ describe("POST /api/lembretes (10.3)", () => {
     expect(await r.json()).toEqual({ turnos: 1, enviados: 0, falhas: 0 });
   });
 
+  it("erro de banco em um lembrete não para os outros", async () => {
+    db.turnosParaLembrar.mockResolvedValue([turno, { ...turno, id: "t2" }]);
+    db.inscricoesDe.mockRejectedValueOnce(new Error("rede")).mockResolvedValue([{ id: "i1", endpoint: "https://p/1", p256dh: "k", auth: "a" }]);
+    const r = await POST(req("Bearer segredo-de-teste"));
+    expect(r.status).toBe(200);
+    expect(await r.json()).toEqual({ turnos: 2, enviados: 1, falhas: 1 });
+  });
+
   it("busca turnos de hoje e de ontem", async () => {
     await POST(req("Bearer segredo-de-teste"));
     expect(db.turnosParaLembrar).toHaveBeenCalledWith("2026-12-02", "2026-12-01");

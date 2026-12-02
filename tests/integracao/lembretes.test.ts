@@ -16,7 +16,7 @@ import { criarClienteAdmin } from "@/lib/supabase/admin";
 import { createClient } from "@supabase/supabase-js";
 import { criarUsuarioTeste, ligado, removerUsuarioTeste, type UsuarioTeste } from "./ajuda";
 
-const sub = (k: string) => ({ endpoint: `https://push.exemplo.com/${k}`, keys: { p256dh: `p256-${k}`, auth: `auth-${k}` } });
+const sub = (k: string) => ({ endpoint: `https://fcm.googleapis.com/fcm/send/${k}`, keys: { p256dh: `p256-${k}`, auth: `auth-${k}` } });
 
 describe.skipIf(!ligado)("lembretes (10.3): inscrições e envios", () => {
   let u: UsuarioTeste;
