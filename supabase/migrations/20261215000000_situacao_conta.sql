@@ -49,6 +49,10 @@ begin
   if v_encerrada is not null then return false; end if;
   v_limite := coalesce(public.empresa_limite_obras(v_empresa), 0);
   if v_limite <= 0 then return false; end if;
+  -- Caminho rápido (quase sempre): cabem todas as obras abertas.
+  if (select count(*) from public.obras o where o.empresa_id = v_empresa and o.encerrada_em is null) <= v_limite then
+    return true;
+  end if;
   select r.pos into v_pos from (
     select o.id, row_number() over (
       order by o.ativa_escolhida_em desc nulls last,
@@ -61,6 +65,8 @@ begin
   return v_pos <= v_limite;
 end;
 $$;
+
+create index if not exists turnos_obra_updated_idx on public.turnos (obra_id, updated_at desc);
 
 revoke execute on function public.empresa_limite_obras(uuid) from public, anon;
 revoke execute on function public.obra_ativa(uuid) from public, anon;

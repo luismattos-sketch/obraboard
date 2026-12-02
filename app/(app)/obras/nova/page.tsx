@@ -2,7 +2,7 @@ import { BotaoAjuda } from "@/components/ajuda/BotaoAjuda";
 import { Cartao } from "@/components/ui/Cartao";
 import { Aviso } from "@/components/ui/Aviso";
 import { obterSituacaoConta } from "@/lib/db/conta";
-import { ERRO_LIMITE_OBRAS } from "@/lib/db/mensagens";
+import { AVISO_TESTE_TERMINADO, ERRO_LIMITE_OBRAS } from "@/lib/db/mensagens";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import { FormNovaObra } from "./formulario";
 
@@ -16,7 +16,7 @@ export default async function NovaObraPage() {
         <h1 className="text-titulo font-semibold text-primaria">Nova obra</h1>
         <BotaoAjuda tela="obras" />
       </div>
-      {semVaga ? <Aviso tom="alerta">{ERRO_LIMITE_OBRAS}</Aviso> : <FormNovaObra />}
+      {semVaga ? <Aviso tom="alerta">{conta?.estado === "so_consulta" ? AVISO_TESTE_TERMINADO : ERRO_LIMITE_OBRAS}</Aviso> : <FormNovaObra />}
     </Cartao>
   );
 }
