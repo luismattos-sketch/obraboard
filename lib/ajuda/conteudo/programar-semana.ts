@@ -133,7 +133,7 @@ export const programarSemana: Capitulo = {
         "É só um aviso: nada é bloqueado e a meta é você quem decide. A pré-programação com IA usa os mesmos números para propor metas mais realistas.",
       ],
       captura: {
-        alt: "Cartão Atenção pelo histórico no topo do rascunho e o selo Meta otimista? na atividade do responsável",
+        alt: "Cartão Atenção pelo histórico no topo do rascunho, com o quanto o responsável cumpriu nas semanas encerradas e a causa mais comum",
         alvo: { papel: "heading", nome: "Atenção pelo histórico" },
         dispositivo: "computador",
       },

@@ -76,6 +76,22 @@ describe("desempenhoPorResponsavel", () => {
   });
 });
 
+describe("revisão final (10.8)", () => {
+  it("janela: só as 6 encerradas mais recentes contam (histórico vem do mais recente)", () => {
+    const h = [1, 2, 3, 4, 5, 6].map((k) => semana(`2026-10-${10 + k}`, [at("x", 1, 1)]));
+    h.push(semana("2026-09-01", [at("x", 1, 0), at("x", 1, 0), at("x", 1, 0), at("x", 1, 0)]));
+    expect(desempenhoPorResponsavel(h).x).toMatchObject({ atividades: 6, cumpridas: 6, semanas: 6 });
+  });
+
+  it("ritmo zero: sem a parte do ritmo", () => {
+    expect(textoMetaOtimista({ ...carlos, fracaoMeta: 0 }, "X", 50, "m")).not.toContain("ritmo");
+  });
+
+  it("percentual que arredonda para 60%: sem aviso", () => {
+    expect(textoMetaOtimista({ ...carlos, atividades: 42, cumpridas: 25, cumprimento: 25 / 42 }, "X", 10, "m")).toBeNull();
+  });
+});
+
 describe("textoMetaOtimista", () => {
   it("texto com números, causa e ritmo", () => {
     expect(textoMetaOtimista(carlos, "Carlos Pereira", 50, "m")).toBe(

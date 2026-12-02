@@ -6,6 +6,7 @@ import { CAUSAS, type Causa } from "./tipos";
 export const MIN_SEMANAS = 3;
 export const MIN_ATIVIDADES = 4;
 export const LIMITE_CUMPRIMENTO = 0.6;
+export const JANELA_SEMANAS = 6;
 
 export type DesempenhoResponsavel = {
   atividades: number;
@@ -25,8 +26,9 @@ export type Desempenhos = Record<string, DesempenhoResponsavel>;
 
 type Acumulado = { atividades: number; cumpridas: number; fracao: number; semanas: Set<string>; causas: Map<Causa, number> };
 
+/** `historico` do mais recente para o mais antigo; contam as 6 encerradas mais recentes. */
 export function desempenhoPorResponsavel(historico: SemanaHistorico[]): Desempenhos {
-  const encerradas = historico.filter((s) => s.encerrada);
+  const encerradas = historico.filter((s) => s.encerrada).slice(0, JANELA_SEMANAS);
   if (encerradas.length < MIN_SEMANAS) return {};
   const acc = new Map<string, Acumulado>();
   for (const s of encerradas) {
@@ -72,12 +74,14 @@ export function textoMetaOtimista(
   meta: number | null,
   unidade: string | null,
 ): string | null {
-  if (!d || d.cumprimento >= LIMITE_CUMPRIMENTO) return null;
+  // Compara o percentual mostrado, para nunca avisar com "(60%)" na tela.
+  if (!d || pct(d.cumprimento) >= LIMITE_CUMPRIMENTO * 100) return null;
   let t =
     `${nome ? `${nome} cumpriu` : "Cumpriu"} ${d.cumpridas} de ${d.atividades} em ${plural(d.semanas, "semana encerrada", "semanas encerradas")} ` +
     `(${pct(d.cumprimento)}%); em média fez ${pct(d.fracaoMeta)}% da meta.`;
   if (d.causaComum) t += ` Causa mais comum: ${CAUSAS[d.causaComum]}.`;
-  if (meta && meta > 0 && unidade) t += ` No ritmo de costume: ~${numeroBR(ritmo(meta * d.fracaoMeta))} ${unidade}.`;
+  const noRitmo = meta && meta > 0 && unidade ? ritmo(meta * d.fracaoMeta) : 0;
+  if (noRitmo > 0) t += ` No ritmo de costume: ~${numeroBR(noRitmo)} ${unidade}.`;
   return t;
 }
 
