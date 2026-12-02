@@ -4,6 +4,11 @@ import type { Novidade } from "./tipos";
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-01",
+    texto: "Lembretes no celular do responsável: no link de campo, \"Receber lembretes\" faz o celular avisar na metade do turno, se faltar lançar avanço, e 30 minutos antes do fim, se faltar causa. Cada lembrete vai uma vez por turno; no iPhone, adicione o Frentia à Tela de Início antes.",
+    href: "/ajuda/campo#lembretes",
+  },
+  {
+    data: "2026-12-01",
     texto: "Avisos pelo histórico no rascunho da semana: quando um responsável vem cumprindo menos de 60% ou está com bem mais atividades do que costuma, a atividade ganha o selo \"Meta otimista?\" ou \"Carga acima do costume\" com os números e a meta no ritmo de costume. A pré-programação com IA passa a usar os mesmos números.",
     href: "/ajuda/programar-semana#historico-responsavel",
   },

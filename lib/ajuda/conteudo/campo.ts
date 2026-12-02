@@ -20,6 +20,20 @@ export const campo: Capitulo = {
       },
     },
     {
+      id: "lembretes",
+      titulo: "Receba lembretes no celular",
+      texto: [
+        "No fim da página, em \"Lembretes no celular\", toque em \"Receber lembretes\" e aceite o aviso do celular. A partir daí o Frentia avisa na metade do turno, se alguma atividade sua ainda estiver sem avanço lançado (e sem parada avisada), e 30 minutos antes do fim, se faltar a causa de alguma atividade não concluída. Cada lembrete vem no máximo uma vez por turno; tocar nele abre o link do turno com o seu nome.",
+        "No iPhone, os lembretes só funcionam com o Frentia na Tela de Início: toque em Compartilhar → \"Adicionar à Tela de Início\", abra o Frentia pelo ícone e ative por lá. Celular da equipe usado por mais de uma pessoa? Cada um ativa com o seu nome, e cada lembrete começa com o nome de quem precisa agir.",
+        "Para parar, toque em \"Parar lembretes\" (vale só para o nome escolhido). Se aparecer que os lembretes foram bloqueados, libere as notificações do site nas configurações do navegador.",
+      ],
+      captura: {
+        alt: "Cartão Lembretes no celular com o botão Receber lembretes, no fim da página do link de campo",
+        alvo: { papel: "button", nome: "Receber lembretes" },
+        dispositivo: "celular",
+      },
+    },
+    {
       id: "iniciar",
       titulo: "Inicie o turno",
       texto: [

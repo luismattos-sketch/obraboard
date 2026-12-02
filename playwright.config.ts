@@ -30,7 +30,7 @@ export default defineConfig({
     {
       name: "manual",
       testDir: "./tests/manual",
-      use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 }, actionTimeout: 30_000,
+      use: { ...devices["Desktop Chrome"], channel: "chromium", viewport: { width: 1280, height: 800 }, actionTimeout: 30_000,
         locale: "pt-BR", timezoneId: "America/Sao_Paulo", trace: "off",
         launchOptions: { args: ["--lang=pt-BR"] } },
     },

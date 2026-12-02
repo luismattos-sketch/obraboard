@@ -97,9 +97,6 @@ export default async function PaginaCampo({
               </Link>
             </div>
           )}
-          {atual && turno.status === "em_campo" && process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY && (
-            <LembretesCampo token={token} responsavelId={atual.id} chavePublica={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY} />
-          )}
           <FormularioCampo
             key={atual?.id ?? "todos"}
             token={token}
@@ -129,6 +126,9 @@ export default async function PaginaCampo({
               paradasClima: turno.atividades.filter((a) => a.causa === "clima").length,
             }}
           />
+          {atual && turno.status === "em_campo" && process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY && (
+            <LembretesCampo token={token} responsavelId={atual.id} chavePublica={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY} />
+          )}
         </>
       )}
     </main>

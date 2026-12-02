@@ -14,7 +14,7 @@ Legenda de origem: **P1/P2** planejador (manhã/tarde), **Ana**, **João**, **Ca
 3. Conta de API na Claude Console, chave na Vercel, limite de gasto (fora do código).
 4. ✅ **No ar desde 2026-11-22** — IA no campo: texto livre vira registro + IA pergunta o que falta (planilha 10.1 e 10.2). "Conte como foi o dia" no link de campo; tabela relatos_campo.
 5. ✅ **No ar desde 2026-11-23** (merge 303947f) — Planejador vê registros incompletos (10.4): bloco "O que falta" no turno + "Cobrar no WhatsApp".
-6. ⏸ Lembrete no momento certo (10.3) — **adiado em 2026-11-23**; fica para o futuro (precisa de canal de envio: notificação no celular ou WhatsApp pago).
+6. ✅ **No ar desde 2026-12-01** — Lembrete no momento certo (10.3), adiado em 2026-11-23 e feito com notificação do navegador (Web Push, grátis): "Receber lembretes" no link de campo; "sem avanço" na metade do turno e "falta a causa" 30 min antes do fim, uma vez por turno por responsável; celular compartilhado recebe de todos com o nome na frente; verificação a cada 10 min por pg_cron no Supabase de produção (supabase/agendamentos/lembretes.sql); migration 20261214000000. WhatsApp automático fica para depois, se poucos aceitarem.
 
 Depois: demais itens do teste (9, 10, 12–20), cobrança e o resto do épico 10. A IA sai sem custo para o piloto,
 com limite de gasto, e vira recurso do plano pago quando a cobrança existir.
@@ -174,7 +174,7 @@ conta de IA"). Regra: a IA nunca inventa dado — só organiza e redige o que fo
   pelo código nas últimas 6 semanas encerradas, mínimo 3 semanas e 4 atividades do responsável, < 60% cumprido; o 10.7
   recebe os mesmos números; sem migration). **10.5 fechado sem código em 2026-12-01**: importar já existe (5.1 + XML) e
   dimensionar para a semana é o 10.7; os itens do cronograma da contratada já vêm no tamanho de atividade (Luis).
-- **Épico 10 concluído em 2026-12-01**, exceto o 10.3 (adiado: precisa de canal de envio).
+- **Épico 10 concluído em 2026-12-01** (10.3 feito no mesmo dia com notificação do navegador).
 - **Bloco 3 — Dono:** IA redige o Relatório da Obra (semana/mês/final, texto imparcial; depende do 4.4) — **10.9 NO AR
   2026-11-30**; resumo semanal — **10.10 NO AR 2026-12-01** (cartão "Resumo da semana" na semana encerrada: números do
   código + texto da IA, Copiar/Enviar no WhatsApp; migration 20261212000000). Data book completo na geladeira. Não usar

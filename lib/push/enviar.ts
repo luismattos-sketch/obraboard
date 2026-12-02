@@ -1,5 +1,5 @@
 import "server-only";
-import webpush from "web-push";
+import { sendNotification, setVapidDetails } from "web-push";
 import type { Inscricao } from "@/lib/db/lembretes";
 
 // Item 10.3: envio de Web Push (chaves VAPID nas envs). Nunca logar endpoint nem chaves.
@@ -14,7 +14,7 @@ export function pushConfigurado(): boolean {
   const assunto = process.env.VAPID_SUBJECT;
   if (!pub || !priv || !assunto) return false;
   if (!configurado) {
-    webpush.setVapidDetails(assunto, pub, priv);
+    setVapidDetails(assunto, pub, priv);
     configurado = true;
   }
   return true;
@@ -25,7 +25,7 @@ export async function enviarPush(
   carga: { titulo: string; texto: string; url: string; tag: string },
 ): Promise<ResultadoPush> {
   try {
-    await webpush.sendNotification(
+    await sendNotification(
       { endpoint: i.endpoint, keys: { p256dh: i.p256dh, auth: i.auth } },
       JSON.stringify(carga),
       { TTL: 60 * 60, urgency: "high" },
