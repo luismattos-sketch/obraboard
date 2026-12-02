@@ -36,7 +36,9 @@ export type ErroBanco =
   | "extra_sem_quantidade"
   | "sequencia_invalida"
   | "trazida_invalida"
-  | "meta_trazida_travada";
+  | "meta_trazida_travada"
+  | "obra_so_consulta"
+  | "limite_obras";
 
 const CONHECIDOS: readonly ErroBanco[] = [
   "turno_fechado",
@@ -56,6 +58,8 @@ const CONHECIDOS: readonly ErroBanco[] = [
   "sequencia_invalida",
   "trazida_invalida",
   "meta_trazida_travada",
+  "obra_so_consulta",
+  "limite_obras",
 ];
 
 export function erroBanco(error: { code?: string; message?: string } | null | undefined): ErroBanco | null {
@@ -77,6 +81,7 @@ export const MENSAGENS_PROGRAMACAO: Partial<Record<ErroBanco, string>> = {
   sequencia_invalida: "Só dá para continuar uma atividade da mesma semana.",
   trazida_invalida: "Só dá para trazer atividade da semana anterior desta obra.",
   meta_trazida_travada: "Esta atividade já está num turno. Reabra a semana para mudar a meta.",
+  obra_so_consulta: "Obra só para consulta. Assine ou libere uma vaga para voltar a lançar.",
 };
 
 /** Item 1.6: a mesma atividade da semana anterior trazida duas vezes (índice único). */
@@ -92,3 +97,7 @@ export const ERRO_CAUSA_TERMINEI = "Informe a causa das atividades não concluí
 
 export const ERRO_ENVIO_POR_TERMINEI = "Este turno é enviado quando todos os responsáveis tocam “Terminei minha parte”.";
 export const ERRO_HORARIO_POR_INICIAR = "O horário deste turno sai do “Iniciar turno” e do “Terminei minha parte” de cada responsável.";
+
+/** 7.1 Situação da conta. */
+export const ERRO_OBRA_SO_CONSULTA = "Obra só para consulta. Assine ou libere uma vaga para voltar a lançar.";
+export const ERRO_LIMITE_OBRAS = "Seu plano não tem vaga para mais uma obra. Encerre uma obra ou mude de plano.";
