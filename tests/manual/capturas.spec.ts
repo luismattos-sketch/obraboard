@@ -3,7 +3,7 @@
 import { devices, expect, test, type Browser, type Page } from "@playwright/test";
 import { importarCronograma, listarItensCronograma, salvarItemManual } from "@/lib/db/cronograma";
 import { salvarRestricao } from "@/lib/db/restricoes";
-import { criarRascunho, programarSemana, salvarAtividadeProgramada, obterSemana } from "@/lib/db/programacao";
+import { criarRascunho, encerrarSemana, programarSemana, salvarAtividadeProgramada, obterSemana } from "@/lib/db/programacao";
 import { inicioDaSemana } from "@/lib/dominio/analise";
 import { diaDaSemana, somarDias, type DiaSemana } from "@/lib/dominio/programacao";
 import { criarClienteAdmin } from "@/lib/supabase/admin";
@@ -359,6 +359,38 @@ test("capturas do manual", async ({ browser, page: pl, request }) => {
   await fotografar(tv, "quadro-tv", "link");
   await fotografar(tv, "quadro-tv", "resumo-turno");
   await fotografar(tv, "quadro-tv", "problemas");
+
+  // ---------- Item 10.8: avisos pelo histórico (no fim, para não mudar as outras capturas) ----------
+  // Três semanas encerradas em que Carlos não cumpriu nada (causa: material); a próxima semana em rascunho
+  // ganha uma atividade dele e mostra "Atenção pelo histórico".
+  const carlos = ids["Carlos Pereira"];
+  for (const k of [4, 3, 2]) {
+    const s = await criarRascunho(c, obraId, somarDias(inicio, -7 * k));
+    if (!s.ok) throw new Error(s.erro);
+    const feitas: string[] = [];
+    for (const descricao of ["Montar suportes da linha 2", "Instalar bandejas elétricas"]) {
+      const a = await salvarAtividadeProgramada(c, s.dados.id, {
+        descricao, local: "Pipe rack 1", unidade: "m", meta: 40, dias: [0, 1, 2, 3, 4], periodo: "diurno",
+        responsavel_id: carlos, equipe: [{ funcao: "Montador", quantidade: 2 }],
+      });
+      if (!a.ok) throw new Error(a.erro);
+      feitas.push(a.dados.id);
+    }
+    const pr = await programarSemana(c, s.dados.id);
+    if (!pr.ok) throw new Error(pr.erro);
+    const en = await encerrarSemana(c, (await obterSemana(c, obraId, s.dados.inicio))!, Object.fromEntries(feitas.map((id) => [id, "material" as const])));
+    if (!en.ok) throw new Error(en.erro);
+  }
+  const seguinte = (await obterSemana(c, obraId, prox)) ?? (await criarRascunho(c, obraId, prox).then((r) => (r.ok ? r.dados : null)));
+  if (!seguinte) throw new Error("rascunho da semana seguinte");
+  const doCarlos = await salvarAtividadeProgramada(c, seguinte.id, {
+    descricao: "Montar suportes da linha 5", local: "Pipe rack 3", unidade: "un", meta: 20, dias: [0, 1, 2, 3, 4], periodo: "diurno",
+    responsavel_id: carlos, equipe: [{ funcao: "Montador", quantidade: 2 }],
+  });
+  if (!doCarlos.ok) throw new Error(doCarlos.erro);
+  await pl.goto(`${obraUrl}/programacao/${prox}`);
+  await expect(pl.getByRole("heading", { name: "Atenção pelo histórico" })).toBeVisible();
+  await fotografar(pl, "programar-semana", "historico-responsavel");
 
   // ---------- A Ajuda em si ----------
   await pl.goto("/ajuda/nao-existe");

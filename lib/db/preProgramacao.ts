@@ -8,6 +8,7 @@ import {
   type Proposta,
   type SemanaHistorico,
 } from "@/lib/dominio/preProgramacao";
+import { desempenhoPorResponsavel } from "@/lib/dominio/historicoResponsavel";
 import { somarDias, type Semana } from "@/lib/dominio/programacao";
 import { FUNCOES_SUGERIDAS } from "@/lib/dominio/tipos";
 import { pendentesDaSemanaAnterior } from "@/lib/dominio/trazerSaldo";
@@ -33,13 +34,28 @@ export type ResultadoPreProgramacao = {
   total: number;
 };
 
+type Historico = Awaited<ReturnType<typeof historicoRecente>>[number];
+const paraSemanaHistorico = (h: Historico): SemanaHistorico => ({
+  inicio: h.semana.inicio,
+  encerrada: h.semana.status === "encerrada",
+  atividades: h.resumo.atividades,
+  ppc: h.resumo.ppc.ppc,
+  total: h.resumo.ppc.total,
+});
+
+/** Item 10.8: até 10 semanas programadas/encerradas antes de `antesDe` (para ter as 6 encerradas mais recentes). */
+export const SEMANAS_BUSCADAS = 10;
+export async function historicoDaObra(c: SupabaseClient, obraId: string, antesDe: string): Promise<SemanaHistorico[]> {
+  return (await historicoRecente(c, obraId, antesDe, SEMANAS_BUSCADAS)).map(paraSemanaHistorico);
+}
+
 export async function preProgramarSemana(c: SupabaseClient, semana: Semana): Promise<Resultado<ResultadoPreProgramacao>> {
   if (semana.status !== "rascunho") return falha("A pré-programação é só para semana em rascunho.");
   const [itens, restricoes, responsaveis, historico, rascunho, funcoes] = await Promise.all([
     listarItensCronograma(c, semana.obra_id),
     listarRestricoesDaObra(c, semana.obra_id),
     listarResponsaveis(c, semana.obra_id),
-    historicoRecente(c, semana.obra_id, semana.inicio, 6),
+    historicoRecente(c, semana.obra_id, semana.inicio, SEMANAS_BUSCADAS),
     dadosOficiais(c, semana),
     sugestoesFuncaoDaObra(c, semana.obra_id).catch(() => [...FUNCOES_SUGERIDAS]),
   ]);
@@ -49,16 +65,12 @@ export async function preProgramarSemana(c: SupabaseClient, semana: Semana): Pro
   const { candidatos, total } = candidatosDaSemana(semana.inicio, itens, pendentes, rascunho.atividades, abertas);
   if (candidatos.length === 0) return falha(ERRO_SEM_CANDIDATOS);
 
-  const hist: SemanaHistorico[] = historico.map((h) => ({
-    inicio: h.semana.inicio,
-    encerrada: h.semana.status === "encerrada",
-    atividades: h.resumo.atividades,
-    ppc: h.resumo.ppc.ppc,
-    total: h.resumo.ppc.total,
-  }));
+  // 10.7 olha as 6 mais recentes; o desempenho (10.8) usa as 6 encerradas mais recentes das 10.
+  const todas = historico.map(paraSemanaHistorico);
+  const hist = todas.slice(0, 6);
   const uso = await registrarUsoIA(c, semana.obra_id, "pre_programacao", LIMITE_PRE_PROGRAMACAO_DIA);
   if (!uso.ok) return uso;
-  const r = await preProgramarIA(entradaPreProgramacaoIA(semana.inicio, candidatos, hist, responsaveis, funcoes));
+  const r = await preProgramarIA(entradaPreProgramacaoIA(semana.inicio, candidatos, hist, responsaveis, funcoes, desempenhoPorResponsavel(todas)));
   const lidas = r.ok ? lerPropostas(r.json, candidatos, responsaveis, funcoes) : null;
   if (!lidas) return falha(ERRO_IA_PRE);
   const incluidas = lidas.propostas.filter((p) => p.incluir).length;

@@ -125,6 +125,20 @@ export const programarSemana: Capitulo = {
       },
     },
     {
+      id: "historico-responsavel",
+      titulo: "Veja os avisos pelo histórico da equipe",
+      texto: [
+        "Quando a obra já tem pelo menos 3 semanas encerradas, o rascunho compara cada responsável com o próprio histórico nessas semanas. Quem cumpriu menos de 60% das atividades ganha, em cada atividade, o selo \"Meta otimista?\": os números, a causa mais comum e a meta no ritmo de costume (o quanto costuma entregar da meta).",
+        "Quem está com bem mais atividades do que costuma ter numa semana ganha o selo \"Carga acima do costume\". No topo do rascunho, o cartão \"Atenção pelo histórico\" junta os responsáveis com algum aviso. O aviso só aparece para quem tem pelo menos 4 atividades nas semanas encerradas.",
+        "É só um aviso: nada é bloqueado e a meta é você quem decide. A pré-programação com IA usa os mesmos números para propor metas mais realistas.",
+      ],
+      captura: {
+        alt: "Cartão Atenção pelo histórico no topo do rascunho, com o quanto o responsável cumpriu nas semanas encerradas e a causa mais comum",
+        alvo: { papel: "heading", nome: "Atenção pelo histórico" },
+        dispositivo: "computador",
+      },
+    },
+    {
       id: "continuar-proximo-turno",
       titulo: "Continue a atividade no próximo turno",
       texto: [

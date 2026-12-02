@@ -101,6 +101,19 @@ describe("entradaPreProgramacaoIA (10.7)", () => {
     expect(e.responsaveis.map((r) => r.nome)).toEqual(["João Silva"]);
     expect(e.ppcRecente.map((p) => p.ppcPercentual)).toEqual([50, 70]);
   });
+  it("inclui o desempenho só dos responsáveis ativos (10.8)", () => {
+    const d = { atividades: 8, cumpridas: 3, cumprimento: 0.375, fracaoMeta: 0.6875, semanas: 4, mediaAtividades: 2, causaComum: "material" as const };
+    const ids = RESP.map((r) => r.id);
+    const e = entradaPreProgramacaoIA(SEG, [], HIST, RESP, [], Object.fromEntries(ids.map((id) => [id, d]))) as {
+      desempenhoResponsaveis: unknown[];
+    };
+    expect(e.desempenhoResponsaveis).toEqual([{ nome: "João Silva", atividades: 8, cumpridas: 3, cumprimentoPercentual: 38,
+      mediaDaMetaPercentual: 69, mediaAtividadesPorSemana: 2, causaComum: "Falta material" }]);
+  });
+
+  it("sem desempenho: lista vazia (10.8)", () => {
+    expect((entradaPreProgramacaoIA(SEG, [], [], [], []) as { desempenhoResponsaveis: unknown[] }).desempenhoResponsaveis).toEqual([]);
+  });
 });
 
 describe("lerPropostas (10.7)", () => {

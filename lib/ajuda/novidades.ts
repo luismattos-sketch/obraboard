@@ -4,6 +4,11 @@ import type { Novidade } from "./tipos";
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-01",
+    texto: "Avisos pelo histórico no rascunho da semana: quando um responsável vem cumprindo menos de 60% ou está com bem mais atividades do que costuma, a atividade ganha o selo \"Meta otimista?\" ou \"Carga acima do costume\" com os números e a meta no ritmo de costume. A pré-programação com IA passa a usar os mesmos números.",
+    href: "/ajuda/programar-semana#historico-responsavel",
+  },
+  {
+    data: "2026-12-01",
     texto: "Pré-programação da semana com IA: no rascunho, \"Montar pré-programação\" pega o saldo da semana anterior e as atividades do Lookahead e propõe meta, dias, equipe e responsável pelo histórico da obra, comparando com o PPC recente. Você aceita, edita ou descarta cada uma; nada entra sem o seu aceite.",
     href: "/ajuda/programar-semana#pre-programacao",
   },
