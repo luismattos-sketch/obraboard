@@ -169,7 +169,12 @@ conta de IA"). Regra: a IA nunca inventa dado — só organiza e redige o que fo
   usos_ia, migration 20261213000000);
   pré-programação da semana (**10.7 NO AR 2026-12-01**: "Montar pré-programação" no rascunho; candidatos = saldo da
   anterior + Lookahead da semana; IA propõe meta/dias/equipe/responsável pelo histórico; aceitar/editar/descartar; sem
-  migration, usos_ia tipo pre_programacao); sugestões pelo histórico de PPC.
+  migration, usos_ia tipo pre_programacao); sugestões pelo histórico de PPC (**10.8 NO AR 2026-12-01**: selos "Meta
+  otimista?" e "Carga acima do costume" no rascunho e nas propostas da IA + cartão "Atenção pelo histórico"; calculado
+  pelo código nas últimas 6 semanas encerradas, mínimo 3 semanas e 4 atividades do responsável, < 60% cumprido; o 10.7
+  recebe os mesmos números; sem migration). **10.5 fechado sem código em 2026-12-01**: importar já existe (5.1 + XML) e
+  dimensionar para a semana é o 10.7; os itens do cronograma da contratada já vêm no tamanho de atividade (Luis).
+- **Épico 10 concluído em 2026-12-01**, exceto o 10.3 (adiado: precisa de canal de envio).
 - **Bloco 3 — Dono:** IA redige o Relatório da Obra (semana/mês/final, texto imparcial; depende do 4.4) — **10.9 NO AR
   2026-11-30**; resumo semanal — **10.10 NO AR 2026-12-01** (cartão "Resumo da semana" na semana encerrada: números do
   código + texto da IA, Copiar/Enviar no WhatsApp; migration 20261212000000). Data book completo na geladeira. Não usar

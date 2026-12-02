@@ -64,16 +64,17 @@ const pct = (x: number) => Math.round(x * 100);
 const ritmo = (x: number) => (x >= 10 ? Math.round(x) : Math.round(x * 10) / 10);
 const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
 
-/** "Meta otimista?": cumprimento abaixo de 60%. Com meta e unidade, sugere a meta no ritmo de costume. */
+/** "Meta otimista?": cumprimento abaixo de 60%. Com meta e unidade, sugere a meta no ritmo de costume.
+ *  `nome` null: o texto começa em "Cumpriu" (o nome já aparece ao lado). */
 export function textoMetaOtimista(
   d: DesempenhoResponsavel | undefined,
-  nome: string,
+  nome: string | null,
   meta: number | null,
   unidade: string | null,
 ): string | null {
   if (!d || d.cumprimento >= LIMITE_CUMPRIMENTO) return null;
   let t =
-    `${nome} cumpriu ${d.cumpridas} de ${d.atividades} em ${plural(d.semanas, "semana encerrada", "semanas encerradas")} ` +
+    `${nome ? `${nome} cumpriu` : "Cumpriu"} ${d.cumpridas} de ${d.atividades} em ${plural(d.semanas, "semana encerrada", "semanas encerradas")} ` +
     `(${pct(d.cumprimento)}%); em média fez ${pct(d.fracaoMeta)}% da meta.`;
   if (d.causaComum) t += ` Causa mais comum: ${CAUSAS[d.causaComum]}.`;
   if (meta && meta > 0 && unidade) t += ` No ritmo de costume: ~${numeroBR(ritmo(meta * d.fracaoMeta))} ${unidade}.`;
@@ -102,7 +103,7 @@ export function atencaoPeloHistorico(
   for (const [id, n] of contagem) {
     const nome = nomes[id];
     if (!nome) continue;
-    const textos = [textoMetaOtimista(d[id], nome, null, null), textoCargaAcima(d[id], n)].filter((t): t is string => t !== null);
+    const textos = [textoMetaOtimista(d[id], null, null, null), textoCargaAcima(d[id], n)].filter((t): t is string => t !== null);
     if (textos.length) r.push({ responsavel_id: id, nome, textos });
   }
   return r.sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));

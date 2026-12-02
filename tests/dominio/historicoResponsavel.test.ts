@@ -135,5 +135,6 @@ describe("atencaoPeloHistorico", () => {
     expect(r[0].textos).toEqual(["4 atividades nesta semana; costuma ter 2 e cumprir 2."]);
     expect(r[1].textos).toHaveLength(1);
     expect(r[1].textos[0]).not.toContain("ritmo");
+    expect(r[1].textos[0]).toMatch(/^Cumpriu 3 de 8/);
   });
 });
