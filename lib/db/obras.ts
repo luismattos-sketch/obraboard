@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { falha, ok, type Resultado } from "./resultado";
+import { ERRO_LIMITE_OBRAS, erroBanco } from "./mensagens";
 import type { Janela } from "@/lib/dominio/efetivoHH";
 import { normalizarWhatsapp } from "@/lib/dominio/whatsapp";
 import { errosDeTamanho, falhaCampos, LIMITES, validarCidade, validarIntervalo } from "./validacao";
@@ -83,6 +84,7 @@ export async function criarObra(
     .select(COLUNAS)
     .single();
   if (error || !data) {
+    if (erroBanco(error) === "limite_obras") return falha(ERRO_LIMITE_OBRAS);
     console.error("criarObra:", error?.message);
     return falha("Não foi possível criar a obra.");
   }
