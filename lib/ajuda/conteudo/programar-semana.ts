@@ -110,6 +110,21 @@ export const programarSemana: Capitulo = {
       },
     },
     {
+      id: "pre-programacao",
+      titulo: "Peça à IA uma pré-programação",
+      texto: [
+        "No topo do rascunho, \"Montar pré-programação\" junta o que ficou com saldo da semana anterior e as atividades do Lookahead que caem nesta semana (e ainda não estão nela). A IA olha as últimas semanas da obra e propõe, para cada uma, a meta da semana, os dias, o período, a equipe e o responsável, com uma linha dizendo por quê.",
+        "Acima das propostas, o app compara a carga: quantas atividades a obra costuma programar, o PPC das últimas semanas encerradas e quantas ficam nesta semana com a proposta. O que a IA acha melhor deixar para depois aparece recolhido em \"Ficaram de fora\", com o motivo.",
+        "\"Aceitar\" inclui a atividade na semana como está; \"Editar\" abre o formulário já preenchido para você ajustar antes de adicionar; \"Descartar\" só tira da lista; \"Aceitar todas\" inclui as propostas de uma vez. Item com restrição aberta mostra \"Revisar\": o formulário pede o motivo para entrar mesmo assim. A meta nunca passa da quantidade do item nem do saldo, e nada entra sem o seu aceite.",
+        "As propostas ficam só na tela: se sair da página, monte de novo. São até 10 pré-programações por obra por dia.",
+      ],
+      captura: {
+        alt: "Pré-programação da IA com propostas de meta, dias, equipe e responsável, e os botões Aceitar, Editar e Descartar",
+        alvo: { papel: "button", nome: "Montar pré-programação" },
+        dispositivo: "computador",
+      },
+    },
+    {
       id: "continuar-proximo-turno",
       titulo: "Continue a atividade no próximo turno",
       texto: [

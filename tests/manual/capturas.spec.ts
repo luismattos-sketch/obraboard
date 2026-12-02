@@ -142,6 +142,11 @@ test("capturas do manual", async ({ browser, page: pl, request }) => {
   await pl.waitForURL(`**/programacao/${inicio}`);
   await expect(pl.getByRole("button", { name: "Trazer" })).toBeVisible();
   await fotografar(pl, "programar-semana", "trazer-semana-anterior");
+  // Item 10.7: pré-programação (IA falsa) com o saldo da semana anterior; nada é aceito, a tela recarrega.
+  await pl.getByRole("button", { name: "Montar pré-programação" }).click();
+  await expect(pl.getByRole("heading", { name: /^Propostas/ })).toBeVisible({ timeout: 60_000 });
+  await fotografar(pl, "programar-semana", "pre-programacao");
+  await pl.reload();
   const dias = diasAteHoje(dia);
   await pl.getByLabel("Descrição").fill(ATIVIDADE_NA_TELA.descricao);
   await pl.getByLabel("Local (opcional)").fill(ATIVIDADE_NA_TELA.local);

@@ -164,4 +164,19 @@ test("lookahead: importar CSV, reimportar, item manual e levar para a semana", a
   await expect(aceitar).toHaveCount(antes - 1);
   await page.getByRole("button", { name: "Descartar", exact: true }).first().click();
   await expect(aceitar).toHaveCount(antes - 2);
+
+  // Pré-programação (10.7) com a IA falsa: o item já levado não volta; aceitar uma proposta inclui na semana.
+  await page.goto(page.url().replace(/\/lookahead.*/, `/programacao/${seg.iso}`));
+  await page.getByRole("button", { name: "Montar pré-programação" }).click();
+  const titulo = page.getByRole("heading", { name: /^Propostas \(\d+\)/ });
+  await expect(titulo).toBeVisible({ timeout: 60_000 });
+  const painel = page.locator("div", { has: page.getByRole("heading", { name: "Pré-programação com IA" }) }).filter({ has: titulo }).last();
+  await expect(painel.getByText("Montar tubulação linha 3 (rev.)")).toHaveCount(0);
+  const cartao = painel.locator("li", { has: page.getByRole("button", { name: "Aceitar", exact: true }) }).first();
+  const descricao = (await cartao.locator("p.font-semibold").first().innerText()).split(" · ")[0];
+  await cartao.getByRole("button", { name: "Aceitar", exact: true }).click();
+  await expect(page.getByText("1 atividade incluída na semana ✓")).toBeVisible({ timeout: 20_000 });
+  await expect(painel.getByText(descricao, { exact: true })).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Atividades da semana" }).locator("xpath=..").getByText(descricao).first()).toBeVisible();
 });

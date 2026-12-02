@@ -24,6 +24,9 @@ import { diasDoItemNaSemana } from "@/lib/dominio/cronograma";
 import { listarRestricoesDaObra } from "@/lib/db/restricoes";
 import { restricoesAbertasDoItem } from "@/lib/dominio/travaRestricao";
 
+// Item 10.7: a pré-programação chama a IA (até ~1 min).
+export const maxDuration = 60;
+
 const diaMes = (iso: string) => formatarData(iso).slice(0, 5);
 
 /** YYYY-MM-DD que existe no calendário. */
@@ -140,6 +143,7 @@ export default async function SemanaPage({
           saldosAtuais={saldosAtuais}
           doCronograma={doCronograma}
           codigosCronograma={codigosCronograma}
+          iaLigada={iaLigada()}
         />
       ) : (
         <Acompanhamento

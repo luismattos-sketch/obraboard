@@ -647,3 +647,27 @@ export async function sugestoesFuncaoDaObra(c: SupabaseClient, obraId: string): 
   const usadas = (data ?? []).map((r) => r.funcao as string).sort((a, b) => a.localeCompare(b, "pt-BR"));
   return unirFuncoes(usadas, [...FUNCOES_SUGERIDAS]);
 }
+
+/** Item 10.7: as últimas `n` semanas programadas/encerradas antes de `antesDe`, resumidas (mais recente primeiro). */
+export async function historicoRecente(
+  c: SupabaseClient,
+  obraId: string,
+  antesDe: string,
+  n = 6,
+): Promise<{ semana: Semana; resumo: ResumoSemana }[]> {
+  const { data, error } = await c
+    .from("semanas")
+    .select(COLUNAS_SEMANA)
+    .eq("obra_id", obraId)
+    .in("status", ["programada", "encerrada"])
+    .lt("inicio", antesDe)
+    .order("inicio", { ascending: false })
+    .limit(n);
+  if (error) {
+    console.error("historicoRecente:", error.message);
+    throw new Error(`historicoRecente: ${error.message}`);
+  }
+  const semanas = (data ?? []) as Semana[];
+  const dados = await dadosOficiaisEmLote(c, semanas);
+  return semanas.map((semana) => ({ semana, resumo: resumirSemana(dados.get(semana.id)!) }));
+}

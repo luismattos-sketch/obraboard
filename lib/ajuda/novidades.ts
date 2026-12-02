@@ -4,6 +4,11 @@ import type { Novidade } from "./tipos";
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-01",
+    texto: "Pré-programação da semana com IA: no rascunho, \"Montar pré-programação\" pega o saldo da semana anterior e as atividades do Lookahead e propõe meta, dias, equipe e responsável pelo histórico da obra, comparando com o PPC recente. Você aceita, edita ou descarta cada uma; nada entra sem o seu aceite.",
+    href: "/ajuda/programar-semana#pre-programacao",
+  },
+  {
+    data: "2026-12-01",
     texto: "Restrições prováveis no Lookahead: \"Sugerir restrições com IA\" lê as atividades das próximas semanas e sugere PT, andaime, liberação de área, material do cliente e outras travas que a descrição indica. Você corrige, aceita ou descarta; nada é gravado sem o seu aceite.",
     href: "/ajuda/programar-semana#restricoes-provaveis",
   },
