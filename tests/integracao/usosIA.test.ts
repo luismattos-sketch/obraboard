@@ -48,3 +48,12 @@ describe.skipIf(!ligado)("contador de usos da IA (10.6)", () => {
     expect(data).toEqual([]);
   });
 });
+
+describe("limites diários de IA por obra (7.1)", () => {
+  it("pré-programação e restrições prováveis: 3 por dia", async () => {
+    const { LIMITE_PRE_PROGRAMACAO_DIA } = await import("@/lib/db/preProgramacao");
+    const { LIMITE_ANALISES_DIA } = await import("@/lib/db/restricoesProvaveis");
+    expect(LIMITE_PRE_PROGRAMACAO_DIA).toBe(3);
+    expect(LIMITE_ANALISES_DIA).toBe(3);
+  });
+});

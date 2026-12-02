@@ -19,7 +19,8 @@ export function criarClienteAnon(): SupabaseClient {
   );
 }
 
-export async function criarUsuarioTeste(): Promise<UsuarioTeste> {
+/** `cortesia` (padrão) deixa a empresa sem limite de obras; testes da 7.1 passam `false`. */
+export async function criarUsuarioTeste({ cortesia = true }: { cortesia?: boolean } = {}): Promise<UsuarioTeste> {
   const admin = criarClienteAdmin();
   const sufixo = crypto.randomUUID().slice(0, 12);
   const email = `teste+${sufixo}@frentia.test`;
@@ -36,7 +37,7 @@ export async function criarUsuarioTeste(): Promise<UsuarioTeste> {
   try {
     const { data: emp, error: ee } = await admin
       .from("empresas")
-      .insert({ nome: `Empresa teste ${sufixo}` })
+      .insert({ nome: `Empresa teste ${sufixo}`, ...(cortesia ? { cortesia: true } : {}) })
       .select("id")
       .single();
     if (ee || !emp) throw new Error(`empresa: ${ee?.message}`);

@@ -1,3 +1,5 @@
+import { ObraPausada } from "@/components/conta/ObraPausada";
+import { obraAtivaPublica } from "@/lib/db/conta";
 import type { Metadata } from "next";
 import { Aviso } from "@/components/ui/Aviso";
 import { ComoUsarCampo } from "@/components/ajuda/ComoUsarCampo";
@@ -50,6 +52,8 @@ export default async function PaginaCampo({
       </main>
     );
   }
+
+  if (!(await obraAtivaPublica(turno.obra_id))) return <ObraPausada />;
 
   const [opcoesFuncao, responsaveis, fotos] = await Promise.all([
     opcoesFuncaoCampo(turno),

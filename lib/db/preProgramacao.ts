@@ -21,7 +21,7 @@ import { listarRestricoesDaObra } from "./restricoes";
 import { falha, ok, type Resultado } from "./resultado";
 import { registrarUsoIA } from "./usosIA";
 
-export const LIMITE_PRE_PROGRAMACAO_DIA = 10;
+export const LIMITE_PRE_PROGRAMACAO_DIA = 3;
 export const ERRO_SEM_CANDIDATOS =
   "Nada para propor: o Lookahead não tem atividades nesta semana (ou já estão todas aqui) e não ficou saldo da semana anterior.";
 export const ERRO_IA_PRE = "Não deu para montar a pré-programação agora. Tente de novo em instantes.";

@@ -81,6 +81,13 @@ describe.skipIf(!ligado)("lembretes (10.3): inscrições e envios", () => {
     expect(await nomesResponsaveis([c.ana, c.joao])).toEqual({ [c.ana]: "Ana", [c.joao]: "João" });
   });
 
+  it("turno de obra pausada/encerrada não entra nos lembretes (7.1)", { timeout: 60_000 }, async () => {
+    const c = await cenario("2026-12-04");
+    expect((await turnosParaLembrar("2026-12-04", "2026-12-03")).some((x) => x.id === c.turnoId)).toBe(true);
+    await criarClienteAdmin().from("obras").update({ encerrada_em: new Date().toISOString() }).eq("id", c.obraId);
+    expect((await turnosParaLembrar("2026-12-04", "2026-12-03")).some((x) => x.id === c.turnoId)).toBe(false);
+  });
+
   it("anon e usuário logado não leem as tabelas", { timeout: 60_000 }, async () => {
     const anon = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!);
     for (const tabela of ["push_inscricoes", "lembretes_enviados"]) {

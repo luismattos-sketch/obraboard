@@ -1,6 +1,7 @@
 import "server-only";
 import type { TipoLembrete, TurnoLembrete } from "@/lib/dominio/lembretes";
 import type { Causa, StatusTurno, TipoAtividade } from "@/lib/dominio/tipos";
+import { obraAtivaPublica } from "./conta";
 import { criarClienteAdmin } from "@/lib/supabase/admin";
 import { turnoAberto } from "./campo";
 import { ERRO_RESPONSAVEL_INVALIDO } from "./mensagens";
@@ -99,6 +100,7 @@ export async function estaInscritoCampo(token: string, responsavelId: string, en
 type LinhaTurno = {
   id: string; data: string; status: StatusTurno; token_campo: string | null;
   hora_inicio_prevista: string | null; hora_fim_prevista: string | null; hora_inicio_real: string | null; hora_fim_real: string | null;
+  obra_id: string;
   obras: { nome: string } | null;
   atividades: { id: string; descricao: string; qtd_planejada: unknown; qtd_realizada: unknown; causa: Causa | null; observacao: string | null; tipo: TipoAtividade | null; responsavel_id: string | null }[] | null;
   efetivo_ocorrencias: { tipo: TurnoLembrete["ocorrencias"][number]["tipo"]; responsavel_id: string | null; hora_fim: string | null; atividade_ids: string[] | null }[] | null;
@@ -109,7 +111,7 @@ export async function turnosParaLembrar(hoje: string, ontem: string): Promise<Tu
   const { data, error } = await criarClienteAdmin()
     .from("turnos")
     .select(
-      "id, data, status, token_campo, hora_inicio_prevista, hora_fim_prevista, hora_inicio_real, hora_fim_real, obras(nome), atividades(id, descricao, qtd_planejada, qtd_realizada, causa, observacao, tipo, responsavel_id), efetivo_ocorrencias(tipo, responsavel_id, hora_fim, atividade_ids)",
+      "id, obra_id, data, status, token_campo, hora_inicio_prevista, hora_fim_prevista, hora_inicio_real, hora_fim_real, obras(nome), atividades(id, descricao, qtd_planejada, qtd_realizada, causa, observacao, tipo, responsavel_id), efetivo_ocorrencias(tipo, responsavel_id, hora_fim, atividade_ids)",
     )
     .eq("status", "em_campo")
     .gte("data", ontem)
@@ -118,7 +120,11 @@ export async function turnosParaLembrar(hoje: string, ontem: string): Promise<Tu
     console.error("turnosParaLembrar:", error.message);
     throw new Error("turnosParaLembrar");
   }
-  return ((data ?? []) as unknown as LinhaTurno[]).map((t) => ({
+  const linhas = (data ?? []) as unknown as LinhaTurno[];
+  // 7.1: obra pausada/encerrada não recebe lembrete.
+  const ativas = new Map<string, boolean>();
+  for (const id of new Set(linhas.map((t) => t.obra_id))) ativas.set(id, await obraAtivaPublica(id));
+  return linhas.filter((t) => ativas.get(t.obra_id)).map((t) => ({
     id: t.id,
     data: t.data,
     status: t.status,

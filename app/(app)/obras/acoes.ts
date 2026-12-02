@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { falha, type Resultado } from "@/lib/db/resultado";
 import { criarObra, errosObra } from "@/lib/db/obras";
+import { encerrarObra, manterObraAtiva, reabrirObra } from "@/lib/db/conta";
 import { validarCidade } from "@/lib/db/validacao";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 
@@ -26,3 +27,13 @@ export async function novaObra(_: Resultado<undefined> | null, form: FormData): 
   revalidatePath("/obras", "layout");
   redirect(`/obras/${r.dados.id}`);
 }
+
+// 7.1 Situação da conta: encerrar / reabrir / manter ativa.
+async function situacaoObra(f: typeof encerrarObra, obraId: string): Promise<Resultado<undefined>> {
+  const r = await f(await criarClienteServidor(), obraId);
+  if (r.ok) revalidatePath("/obras", "layout");
+  return r;
+}
+export const encerrarObraAcao = async (obraId: string) => situacaoObra(encerrarObra, obraId);
+export const reabrirObraAcao = async (obraId: string) => situacaoObra(reabrirObra, obraId);
+export const manterObraAtivaAcao = async (obraId: string) => situacaoObra(manterObraAtiva, obraId);

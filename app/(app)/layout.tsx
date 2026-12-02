@@ -2,6 +2,8 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { MenuLateral } from "@/components/navegacao/MenuLateral";
+import { FaixaConta } from "@/components/conta/FaixaConta";
+import { obterSituacaoConta } from "@/lib/db/conta";
 import { listarObras } from "@/lib/db/obras";
 import { COOKIE_MENU, menuRecolhido } from "@/lib/dominio/navegacao";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
@@ -13,7 +15,7 @@ export default async function LayoutApp({ children }: { children: ReactNode }) {
   if (!user) redirect("/login");
   const nome = (user.user_metadata?.nome as string | undefined) || user.email || "";
 
-  const [obras, cookieStore] = await Promise.all([listarObras(supabase), cookies()]);
+  const [obras, cookieStore, conta] = await Promise.all([listarObras(supabase), cookies(), obterSituacaoConta(supabase)]);
 
   return (
     <MenuLateral
@@ -21,6 +23,7 @@ export default async function LayoutApp({ children }: { children: ReactNode }) {
       nome={nome}
       recolhidoInicial={menuRecolhido(cookieStore.get(COOKIE_MENU)?.value)}
     >
+      <FaixaConta situacao={conta} />
       {children}
     </MenuLateral>
   );

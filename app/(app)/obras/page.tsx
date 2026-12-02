@@ -2,11 +2,15 @@ import { BotaoAjuda } from "@/components/ajuda/BotaoAjuda";
 import Link from "next/link";
 import { Cartao } from "@/components/ui/Cartao";
 import { classesBotao } from "@/components/ui/Botao";
+import { Selo } from "@/components/ui/Selo";
+import { obterSituacaoConta } from "@/lib/db/conta";
 import { listarObras } from "@/lib/db/obras";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
+import { AcoesSituacaoObra } from "./AcoesSituacaoObra";
 
 export default async function ObrasPage() {
-  const obras = await listarObras(await criarClienteServidor());
+  const supabase = await criarClienteServidor();
+  const [obras, conta] = await Promise.all([listarObras(supabase), obterSituacaoConta(supabase)]);
 
   if (obras.length === 0) {
     return (
@@ -21,6 +25,8 @@ export default async function ObrasPage() {
     );
   }
 
+  const situacao = new Map(conta?.obras.map((o) => [o.id, o]) ?? []);
+
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-start justify-between gap-2">
@@ -28,16 +34,27 @@ export default async function ObrasPage() {
         <BotaoAjuda tela="obras" />
       </div>
       <ul className="grid gap-3 sm:grid-cols-2">
-        {obras.map((o) => (
-          <li key={o.id}>
-            <Link href={`/obras/${o.id}`} className="block rounded-cartao focus-visible:outline-2 focus-visible:outline-operacional">
-              <Cartao className="transition-colors hover:bg-primaria-clara">
-                <h2 className="text-lg font-semibold text-primaria">{o.nome}</h2>
+        {obras.map((o) => {
+          const s = situacao.get(o.id);
+          return (
+            <li key={o.id}>
+              <Cartao>
+                <div className="flex items-start justify-between gap-2">
+                  <Link href={`/obras/${o.id}`} className="rounded-botao focus-visible:outline-2 focus-visible:outline-operacional">
+                    <h2 className="text-lg font-semibold text-primaria underline-offset-2 hover:underline">{o.nome}</h2>
+                  </Link>
+                  {s && (
+                    <Selo tom={s.encerrada ? "neutro" : s.ativa ? "sucesso" : "alerta"}>
+                      {s.encerrada ? "Encerrada" : s.ativa ? "Ativa" : "Pausada"}
+                    </Selo>
+                  )}
+                </div>
                 {o.cliente && <p className="text-sm text-texto-suave">{o.cliente}</p>}
+                {s && <AcoesSituacaoObra obra={s} />}
               </Cartao>
-            </Link>
-          </li>
-        ))}
+            </li>
+          );
+        })}
       </ul>
     </div>
   );

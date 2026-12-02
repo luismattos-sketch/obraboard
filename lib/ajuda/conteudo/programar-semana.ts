@@ -42,7 +42,7 @@ export const programarSemana: Capitulo = {
       texto: [
         "No topo do Lookahead, \"Sugerir restrições com IA\" lê as atividades das semanas que estão na tela (até 60, as que começam primeiro) e sugere o que provavelmente vai travar cada uma: PT de trabalho em altura ou a quente, andaime, liberação de área, material do cliente, guindaste… Só entra o que a descrição ou o local indicam, e nada que já esteja aberto no item.",
         "Cada sugestão vem com tipo, descrição, responsável e prazo (o dia anterior ao início da atividade) e uma linha dizendo por quê. Para corrigir algum campo, toque em \"Editar\"; depois, em \"Aceitar\": a sugestão vira uma restrição do item, igual às que você cadastra à mão. \"Descartar\" só tira da lista; \"Aceitar todas\" aceita as da atividade de uma vez. Nada é gravado sem o seu aceite.",
-        "As sugestões ficam só na tela: se sair da página, gere de novo. São até 10 análises por obra por dia.",
+        "As sugestões ficam só na tela: se sair da página, gere de novo. São até 3 análises por obra por dia.",
       ],
       captura: {
         alt: "Sugestões de restrições da IA agrupadas por atividade, com Aceitar e Descartar",
@@ -116,7 +116,7 @@ export const programarSemana: Capitulo = {
         "No topo do rascunho, \"Montar pré-programação\" junta o que ficou com saldo da semana anterior e as atividades do Lookahead que caem nesta semana (e ainda não estão nela). A IA olha as últimas semanas da obra e propõe, para cada uma, a meta da semana, os dias, o período, a equipe e o responsável, com uma linha dizendo por quê.",
         "Acima das propostas, o app compara a carga: quantas atividades a obra costuma programar, o PPC das últimas semanas encerradas e quantas ficam nesta semana com a proposta. O que a IA acha melhor deixar para depois aparece recolhido em \"Ficaram de fora\", com o motivo.",
         "\"Aceitar\" inclui a atividade na semana como está; \"Editar\" abre o formulário já preenchido para você ajustar antes de adicionar; \"Descartar\" só tira da lista; \"Aceitar todas\" inclui as propostas de uma vez. Item com restrição aberta mostra \"Revisar\": o formulário pede o motivo para entrar mesmo assim. A meta nunca passa da quantidade do item nem do saldo, e nada entra sem o seu aceite.",
-        "As propostas ficam só na tela: se sair da página, monte de novo. São até 10 pré-programações por obra por dia.",
+        "As propostas ficam só na tela: se sair da página, monte de novo. São até 3 pré-programações por obra por dia.",
       ],
       captura: {
         alt: "Pré-programação da IA com propostas de meta, dias, equipe e responsável, e os botões Aceitar, Editar e Descartar",

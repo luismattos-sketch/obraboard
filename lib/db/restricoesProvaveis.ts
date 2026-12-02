@@ -8,7 +8,7 @@ import { listarRestricoesDaObra } from "./restricoes";
 import { falha, ok, type Resultado } from "./resultado";
 import { registrarUsoIA } from "./usosIA";
 
-export const LIMITE_ANALISES_DIA = 10;
+export const LIMITE_ANALISES_DIA = 3;
 export const ERRO_SEM_ITENS = "Não há atividades nas semanas do Lookahead.";
 export const ERRO_IA_SUGESTOES = "Não deu para sugerir agora. Tente de novo em instantes.";
 
