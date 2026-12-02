@@ -167,7 +167,9 @@ conta de IA"). Regra: a IA nunca inventa dado — só organiza e redige o que fo
 - **Bloco 2 — Planejamento:** importar cronograma do Project (XML/Excel); lookahead com restrições prováveis
   (**10.6 NO AR 2026-12-01**: "Sugerir restrições com IA" no Lookahead, lotes de 15, aceitar/descartar; contador
   usos_ia, migration 20261213000000);
-  pré-programação da semana (planejador confirma); sugestões pelo histórico de PPC.
+  pré-programação da semana (**10.7 NO AR 2026-12-01**: "Montar pré-programação" no rascunho; candidatos = saldo da
+  anterior + Lookahead da semana; IA propõe meta/dias/equipe/responsável pelo histórico; aceitar/editar/descartar; sem
+  migration, usos_ia tipo pre_programacao); sugestões pelo histórico de PPC.
 - **Bloco 3 — Dono:** IA redige o Relatório da Obra (semana/mês/final, texto imparcial; depende do 4.4) — **10.9 NO AR
   2026-11-30**; resumo semanal — **10.10 NO AR 2026-12-01** (cartão "Resumo da semana" na semana encerrada: números do
   código + texto da IA, Copiar/Enviar no WhatsApp; migration 20261212000000). Data book completo na geladeira. Não usar

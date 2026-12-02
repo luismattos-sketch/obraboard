@@ -15,6 +15,8 @@ import { programarSemanaAcao, removerAtividadeProgramadaAcao, type EstadoSemana 
 import { AvisoSaldoMudou } from "./AvisoSaldoMudou";
 import { FormAtividadeProgramada } from "./FormAtividadeProgramada";
 import { NaoConcluidasAnterior } from "./NaoConcluidasAnterior";
+import { PreProgramacao } from "./PreProgramacao";
+import type { Proposta } from "@/lib/dominio/preProgramacao";
 
 type Comum = { semanaId: string; obraId: string; responsaveis: ResponsavelRef[]; sugestoesFuncao: string[] };
 type Trazida = { id: string; saldo: number };
@@ -103,6 +105,7 @@ export function ListaRascunho({
   saldosAtuais,
   doCronograma,
   codigosCronograma,
+  iaLigada = false,
   ...comum
 }: Comum & {
   atividades: AtividadeProgramada[];
@@ -112,6 +115,8 @@ export function ListaRascunho({
   doCronograma?: { item: { id: string; codigo: string | null; restricoesAbertas?: { descricao: string; responsavel: string }[] }; modelo: AtividadeProgramada };
   /** Item 5.1: código do cronograma de cada item ligado (null = item manual). */
   codigosCronograma: Record<string, string | null>;
+  /** Item 10.7: mostra a pré-programação com IA. */
+  iaLigada?: boolean;
 }) {
   const { semanaId } = comum;
   const semResponsavel = textoSemResponsavel(contarSemResponsavel(atividades));
@@ -142,6 +147,18 @@ export function ListaRascunho({
     const p = proximoTurno(a);
     return p ? () => duplicar({ ...a, ...p }, a) : null;
   };
+  // Item 10.7: "Editar"/"Revisar" uma proposta da IA abre o formulário preenchido, com a origem guardada.
+  const editarProposta = (p: Proposta) => {
+    const c = p.candidato;
+    setCopia((atual) => ({
+      atividade: { id: "", ordem: 0, causa: null, ...p.dados },
+      n: (atual?.n ?? 0) + 1,
+      continuaDe: null,
+      trazidaDe: c.trazidaDe ? { id: c.trazidaDe, saldo: c.limite ?? p.dados.meta } : null,
+      cronogramaItem: c.cronogramaItemId ? { id: c.cronogramaItemId, codigo: c.codigo, restricoesAbertas: c.restricoesAbertas } : undefined,
+    }));
+    novaRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
   const trazidas = new Set(atividades.flatMap((a) => (a.trazida_de ? [a.trazida_de] : [])));
   const trazer = (p: PendenteAnterior) => duplicar({ ...p.origem, meta: p.saldo, continua_de: null }, null, { id: p.origem.id, saldo: p.saldo });
   const item = (a: AtividadeProgramada) => (
@@ -157,6 +174,9 @@ export function ListaRascunho({
   );
   return (
     <div className="flex flex-col gap-4">
+      {iaLigada && (
+        <PreProgramacao semanaId={semanaId} responsaveis={comum.responsaveis} naSemana={atividades} aoEditar={editarProposta} />
+      )}
       <NaoConcluidasAnterior pendentes={pendentes} trazidas={trazidas} responsaveis={comum.responsaveis} aoTrazer={trazer} />
       <Cartao className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold text-primaria">Atividades da semana</h2>
