@@ -31,7 +31,7 @@ async function entrar(page: Page, usuario: UsuarioTeste) {
 }
 
 async function celular(browser: Browser) {
-  const ctx = await browser.newContext({ ...devices["Pixel 7"], locale: "pt-BR", timezoneId: "America/Sao_Paulo" });
+  const ctx = await browser.newContext({ ...devices["Pixel 7"], locale: "pt-BR", timezoneId: "America/Sao_Paulo", permissions: ["notifications"] });
   const page = await ctx.newPage();
   page.on("dialog", (d) => void d.accept());
   return page;
@@ -223,6 +223,9 @@ test("capturas do manual", async ({ browser, page: pl, request }) => {
   await fotografar(cel, "campo", "escolher-nome");
 
   await cel.goto(`/t/${token}?r=${ids["Ana Souza"]}`);
+  // Item 10.3: cartão de lembretes (só aparece com as chaves VAPID no .env.local).
+  await expect(cel.getByRole("button", { name: "Receber lembretes" })).toBeEnabled({ timeout: 20_000 });
+  await fotografar(cel, "campo", "lembretes");
   await fotografar(cel, "campo", "iniciar");
   await cel.getByRole("region", { name: "Início do turno" }).getByRole("button", { name: "▶ Iniciar turno" }).click();
   await expect(cel.getByRole("region", { name: "Início do turno" }).getByText(/✓ Você iniciou às/)).toBeVisible({ timeout: 20_000 });

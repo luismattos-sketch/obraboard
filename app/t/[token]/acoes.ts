@@ -18,6 +18,7 @@ import type { DadosExtra, ModoPuxar } from "@/lib/dominio/foraDoDia";
 import { desfazerTerminouCampo, marcarTerminouCampo } from "@/lib/db/terminados";
 import { desfazerIniciouCampo, marcarIniciouCampo } from "@/lib/db/iniciados";
 import { lancarRelatoCampo, organizarRelatoCampo } from "@/lib/db/relatoCampo";
+import { desinscreverCampo, estaInscritoCampo, inscreverCampo } from "@/lib/db/lembretes";
 import type { DadosOcorrencia, LinhaEfetivo } from "@/lib/db/validacao";
 import type { ValoresExecucao } from "@/lib/dominio/conflito";
 import type { DadosExecucao } from "@/lib/dominio/tipos";
@@ -119,4 +120,17 @@ export async function lembrarResponsavel(token: string, responsavelId: string) {
     maxAge: 60 * 60 * 24 * 3,
   });
   redirect(`/t/${token}?r=${responsavelId}`);
+}
+
+// Item 10.3: lembretes no celular (o token e o responsável são revalidados no servidor).
+export async function ativarLembretes(token: string, responsavelId: string, inscricao: unknown) {
+  return inscreverCampo(token, responsavelId, inscricao);
+}
+
+export async function pararLembretes(token: string, responsavelId: string, endpoint: string) {
+  return desinscreverCampo(token, responsavelId, endpoint);
+}
+
+export async function lembretesAtivos(token: string, responsavelId: string, endpoint: string) {
+  return estaInscritoCampo(token, responsavelId, endpoint);
 }

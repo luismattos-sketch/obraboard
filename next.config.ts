@@ -20,6 +20,14 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        // Item 10.3: service worker dos lembretes sempre atualizado.
+        source: "/sw.js",
+        headers: [
+          { key: "Content-Type", value: "application/javascript; charset=utf-8" },
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+        ],
+      },
+      {
         // Reforço do meta da página do encarregado: o token na URL nunca vai no Referer.
         source: "/t/:path*",
         headers: [{ key: "Referrer-Policy", value: "no-referrer" }],

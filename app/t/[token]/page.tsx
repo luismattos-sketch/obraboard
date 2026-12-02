@@ -13,14 +13,21 @@ import { urlsFotos } from "@/lib/db/fotosParada";
 import { climaParaTela } from "@/lib/clima/tela";
 import { relatoPendente } from "@/lib/db/relatos";
 import { iaLigada } from "@/lib/ia/cliente";
+import { LembretesCampo } from "./LembretesCampo";
 
 // Página de token: nunca cacheada, nunca indexada, sem vazar o link por Referer.
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = {
+const METADADOS: Metadata = {
   title: "Frentia — Turno",
   robots: { index: false, follow: false },
   referrer: "no-referrer",
 };
+
+// Item 10.3: manifest deste link (o iPhone só recebe lembretes com o Frentia na Tela de Início).
+export async function generateMetadata({ params }: { params: Promise<{ token: string }> }): Promise<Metadata> {
+  const { token } = await params;
+  return /^[A-Za-z0-9_-]{1,64}$/.test(token) ? { ...METADADOS, manifest: `/t/${token}/manifest.webmanifest` } : METADADOS;
+}
 
 export default async function PaginaCampo({
   params,
@@ -69,7 +76,9 @@ export default async function PaginaCampo({
         </p>
       </header>
       <ComoUsarCampo />
-      {turno.status === "fechado" && <Aviso tom="info">Turno fechado pelo planejador</Aviso>}
+      {turno.status === "fechado" && (
+        <Aviso tom="info">Turno fechado pelo planejador. Para o turno de hoje, abra o link novo que o planejador enviou.</Aviso>
+      )}
       {turno.status === "planejado" && <Aviso tom="alerta">{ERRO_FECHADO}</Aviso>}
       {escolha.modo === "escolher" ? (
         <EscolhaResponsavel responsaveis={responsaveis} />
@@ -117,6 +126,9 @@ export default async function PaginaCampo({
               paradasClima: turno.atividades.filter((a) => a.causa === "clima").length,
             }}
           />
+          {atual && turno.status === "em_campo" && process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY && (
+            <LembretesCampo token={token} responsavelId={atual.id} chavePublica={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY} />
+          )}
         </>
       )}
     </main>
