@@ -10,6 +10,8 @@ import {
   type EquipePrevista,
 } from "./programacao";
 import type { ResponsavelRef } from "./quadro";
+import type { Desempenhos } from "./historicoResponsavel";
+import { CAUSAS } from "./tipos";
 import type { PendenteAnterior } from "./trazerSaldo";
 import type { Periodo } from "./tipos";
 
@@ -155,6 +157,8 @@ export function entradaPreProgramacaoIA(
   historico: SemanaHistorico[],
   responsaveis: ResponsavelRef[],
   funcoes: string[],
+  /** Item 10.8: desempenho por responsável nas últimas semanas encerradas. */
+  desempenho: Desempenhos = {},
 ): object {
   const nome = (id: string | null) => (id ? (responsaveis.find((r) => r.id === id)?.nome ?? null) : null);
   const linhas = historico
@@ -180,6 +184,20 @@ export function entradaPreProgramacaoIA(
       .filter((s) => s.encerrada)
       .map((s) => ({ semana: s.inicio, atividades: s.total, ppcPercentual: s.ppc === null ? null : Math.round(s.ppc * 100) })),
     historico: linhas,
+    desempenhoResponsaveis: responsaveis
+      .filter((r) => r.ativo && desempenho[r.id])
+      .map((r) => {
+        const d = desempenho[r.id];
+        return {
+          nome: r.nome,
+          atividades: d.atividades,
+          cumpridas: d.cumpridas,
+          cumprimentoPercentual: Math.round(d.cumprimento * 100),
+          mediaDaMetaPercentual: Math.round(d.fracaoMeta * 100),
+          mediaAtividadesPorSemana: Math.round(d.mediaAtividades * 10) / 10,
+          causaComum: d.causaComum ? CAUSAS[d.causaComum] : null,
+        };
+      }),
     candidatos: candidatos.map((c, k) => ({
       item_id: String(k + 1),
       origem: c.origem === "saldo" ? "saldo da semana anterior" : "lookahead",

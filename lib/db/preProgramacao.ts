@@ -8,6 +8,7 @@ import {
   type Proposta,
   type SemanaHistorico,
 } from "@/lib/dominio/preProgramacao";
+import { desempenhoPorResponsavel } from "@/lib/dominio/historicoResponsavel";
 import { somarDias, type Semana } from "@/lib/dominio/programacao";
 import { FUNCOES_SUGERIDAS } from "@/lib/dominio/tipos";
 import { pendentesDaSemanaAnterior } from "@/lib/dominio/trazerSaldo";
@@ -66,7 +67,7 @@ export async function preProgramarSemana(c: SupabaseClient, semana: Semana): Pro
   const hist = historico.map(paraSemanaHistorico);
   const uso = await registrarUsoIA(c, semana.obra_id, "pre_programacao", LIMITE_PRE_PROGRAMACAO_DIA);
   if (!uso.ok) return uso;
-  const r = await preProgramarIA(entradaPreProgramacaoIA(semana.inicio, candidatos, hist, responsaveis, funcoes));
+  const r = await preProgramarIA(entradaPreProgramacaoIA(semana.inicio, candidatos, hist, responsaveis, funcoes, desempenhoPorResponsavel(hist)));
   const lidas = r.ok ? lerPropostas(r.json, candidatos, responsaveis, funcoes) : null;
   if (!lidas) return falha(ERRO_IA_PRE);
   const incluidas = lidas.propostas.filter((p) => p.incluir).length;

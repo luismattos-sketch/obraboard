@@ -46,6 +46,7 @@ Regras:
 - "dias": só dentre diasPossiveis (0 = segunda … 6 = domingo). Evite domingo, a menos que o candidato só exista nele. "periodo": "diurno", salvo se o histórico ou a semana anterior indicarem noturno.
 - "equipe": funções e quantidade de pessoas, como nas atividades parecidas do histórico ou da semana anterior; use a grafia de funcoesUsadas. Sem base no histórico, proponha uma equipe enxuta e típica para o serviço.
 - "responsavel": exatamente um nome de responsaveis (pela especialidade ou por quem fez serviço parecido); se não houver base, "".
+- "desempenhoResponsaveis": se o responsável escolhido cumpre menos de 60%, proponha meta perto de mediaDaMetaPercentual da metaProporcional e diga isso no motivo; evite dar mais atividades a quem já está bem acima de mediaAtividadesPorSemana.
 - "incluir": false só se houver motivo claro para deixar fora desta semana (restrição aberta que dificilmente sai a tempo, ou a semana ficaria bem acima do que a obra costuma cumprir). Saldo da semana anterior entra, salvo motivo forte.
 - "motivo": uma frase curta e concreta explicando meta/equipe (ou por que ficou fora). Nada genérico.
 - "observacao": uma frase sobre a carga da semana comparada ao ppcRecente (ou "" se não houver histórico).
