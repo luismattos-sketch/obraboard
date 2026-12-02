@@ -84,6 +84,8 @@ test("capturas do manual", async ({ browser, page: pl, request }) => {
   await pl.getByRole("button", { name: "Gerar link" }).click();
   await expect(pl.getByRole("button", { name: "Gerar novo link" }).first()).toBeVisible();
   await fotografar(pl, "primeiros-passos", "link-quadro");
+  await pl.goto("/obras");
+  await fotografar(pl, "primeiros-passos", "situacao-conta");
 
   // Item 1.6: semana anterior programada com uma atividade que ficou com saldo (aparece em "Trazer").
   const anterior = await criarRascunho(c, obraId, somarDias(inicio, -7));

@@ -3,6 +3,11 @@ import type { Novidade } from "./tipos";
 
 export const NOVIDADES: Novidade[] = [
   {
+    data: "2026-12-02",
+    texto: "Teste grátis de 30 dias e obras ativas: a faixa no topo mostra quantos dias faltam; na lista de obras, cada uma aparece como Ativa, Pausada ou Encerrada. \"Encerrar obra\" guarda a obra só para consulta e libera uma vaga. Obra pausada continua visível, mas não recebe lançamentos.",
+    href: "/ajuda/primeiros-passos#situacao-conta",
+  },
+  {
     data: "2026-12-01",
     texto: "Lembretes no celular do responsável: no link de campo, \"Receber lembretes\" faz o celular avisar na metade do turno, se faltar lançar avanço, e 30 minutos antes do fim, se faltar causa. Cada lembrete vai uma vez por turno; no iPhone, adicione o Frentia à Tela de Início antes.",
     href: "/ajuda/campo#lembretes",

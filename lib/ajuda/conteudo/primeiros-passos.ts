@@ -10,7 +10,7 @@ export const primeirosPassos: Capitulo = {
       id: "criar-conta",
       titulo: "Crie sua conta",
       texto: [
-        "Em www.frentia.com.br, clique em \"Criar conta grátis\". Informe seu nome, a empresa, o e-mail e uma senha.",
+        "Em www.frentia.com.br, clique em \"Criar conta grátis\" (30 dias de teste, sem cartão). Informe seu nome, a empresa, o e-mail e uma senha.",
         "Confirme o e-mail pelo link que chega na sua caixa de entrada e entre com \"Entrar\".",
       ],
       dica: "Quem tem login é o planejador. Os responsáveis de campo não precisam de conta: eles usam o link do turno.",
@@ -66,6 +66,21 @@ export const primeirosPassos: Capitulo = {
       captura: {
         alt: "Bloco do link do quadro com os botões Copiar e Abrir",
         alvo: { papel: "heading", nome: "Link do quadro (TV / gestor)" },
+        dispositivo: "computador",
+      },
+    },
+    {
+      id: "situacao-conta",
+      titulo: "Teste grátis, obras ativas e encerrar obra",
+      texto: [
+        "A conta nova vem com 30 dias de teste grátis, com tudo liberado e até 3 obras ativas. A faixa no topo mostra quantos dias faltam.",
+        "Na lista de obras, cada obra aparece como \"Ativa\", \"Pausada\" ou \"Encerrada\". Terminou a obra? Clique em \"Encerrar obra\" e em \"Confirmar encerramento\": ela fica guardada só para consulta e libera uma vaga. \"Reabrir\" traz de volta, se houver vaga.",
+        "Quando há mais obras que vagas (por exemplo, quando o teste acaba), as que passam do limite ficam \"Pausada\": você vê e baixa tudo, mas ninguém lança nada novo, e o link do campo e o quadro da TV mostram \"Obra pausada — fale com o planejador\". Use \"Manter ativa\" para escolher qual obra continua. Nada é apagado.",
+      ],
+      dica: "A ciência do fiscal pelo link da semana continua funcionando mesmo com a obra pausada.",
+      captura: {
+        alt: "Lista de obras com o selo Ativa e o botão Encerrar obra",
+        alvo: { papel: "button", nome: "Encerrar obra" },
         dispositivo: "computador",
       },
     },
