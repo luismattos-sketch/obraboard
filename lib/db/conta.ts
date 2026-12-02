@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { situacaoConta, type DadosConta, type SituacaoConta } from "@/lib/dominio/conta";
 import { ERRO_LIMITE_OBRAS, erroBanco } from "./mensagens";
 import { falha, ok, type Resultado } from "./resultado";
+import { criarClienteAdmin } from "@/lib/supabase/admin";
 
 export type ObraSituacao = { id: string; nome: string; ativa: boolean; encerrada: boolean };
 export type ContaComObras = SituacaoConta & { ativas: number; obras: ObraSituacao[] };
@@ -55,3 +56,10 @@ export const reabrirObra = (c: SupabaseClient, obraId: string) => atualizarObra(
 /** Coloca a obra à frente na escolha das que ficam ativas quando há mais obras que vagas. */
 export const manterObraAtiva = (c: SupabaseClient, obraId: string) =>
   atualizarObra(c, obraId, { ativa_escolhida_em: new Date().toISOString() });
+
+/** Links públicos (campo, TV, lembretes): a obra aceita lançamentos? Erro de leitura → trata como ativa. */
+export async function obraAtivaPublica(obraId: string): Promise<boolean> {
+  const { data, error } = await criarClienteAdmin().rpc("obra_ativa", { p_obra: obraId });
+  if (error) console.error("obraAtivaPublica:", error.message);
+  return data !== false;
+}

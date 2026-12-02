@@ -1,3 +1,5 @@
+import { ObraPausada } from "@/components/conta/ObraPausada";
+import { obraAtivaPublica } from "@/lib/db/conta";
 import type { Metadata } from "next";
 import { AtualizarPeriodicamente } from "@/components/quadro/AtualizarPeriodicamente";
 import { prepararQuadro } from "@/components/quadro/prepararQuadro";
@@ -32,6 +34,8 @@ export default async function QuadroPublico({
       </main>
     );
   }
+
+  if (!(await obraAtivaPublica(obra.id))) return <ObraPausada />;
 
   // O cliente admin só lê o que pertence à obra resolvida pelo código (prepararQuadro filtra por obraId).
   const q = await prepararQuadro(clienteDoQuadroPublico(), obra.id, busca, `/q/${codigo}`);
