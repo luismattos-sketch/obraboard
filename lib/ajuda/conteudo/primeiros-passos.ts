@@ -10,7 +10,7 @@ export const primeirosPassos: Capitulo = {
       id: "criar-conta",
       titulo: "Crie sua conta",
       texto: [
-        "Em www.frentia.com.br, clique em \"Criar conta grátis\" (30 dias de teste, sem cartão). Informe seu nome, a empresa, o e-mail e uma senha.",
+        "Em www.frentia.com.br, clique em \"Testar 30 dias grátis\" (sem cartão). Informe seu nome, a empresa, o e-mail e uma senha.",
         "Confirme o e-mail pelo link que chega na sua caixa de entrada e entre com \"Entrar\".",
       ],
       dica: "Quem tem login é o planejador. Os responsáveis de campo não precisam de conta: eles usam o link do turno.",

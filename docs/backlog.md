@@ -163,7 +163,7 @@ Planos: teste 30 dias (até 3 obras, sem cartão) → 1 obra R$ 149 / até 3 R$ 
 7.1. **Situação da conta** — teste de 30 dias, limite de obras ativas, obra pausada/encerrada só consulta (trava no banco), "Encerrar obra", cortesia, IA 3/dia. Plano: docs/superpowers/plans/2026-12-02-situacao-da-conta.md. [Luis, 2026-12-02]
 7.2. **Assinatura Mercado Pago** — checkout do MP, fundador, anual, webhook + checagem periódica, carência de 7 dias, troca/cancelamento. Antes: decidir conta PF × PJ com contador; credenciais sandbox.
 7.4. **Obra de exemplo** em toda conta nova (não conta no limite).
-7.7. **Página de vendas** em frentia.com.br (dor: atraso e registro da obra; telas reais; preços; "Testar 30 dias grátis"). (7.5 já é o nome da empresa no RDO.)
+7.7. ✅ **No ar desde 2026-12-02** — **Página de vendas** em frentia.com.br (dor: atraso e registro da obra; telas reais; preços; "Testar 30 dias grátis"). (7.5 já é o nome da empresa no RDO.)
 
 ## Futuro — IA embutida (plano pago)
 
