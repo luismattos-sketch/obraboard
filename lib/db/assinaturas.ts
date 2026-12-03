@@ -1,6 +1,6 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { efeitoNaEmpresa, erroDoMercadoPago, planoPorId, precisaSubirPreco, valorAssinatura, type Ciclo } from "@/lib/dominio/cobranca";
+import { erroDoMercadoPago, melhorEfeito, pagoAte, planoPorId, precisaSubirPreco, valorAssinatura, type Ciclo } from "@/lib/dominio/cobranca";
 import { atualizarPreapproval, criarPreapproval, obterPreapproval } from "@/lib/mp/cliente";
 import { criarClienteAdmin } from "@/lib/supabase/admin";
 import { falha, ok, type Resultado } from "./resultado";
@@ -28,19 +28,17 @@ export async function sincronizarAssinatura(mpId: string): Promise<Resultado> {
       await atualizarPreapproval(mpId, { valor: novo });
       valor = novo;
     }
+    const pago = pagoAte(mp.summarized?.last_charged_date ?? null, linha.ciclo === "anual" ? 12 : 1);
     const { error: eu } = await admin.from("assinaturas").update({
-      status: mp.status, proximo_pagamento: mp.next_payment_date, valor, atualizada_em: new Date().toISOString(),
+      status: mp.status, proximo_pagamento: mp.next_payment_date, pago_ate: pago, valor, atualizada_em: new Date().toISOString(),
     }).eq("id", linha.id);
     if (eu) return falha("Erro ao gravar a assinatura.");
 
-    // Só a assinatura mais recente da empresa decide o plano (uma cancelada antiga não apaga a nova).
-    const { data: ultima } = await admin.from("assinaturas").select("id").eq("empresa_id", linha.empresa_id)
-      .order("criada_em", { ascending: false }).limit(1).single();
-    if (ultima?.id === linha.id) {
-      const efeito = efeitoNaEmpresa({ status: mp.status, proximoPagamento: mp.next_payment_date, plano: linha.plano }, new Date());
-      const { error: ee } = await admin.from("empresas").update(efeito).eq("id", linha.empresa_id);
-      if (ee) return falha("Erro ao atualizar a conta.");
-    }
+    // Vale a assinatura da empresa que dá acesso por mais tempo (uma pendente nova não apaga uma cancelada ainda paga).
+    const { data: todas } = await admin.from("assinaturas").select("status, pago_ate, plano").eq("empresa_id", linha.empresa_id);
+    const efeito = melhorEfeito((todas ?? []).map((t) => ({ status: t.status as string, pagoAte: t.pago_ate as string | null, plano: t.plano as string })), new Date());
+    const { error: ee } = await admin.from("empresas").update(efeito).eq("id", linha.empresa_id);
+    if (ee) return falha("Erro ao atualizar a conta.");
     return ok(undefined);
   } catch (e) {
     console.error("sincronizarAssinatura:", e instanceof Error ? e.message : "erro");
@@ -51,7 +49,7 @@ export async function sincronizarAssinatura(mpId: string): Promise<Resultado> {
 /** Agendamento: sincroniza as assinaturas vivas (e as canceladas ainda dentro do período pago). */
 export async function sincronizarTodas(): Promise<{ total: number; erros: number }> {
   const { data } = await criarClienteAdmin().from("assinaturas").select("mp_id")
-    .or(`status.in.(pending,authorized,paused),proximo_pagamento.gt.${new Date().toISOString()}`);
+    .or(`status.in.(pending,authorized,paused),pago_ate.gt.${new Date(Date.now() - 8 * 86_400_000).toISOString()}`);
   let erros = 0;
   for (const a of data ?? []) if (!(await sincronizarAssinatura(a.mp_id as string)).ok) erros++;
   return { total: data?.length ?? 0, erros };
@@ -103,7 +101,12 @@ export async function iniciarAssinatura(
   // Pendente antiga (checkout abandonado) é cancelada para dar lugar à nova.
   const { data: pendentes } = await admin.from("assinaturas").select("mp_id").eq("empresa_id", empresaId).eq("status", "pending");
   for (const p of pendentes ?? []) {
-    await atualizarPreapproval(p.mp_id as string, { status: "cancelled" }).catch(() => undefined);
+    // Só marca cancelada se o MP confirmar; senão o link antigo continuaria pagável (cobrança em dobro).
+    try {
+      await atualizarPreapproval(p.mp_id as string, { status: "cancelled" });
+    } catch {
+      return falha(ERRO_MP);
+    }
     await admin.from("assinaturas").update({ status: "cancelled" }).eq("mp_id", p.mp_id);
   }
   const fundador = await ofertaFundadorLigada(c);
@@ -142,7 +145,11 @@ export async function trocarPlano(c: SupabaseClient, novoPlano: string): Promise
   } catch {
     return falha(ERRO_MP);
   }
-  await criarClienteAdmin().from("assinaturas").update({ plano: plano.id, valor }).eq("mp_id", a.mp_id);
+  const { error } = await criarClienteAdmin().from("assinaturas").update({ plano: plano.id, valor }).eq("mp_id", a.mp_id);
+  if (error) {
+    await atualizarPreapproval(a.mp_id, { valor: a.valor }).catch(() => undefined);
+    return falha("Não foi possível trocar o plano. Tente de novo.");
+  }
   return sincronizarAssinatura(a.mp_id);
 }
 

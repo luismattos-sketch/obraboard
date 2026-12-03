@@ -9,11 +9,11 @@ export function validarAssinaturaWebhook(
   dataId: string,
   segredo: string,
 ): boolean {
-  if (!cab.xSignature || !cab.xRequestId || !segredo) return false;
+  if (!cab.xSignature || !dataId || !segredo) return false;
   const partes = Object.fromEntries(cab.xSignature.split(",").map((p) => p.trim().split("=", 2) as [string, string]));
   const { ts, v1 } = partes;
   if (!ts || !v1 || !/^[0-9a-f]{64}$/i.test(v1)) return false;
-  const esperado = createHmac("sha256", segredo).update(`id:${dataId.toLowerCase()};request-id:${cab.xRequestId};ts:${ts};`).digest("hex");
+  const esperado = createHmac("sha256", segredo).update(`id:${dataId.toLowerCase()};${cab.xRequestId ? `request-id:${cab.xRequestId};` : ""}ts:${ts};`).digest("hex");
   return timingSafeEqual(Buffer.from(esperado, "hex"), Buffer.from(v1.toLowerCase(), "hex"));
 }
 

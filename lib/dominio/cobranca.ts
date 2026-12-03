@@ -13,19 +13,33 @@ export function valorAssinatura(plano: Plano, ciclo: Ciclo, fundador: boolean): 
   return ciclo === "anual" ? anual(mensal) : mensal;
 }
 
-/** O que a assinatura libera na empresa (empresas.assinatura_obras / assinatura_ate). */
-export function efeitoNaEmpresa(
-  a: { status: StatusMP; proximoPagamento: string | null; plano: string },
-  _agora: Date,
-): { assinatura_obras: 1 | 3 | 5 | null; assinatura_ate: string | null } {
+/** Fim do período pago: último pagamento efetivo + 1 mês (mensal) ou 12 meses (anual). */
+export function pagoAte(ultimoPagamento: string | null, meses: number): string | null {
+  if (!ultimoPagamento) return null;
+  const d = new Date(ultimoPagamento);
+  d.setUTCMonth(d.getUTCMonth() + meses);
+  return d.toISOString();
+}
+
+type Efeito = { assinatura_obras: 1 | 3 | 5 | null; assinatura_ate: string | null };
+const NADA: Efeito = { assinatura_obras: null, assinatura_ate: null };
+
+/** O que uma assinatura libera na empresa (empresas.assinatura_obras / assinatura_ate). */
+export function efeitoNaEmpresa(a: { status: string; pagoAte: string | null; plano: string }, _agora: Date): Efeito {
   const plano = planoPorId(a.plano);
-  if (!plano || !a.proximoPagamento) return { assinatura_obras: null, assinatura_ate: null };
-  const proximo = Date.parse(a.proximoPagamento);
-  if (a.status === "authorized") {
-    return { assinatura_obras: plano.obras, assinatura_ate: new Date(proximo + CARENCIA_DIAS * DIA_MS).toISOString() };
-  }
-  if (a.status === "cancelled") return { assinatura_obras: plano.obras, assinatura_ate: new Date(proximo).toISOString() };
-  return { assinatura_obras: null, assinatura_ate: null };
+  if (!plano || !a.pagoAte) return NADA;
+  const fim = Date.parse(a.pagoAte);
+  if (a.status === "authorized") return { assinatura_obras: plano.obras, assinatura_ate: new Date(fim + CARENCIA_DIAS * DIA_MS).toISOString() };
+  if (a.status === "cancelled") return { assinatura_obras: plano.obras, assinatura_ate: new Date(fim).toISOString() };
+  return NADA;
+}
+
+/** Entre as assinaturas da empresa, vale a que dá acesso por mais tempo. */
+export function melhorEfeito(lista: { status: string; pagoAte: string | null; plano: string }[], agora: Date): Efeito {
+  return lista
+    .map((a) => efeitoNaEmpresa(a, agora))
+    .filter((e) => e.assinatura_ate !== null)
+    .reduce<Efeito>((m, e) => (m.assinatura_ate === null || e.assinatura_ate! > m.assinatura_ate ? e : m), NADA);
 }
 
 /** Fundador vencido: devolve o valor cheio a cobrar; null se nada muda. */

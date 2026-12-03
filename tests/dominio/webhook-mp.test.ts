@@ -15,6 +15,10 @@ describe("webhook do Mercado Pago (7.2)", () => {
   it("id em maiúsculas é comparado em minúsculas (regra do MP)", () => {
     expect(validarAssinaturaWebhook({ xSignature: `ts=${ts},v1=${v1}`, xRequestId: "req-1" }, "ABC123", SEGREDO)).toBe(true);
   });
+  it("sem x-request-id, o manifesto omite esse trecho (regra do MP)", () => {
+    const sem = createHmac("sha256", SEGREDO).update(`id:abc123;ts:${ts};`).digest("hex");
+    expect(validarAssinaturaWebhook({ xSignature: `ts=${ts},v1=${sem}`, xRequestId: null }, "abc123", SEGREDO)).toBe(true);
+  });
   it("v1 adulterado, ts ausente ou cabeçalho nulo falham", () => {
     expect(validarAssinaturaWebhook({ xSignature: `ts=${ts},v1=${"0".repeat(64)}`, xRequestId: "req-1" }, "abc123", SEGREDO)).toBe(false);
     expect(validarAssinaturaWebhook({ xSignature: `v1=${v1}`, xRequestId: "req-1" }, "abc123", SEGREDO)).toBe(false);

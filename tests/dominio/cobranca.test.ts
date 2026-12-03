@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { efeitoNaEmpresa, precisaSubirPreco, valorAssinatura } from "@/lib/dominio/cobranca";
+import { efeitoNaEmpresa, melhorEfeito, pagoAte, precisaSubirPreco, valorAssinatura } from "@/lib/dominio/cobranca";
 import { PLANOS } from "@/lib/dominio/planos";
 
 const [obra1, obras3] = PLANOS;
@@ -11,17 +11,29 @@ describe("assinatura (7.2)", () => {
     expect(valorAssinatura(obra1, "mensal", false)).toBe(149);
     expect(valorAssinatura(obra1, "anual", true)).toBe(990);
   });
-  it("autorizada: libera o plano até a próxima cobrança + 7 dias de carência", () => {
-    expect(efeitoNaEmpresa({ status: "authorized", proximoPagamento: "2026-12-10T00:00:00.000Z", plano: "obras3" }, AGORA))
+  it("pago até = último pagamento + 1 mês (mensal) ou 12 meses (anual)", () => {
+    expect(pagoAte("2026-12-03T01:35:47.000Z", 1)).toBe("2027-01-03T01:35:47.000Z");
+    expect(pagoAte("2026-12-03T01:35:47.000Z", 12)).toBe("2027-12-03T01:35:47.000Z");
+    expect(pagoAte(null, 1)).toBeNull();
+  });
+  it("autorizada: libera o plano até o fim do pago + 7 dias de carência", () => {
+    expect(efeitoNaEmpresa({ status: "authorized", pagoAte: "2026-12-10T00:00:00.000Z", plano: "obras3" }, AGORA))
       .toEqual({ assinatura_obras: 3, assinatura_ate: "2026-12-17T00:00:00.000Z" });
   });
-  it("cancelada: vale até a próxima cobrança, sem carência", () => {
-    expect(efeitoNaEmpresa({ status: "cancelled", proximoPagamento: "2026-12-10T00:00:00.000Z", plano: "obra1" }, AGORA))
+  it("cancelada: vale até o fim do pago, sem carência", () => {
+    expect(efeitoNaEmpresa({ status: "cancelled", pagoAte: "2026-12-10T00:00:00.000Z", plano: "obra1" }, AGORA))
       .toEqual({ assinatura_obras: 1, assinatura_ate: "2026-12-10T00:00:00.000Z" });
   });
-  it("pendente (não pagou) não libera", () => {
-    expect(efeitoNaEmpresa({ status: "pending", proximoPagamento: "2026-12-10T00:00:00.000Z", plano: "obras5" }, AGORA))
-      .toEqual({ assinatura_obras: null, assinatura_ate: null });
+  it("sem pagamento nenhum não libera, mesmo autorizada ou pendente", () => {
+    expect(efeitoNaEmpresa({ status: "pending", pagoAte: null, plano: "obras5" }, AGORA)).toEqual({ assinatura_obras: null, assinatura_ate: null });
+    expect(efeitoNaEmpresa({ status: "authorized", pagoAte: null, plano: "obras5" }, AGORA)).toEqual({ assinatura_obras: null, assinatura_ate: null });
+  });
+  it("vale a assinatura que dá mais acesso (pendente nova não apaga cancelada ainda paga)", () => {
+    expect(melhorEfeito([
+      { status: "cancelled", pagoAte: "2027-01-31T00:00:00.000Z", plano: "obras3" },
+      { status: "pending", pagoAte: null, plano: "obra1" },
+    ], AGORA)).toEqual({ assinatura_obras: 3, assinatura_ate: "2027-01-31T00:00:00.000Z" });
+    expect(melhorEfeito([], AGORA)).toEqual({ assinatura_obras: null, assinatura_ate: null });
   });
   it("fundador vencido sobe para o cheio uma vez", () => {
     const base = { plano: obras3, ciclo: "mensal" as const };

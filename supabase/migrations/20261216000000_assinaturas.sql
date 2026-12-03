@@ -21,6 +21,8 @@ create table public.assinaturas (
   fundador_ate date,
   status text not null default 'pending' check (status in ('pending', 'authorized', 'paused', 'cancelled')),
   proximo_pagamento timestamptz,
+  -- Fim do período pago (último pagamento efetivo + ciclo); é o que libera o plano.
+  pago_ate timestamptz,
   criada_em timestamptz not null default now(),
   atualizada_em timestamptz not null default now()
 );

@@ -9,7 +9,8 @@ export async function POST(req: Request): Promise<Response> {
   const url = new URL(req.url);
   const corpo = (await req.json().catch(() => ({}))) as { type?: string; data?: { id?: string } };
   const tipo = corpo.type ?? url.searchParams.get("type") ?? "";
-  const dataId = String(corpo.data?.id ?? url.searchParams.get("data.id") ?? "");
+  // O MP assina o data.id da query; o corpo é só reserva.
+  const dataId = String(url.searchParams.get("data.id") ?? corpo.data?.id ?? "");
   const valido = validarAssinaturaWebhook(
     { xSignature: req.headers.get("x-signature"), xRequestId: req.headers.get("x-request-id") },
     dataId,

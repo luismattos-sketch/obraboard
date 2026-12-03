@@ -10,6 +10,7 @@ export type PreapprovalMP = {
   next_payment_date: string | null;
   auto_recurring: { frequency: number; transaction_amount: number };
   external_reference: string | null;
+  summarized?: { last_charged_date: string | null } | null;
 };
 
 function cabecalhos(): HeadersInit {
