@@ -33,7 +33,7 @@ test("conta vencida: faixa de só consulta, obra pausada e Nova obra sem vaga", 
   await expect(page.getByText("Sua conta está só para consulta. Você ainda vê e baixa tudo.")).toBeVisible();
   await expect(page.getByText("Pausada", { exact: true })).toBeVisible();
   await page.goto("/obras/nova");
-  await expect(page.getByText("Seu teste grátis terminou. A assinatura chega em breve; seus dados continuam disponíveis para consulta.")).toBeVisible();
+  await expect(page.getByText("Seu teste grátis terminou. Assine em Minha empresa, na página Assinatura. Seus dados continuam disponíveis para consulta.")).toBeVisible();
   await page.goto("/obras");
   await page.getByRole("link", { name: "Montagem Casa de Bombas" }).click();
   await expect(page.getByText(/Seu teste grátis terminou/)).toBeVisible();

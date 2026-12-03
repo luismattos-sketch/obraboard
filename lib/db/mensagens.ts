@@ -102,4 +102,4 @@ export const ERRO_HORARIO_POR_INICIAR = "O horário deste turno sai do “Inicia
 export const ERRO_OBRA_SO_CONSULTA = "Obra só para consulta. Assine ou libere uma vaga para voltar a lançar.";
 export const ERRO_LIMITE_OBRAS = "Seu plano não tem vaga para mais uma obra. Encerre uma obra ou mude de plano.";
 /** Conta só consulta (teste acabou; assinatura chega na 7.2). */
-export const AVISO_TESTE_TERMINADO = "Seu teste grátis terminou. A assinatura chega em breve; seus dados continuam disponíveis para consulta.";
+export const AVISO_TESTE_TERMINADO = "Seu teste grátis terminou. Assine em Minha empresa, na página Assinatura. Seus dados continuam disponíveis para consulta.";

@@ -73,7 +73,7 @@ export const primeirosPassos: Capitulo = {
       id: "situacao-conta",
       titulo: "Teste grátis, obras ativas e encerrar obra",
       texto: [
-        "A conta nova vem com 30 dias de teste grátis, com tudo liberado e até 3 obras ativas. A faixa no topo mostra quantos dias faltam.",
+        "A conta nova vem com 30 dias de teste grátis, com tudo liberado e até 3 obras ativas. A faixa no topo mostra quantos dias faltam e tem o link \"Assinar\".",
         "Na lista de obras, cada obra aparece como \"Ativa\", \"Pausada\" ou \"Encerrada\". Terminou a obra? Clique em \"Encerrar obra\" e em \"Confirmar encerramento\": ela fica guardada só para consulta e libera uma vaga. \"Reabrir\" traz de volta, se houver vaga.",
         "Quando há mais obras que vagas (por exemplo, quando o teste acaba), as que passam do limite ficam \"Pausada\": você vê e baixa tudo, mas ninguém lança nada novo, e o link do campo e o quadro da TV mostram \"Obra pausada — fale com o planejador\". Use \"Manter ativa\" para escolher qual obra continua. Nada é apagado.",
       ],
@@ -81,6 +81,22 @@ export const primeirosPassos: Capitulo = {
       captura: {
         alt: "Lista de obras com o selo Ativa e o botão Encerrar obra",
         alvo: { papel: "button", nome: "Encerrar obra" },
+        dispositivo: "computador",
+      },
+    },
+    {
+      id: "assinatura",
+      titulo: "Assine o Frentia",
+      texto: [
+        "Na faixa do topo, clique em \"Assinar\" (ou, em \"Minha empresa\", em \"Ver assinatura\"). Escolha o plano (1, até 3 ou até 5 obras) e a cobrança: mensal ou anual, com 2 meses grátis.",
+        "Confira o \"E-mail da sua conta Mercado Pago\" e clique em \"Assinar com Mercado Pago\". O pagamento é feito no cartão, na página do Mercado Pago, entrando com essa mesma conta. Ao voltar, a assinatura aparece como \"Ativa\" e as obras do plano ficam liberadas.",
+        "No plano mensal, \"Trocar plano\" vale na hora e o novo valor entra na próxima cobrança. \"Cancelar assinatura\" mantém tudo funcionando até o fim do período pago; depois, as obras ficam só para consulta.",
+        "Se uma cobrança for recusada, a faixa avisa e você tem 7 dias para atualizar o cartão no Mercado Pago antes de as obras ficarem só para consulta.",
+      ],
+      dica: "Nos primeiros clientes vale o preço de fundador, garantido por 12 meses. Desistiu logo após a primeira cobrança? Até 7 dias, devolvemos o valor: fale com a gente pelo WhatsApp.",
+      captura: {
+        alt: "Página Assinatura com os planos, a cobrança mensal ou anual e o botão Assinar com Mercado Pago",
+        alvo: { papel: "button", nome: "Assinar com Mercado Pago" },
         dispositivo: "computador",
       },
     },
