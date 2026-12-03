@@ -31,3 +31,17 @@ describe("assinatura (7.2)", () => {
     expect(precisaSubirPreco({ plano: obras3, ciclo: "anual", fundador_ate: "2026-12-01", valor: 2490 }, AGORA)).toBe(3490);
   });
 });
+
+import { erroDoMercadoPago, urlDeVolta } from "@/lib/dominio/cobranca";
+
+describe("volta do checkout e erros do Mercado Pago (7.2)", () => {
+  it("https usa a própria origem; http (localhost) usa o site oficial", () => {
+    expect(urlDeVolta("https://obraboard-x.vercel.app")).toBe("https://obraboard-x.vercel.app/empresa/assinatura?voltou=1");
+    expect(urlDeVolta("http://localhost:3000")).toBe("https://www.frentia.com.br/empresa/assinatura?voltou=1");
+  });
+  it("só 'User bad request' vira erro de e-mail", () => {
+    expect(erroDoMercadoPago("mp_400: User bad request")).toBe("email");
+    expect(erroDoMercadoPago("mp_400: Invalid value for back_url, must be a valid URL")).toBe("geral");
+    expect(erroDoMercadoPago("mp_500")).toBe("geral");
+  });
+});

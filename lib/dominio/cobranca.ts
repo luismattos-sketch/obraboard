@@ -39,3 +39,15 @@ export function precisaSubirPreco(
   const cheio = valorAssinatura(a.plano, a.ciclo, false);
   return a.valor < cheio ? cheio : null;
 }
+
+const SITE = "https://www.frentia.com.br";
+
+/** Volta do checkout: o Mercado Pago só aceita https (em localhost, volta para o site oficial). */
+export function urlDeVolta(origem: string): string {
+  const base = origem.startsWith("https://") ? origem : SITE;
+  return `${base}/empresa/assinatura?voltou=1`;
+}
+
+/** Só o "User bad request" do MP é problema do e-mail do pagador. */
+export const erroDoMercadoPago = (mensagem: string): "email" | "geral" =>
+  /user bad request/i.test(mensagem) ? "email" : "geral";

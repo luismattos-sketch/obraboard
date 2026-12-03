@@ -1,6 +1,6 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { efeitoNaEmpresa, planoPorId, precisaSubirPreco, valorAssinatura, type Ciclo } from "@/lib/dominio/cobranca";
+import { efeitoNaEmpresa, erroDoMercadoPago, planoPorId, precisaSubirPreco, valorAssinatura, type Ciclo } from "@/lib/dominio/cobranca";
 import { atualizarPreapproval, criarPreapproval, obterPreapproval } from "@/lib/mp/cliente";
 import { criarClienteAdmin } from "@/lib/supabase/admin";
 import { falha, ok, type Resultado } from "./resultado";
@@ -125,7 +125,7 @@ export async function iniciarAssinatura(
   } catch (e) {
     const msg = e instanceof Error ? e.message : "";
     console.error("iniciarAssinatura:", msg);
-    return falha(msg.startsWith("mp_400") ? ERRO_EMAIL_MP : ERRO_MP);
+    return falha(erroDoMercadoPago(msg) === "email" ? ERRO_EMAIL_MP : ERRO_MP);
   }
 }
 
