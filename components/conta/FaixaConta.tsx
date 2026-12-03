@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { SituacaoConta } from "@/lib/dominio/conta";
 import { Aviso } from "@/components/ui/Aviso";
 
@@ -9,7 +10,8 @@ export function FaixaConta({ situacao }: { situacao: SituacaoConta | null }) {
     return (
       <div className="mb-4">
         <Aviso tom="info">
-          Teste grátis: faltam {d} {d === 1 ? "dia" : "dias"}. Até {situacao.limite} obras ativas. Assinatura em breve.
+          Teste grátis: faltam {d} {d === 1 ? "dia" : "dias"}. Até {situacao.limite} obras ativas.{" "}
+          <Link href="/empresa/assinatura" className="font-semibold underline">Assinar</Link>
         </Aviso>
       </div>
     );
@@ -17,7 +19,10 @@ export function FaixaConta({ situacao }: { situacao: SituacaoConta | null }) {
   if (situacao.estado === "so_consulta") {
     return (
       <div className="mb-4">
-        <Aviso tom="alerta">Sua conta está só para consulta. Você ainda vê e baixa tudo.</Aviso>
+        <Aviso tom="alerta">
+          Sua conta está só para consulta. Você ainda vê e baixa tudo.{" "}
+          <Link href="/empresa/assinatura" className="font-semibold underline">Assinar</Link>
+        </Aviso>
       </div>
     );
   }
