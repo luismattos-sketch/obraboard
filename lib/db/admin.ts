@@ -2,6 +2,7 @@ import "server-only";
 import { notFound } from "next/navigation";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { ehAdmin, montarContas, novoTesteAte, type ContaAdmin, type EmpresaBruta, type UsuarioBruto } from "@/lib/dominio/admin";
+import { emLotes, lerPaginado } from "@/lib/dominio/paginacao";
 import { criarClienteAdmin } from "@/lib/supabase/admin";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import { falha, ok, type Resultado } from "./resultado";
@@ -34,6 +35,7 @@ async function ultimoUsoObra(c: SupabaseClient, obraId: string): Promise<string 
   const ultimo = (tabela: string) =>
     c.from(tabela).select("updated_at").eq("obra_id", obraId).order("updated_at", { ascending: false }).limit(1);
   const [t, s] = await Promise.all([ultimo("turnos"), ultimo("semanas")]);
+  if (t.error || s.error) throw new Error(`ultimoUsoObra: ${(t.error ?? s.error)!.message}`);
   const datas = [t.data?.[0]?.updated_at, s.data?.[0]?.updated_at].filter((d): d is string => !!d);
   return datas.sort((a, b) => Date.parse(b) - Date.parse(a))[0] ?? null;
 }
@@ -41,24 +43,24 @@ async function ultimoUsoObra(c: SupabaseClient, obraId: string): Promise<string 
 /** Todas as contas para o painel (lê com a chave de serviço: só chamar depois de checar o admin). */
 export async function listarContasAdmin(): Promise<ContaAdmin[]> {
   const c = criarClienteAdmin();
-  const [usuarios, emp, mem, obr] = await Promise.all([
+  // Uma conta = um usuário dono de uma empresa (papel só 'dono' hoje).
+  const [usuarios, empresasLidas, membros, obras] = await Promise.all([
     listarUsuarios(c),
-    c.from("empresas").select("id, nome, created_at, teste_ate, assinatura_obras, assinatura_ate, cortesia"),
-    c.from("membros").select("empresa_id, user_id"),
-    c.from("obras").select("id, empresa_id, encerrada_em"),
+    lerPaginado((de, ate) =>
+      c.from("empresas").select("id, nome, created_at, teste_ate, assinatura_obras, assinatura_ate, cortesia").order("id").range(de, ate)),
+    lerPaginado((de, ate) => c.from("membros").select("empresa_id, user_id").order("id").range(de, ate)),
+    lerPaginado((de, ate) => c.from("obras").select("id, empresa_id, encerrada_em").order("id").range(de, ate)),
   ]);
-  for (const r of [emp, mem, obr]) if (r.error) throw new Error(`listarContasAdmin: ${r.error.message}`);
 
-  const obras = obr.data ?? [];
-  const usos = await Promise.all(obras.map(async (o) => [o.empresa_id as string, await ultimoUsoObra(c, o.id)] as const));
+  const usos = await emLotes(obras, 20, async (o) => [o.empresa_id as string, await ultimoUsoObra(c, o.id)] as const);
   const usoPorEmpresa = new Map<string, string>();
   for (const [eid, uso] of usos) {
     const atual = usoPorEmpresa.get(eid);
     if (uso && (!atual || Date.parse(uso) > Date.parse(atual))) usoPorEmpresa.set(eid, uso);
   }
-  const donoPorEmpresa = new Map((mem.data ?? []).map((m) => [m.empresa_id as string, m.user_id as string]));
+  const donoPorEmpresa = new Map(membros.map((m) => [m.empresa_id as string, m.user_id as string]));
 
-  const empresas: EmpresaBruta[] = (emp.data ?? []).flatMap((e) => {
+  const empresas: EmpresaBruta[] = empresasLidas.flatMap((e) => {
     const user_id = donoPorEmpresa.get(e.id);
     if (!user_id) return [];
     return [{
