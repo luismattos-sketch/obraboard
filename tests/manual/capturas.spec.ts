@@ -86,6 +86,9 @@ test("capturas do manual", async ({ browser, page: pl, request }) => {
   await fotografar(pl, "primeiros-passos", "link-quadro");
   await pl.goto("/obras");
   await fotografar(pl, "primeiros-passos", "situacao-conta");
+  await pl.goto("/empresa/assinatura");
+  await pl.getByLabel("E-mail da sua conta Mercado Pago").fill("paula@montagensexemplo.com.br");
+  await fotografar(pl, "primeiros-passos", "assinatura");
 
   // Item 1.6: semana anterior programada com uma atividade que ficou com saldo (aparece em "Trazer").
   const anterior = await criarRascunho(c, obraId, somarDias(inicio, -7));

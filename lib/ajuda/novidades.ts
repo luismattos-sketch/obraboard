@@ -3,6 +3,11 @@ import type { Novidade } from "./tipos";
 
 export const NOVIDADES: Novidade[] = [
   {
+    data: "2026-12-03",
+    texto: "Assinatura pelo app: escolha 1, até 3 ou até 5 obras, mensal ou anual, e pague no cartão pela página do Mercado Pago. A conta libera sozinha; trocar de plano e cancelar ficam em Minha empresa, página Assinatura.",
+    href: "/ajuda/primeiros-passos#assinatura",
+  },
+  {
     data: "2026-12-02",
     texto: "Teste grátis de 30 dias e obras ativas: a faixa no topo mostra quantos dias faltam; na lista de obras, cada uma aparece como Ativa, Pausada ou Encerrada. \"Encerrar obra\" guarda a obra só para consulta e libera uma vaga. Obra pausada continua visível, mas não recebe lançamentos.",
     href: "/ajuda/primeiros-passos#situacao-conta",
