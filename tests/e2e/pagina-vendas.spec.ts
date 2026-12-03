@@ -10,6 +10,7 @@ async function conferir(page: Page) {
   const zap = page.getByRole("link", { name: "Falar no WhatsApp" }).first();
   await expect(zap).toHaveAttribute("href", /^https:\/\/wa\.me\/5524981430200/);
   await expect(page.getByText(/98143/)).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "contato@frentia.com.br" })).toHaveAttribute("href", "mailto:contato@frentia.com.br");
   // Sem promessas que o app ainda não cumpre (revisão 7.7).
   await expect(page.getByText(/logo da sua empresa/i)).toHaveCount(0);
   await expect(page.getByText(/baixe tudo/i)).toHaveCount(0);

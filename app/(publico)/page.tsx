@@ -222,6 +222,8 @@ export default function Home() {
         <Link href="/termos" className="underline">Termos de uso</Link>
         {" · "}
         <Link href="/privacidade" className="underline">Política de privacidade</Link>
+        {" · "}
+        <a href="mailto:contato@frentia.com.br" className="underline">contato@frentia.com.br</a>
       </footer>
 
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-borda bg-white/95 p-3 backdrop-blur sm:hidden">
