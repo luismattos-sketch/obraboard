@@ -35,7 +35,7 @@ export const PASSOS = [
 export const CONFIANCA = [
   "Teste de 30 dias sem cartão",
   "Plano mensal: cancele quando quiser",
-  "Seus dados são seus: baixe tudo em PDF",
+  "Seus registros são seus: baixe o diário e o Relatório da Obra em PDF",
   "Dúvida? Fale direto com a gente pelo WhatsApp",
 ] as const;
 

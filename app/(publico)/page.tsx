@@ -111,7 +111,7 @@ export default function Home() {
         <Secao titulo="Preços por obra ativa" id="precos">
           <p className="mb-6 text-texto-suave">
             Preço de fundador para os primeiros clientes, garantido por 12 meses. Tudo incluído em todos os planos: IA,
-            quadro na TV, diário de obra em PDF, Relatório da Obra e o logo da sua empresa.
+            quadro na TV, diário de obra em PDF e Relatório da Obra.
           </p>
           <div className="grid gap-4 sm:grid-cols-3">
             {PLANOS.map((p) => (
@@ -131,7 +131,7 @@ export default function Home() {
           <div className="mt-6 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
             <BotaoTeste />
             <p className="text-sm text-texto-suave">Mais de 5 obras? Fale com a gente.</p>
-            <BotaoWhatsapp variante="discreto" />
+            <BotaoWhatsapp />
           </div>
         </Secao>
 
