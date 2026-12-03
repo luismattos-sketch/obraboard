@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ehAdmin, montarContas, novoTesteAte, resumoContas, type EmpresaBruta, type UsuarioBruto } from "@/lib/dominio/admin";
+import { ehAdmin, montarContas, novoTesteAte, resumoContas, rotuloSituacao, rotuloUltimoUso, type EmpresaBruta, type UsuarioBruto } from "@/lib/dominio/admin";
 
 const AGORA = new Date("2026-12-10T12:00:00Z");
 const dia = (d: number) => new Date(AGORA.getTime() + d * 86_400_000).toISOString();
@@ -69,5 +69,22 @@ describe("resumoContas", () => {
       AGORA,
     );
     expect(resumoContas(contas, AGORA)).toEqual({ novos7: 2, usando7: 1, teste: 1, pagantes: 1, cortesia: 1, soConsulta: 1 });
+  });
+});
+
+describe("rótulos", () => {
+  it("situação", () => {
+    expect(rotuloSituacao({ estado: "teste", limite: 3, diasRestantes: 12 })).toBe("Teste (12d)");
+    expect(rotuloSituacao({ estado: "assinante", limite: 3, diasRestantes: null })).toBe("Assinante 3 obras");
+    expect(rotuloSituacao({ estado: "assinante", limite: 1, diasRestantes: null })).toBe("Assinante 1 obra");
+    expect(rotuloSituacao({ estado: "cortesia", limite: 1000, diasRestantes: null })).toBe("Cortesia");
+    expect(rotuloSituacao({ estado: "so_consulta", limite: 0, diasRestantes: null })).toBe("Só consulta");
+    expect(rotuloSituacao(null)).toBe("—");
+  });
+  it("último uso", () => {
+    expect(rotuloUltimoUso(null, AGORA)).toBe("nunca");
+    expect(rotuloUltimoUso(dia(-0.2), AGORA)).toBe("hoje");
+    expect(rotuloUltimoUso(dia(-1.2), AGORA)).toBe("ontem");
+    expect(rotuloUltimoUso(dia(-5.5), AGORA)).toBe("há 5 dias");
   });
 });

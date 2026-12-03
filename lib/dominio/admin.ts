@@ -56,3 +56,20 @@ export function resumoContas(contas: ContaAdmin[], agora: Date): ResumoAdmin {
   }
   return r;
 }
+
+export function rotuloSituacao(s: SituacaoConta | null): string {
+  switch (s?.estado) {
+    case "teste": return `Teste (${s.diasRestantes}d)`;
+    case "assinante": return `Assinante ${s.limite} ${s.limite === 1 ? "obra" : "obras"}`;
+    case "cortesia": return "Cortesia";
+    case "so_consulta": return "Só consulta";
+    default: return "—";
+  }
+}
+
+/** "hoje" / "ontem" / "há N dias" / "nunca", pelo tempo decorrido. */
+export function rotuloUltimoUso(iso: string | null, agora: Date): string {
+  if (!iso) return "nunca";
+  const dias = Math.max(0, Math.floor((agora.getTime() - Date.parse(iso)) / DIA_MS));
+  return dias === 0 ? "hoje" : dias === 1 ? "ontem" : `há ${dias} dias`;
+}
