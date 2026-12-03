@@ -44,3 +44,26 @@ describe.skipIf(!ligado)("painel de administração", () => {
     expect(c?.situacao?.estado).toBe("teste");
   });
 });
+
+describe.skipIf(!ligado)("painel de administração: último uso", () => {
+  let v: UsuarioTeste;
+  beforeAll(async () => {
+    v = await criarUsuarioTeste();
+  });
+  afterAll(async () => {
+    if (v) await removerUsuarioTeste(v.userId);
+  });
+
+  it("lançamento numa atividade (sem mexer no turno) conta como uso", async () => {
+    const obra = (await v.cliente.from("obras").insert({ empresa_id: v.empresaId, nome: "Obra uso" }).select("id").single()).data!.id;
+    const turno = (await v.cliente.from("turnos").insert({ obra_id: obra, data: "2026-11-10", periodo: "diurno" }).select("id").single()).data!.id;
+    const ativ = (await v.cliente.from("atividades")
+      .insert({ turno_id: turno, descricao: "Montar", qtd_planejada: 10 }).select("id").single()).data!.id;
+    await new Promise((ok) => setTimeout(ok, 1500));
+    const lanc = (await v.cliente.from("atividades").update({ qtd_realizada: 4 }).eq("id", ativ).select("updated_at").single()).data!;
+
+    const c = (await listarContasAdmin()).find((x) => x.userId === v.userId);
+    expect(c?.ultimoUso && Date.parse(c.ultimoUso)).toBe(Date.parse(lanc.updated_at));
+    expect(c?.obrasAbertas).toBe(1);
+  }, 60_000);
+});

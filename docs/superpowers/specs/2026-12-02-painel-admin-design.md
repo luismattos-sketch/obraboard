@@ -40,7 +40,7 @@ dar cortesia a um amigo — sem ir ao painel do Supabase.
 
 ## Decisões minhas (corrigíveis)
 - **Último uso = último lançamento**, não último login (sessão fica salva por semanas). Fonte: o mais
-  recente `updated_at` entre turnos e semanas (programação) das obras da empresa; sem nenhum → "nunca".
+  recente `updated_at` entre turnos, semanas (programação) e atividades (lançamento no campo) das obras da empresa; sem nenhum → "nunca".
   O login (`last_sign_in_at`) pode aparecer como informação secundária.
 - "Usando (7 dias)" = contas com último uso nos últimos 7 dias.
 - Estender teste: `teste_ate = max(agora, teste_ate) + N dias`; botões rápidos 7 / 30 dias.

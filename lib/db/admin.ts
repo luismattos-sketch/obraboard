@@ -30,13 +30,17 @@ async function listarUsuarios(c: SupabaseClient): Promise<UsuarioBruto[]> {
   }
 }
 
-/** Maior updated_at entre turnos e semanas da obra. */
+/** Maior updated_at entre turnos, semanas e atividades da obra. */
 async function ultimoUsoObra(c: SupabaseClient, obraId: string): Promise<string | null> {
   const ultimo = (tabela: string) =>
     c.from(tabela).select("updated_at").eq("obra_id", obraId).order("updated_at", { ascending: false }).limit(1);
-  const [t, s] = await Promise.all([ultimo("turnos"), ultimo("semanas")]);
-  if (t.error || s.error) throw new Error(`ultimoUsoObra: ${(t.error ?? s.error)!.message}`);
-  const datas = [t.data?.[0]?.updated_at, s.data?.[0]?.updated_at].filter((d): d is string => !!d);
+  // Lançamento no campo muda só a atividade (não o turno): ela entra pela junção com turnos.
+  const atividade = c.from("atividades").select("updated_at, turnos!inner(obra_id)").eq("turnos.obra_id", obraId)
+    .order("updated_at", { ascending: false }).limit(1);
+  const [t, s, a] = await Promise.all([ultimo("turnos"), ultimo("semanas"), atividade]);
+  const erro = t.error ?? s.error ?? a.error;
+  if (erro) throw new Error(`ultimoUsoObra: ${erro.message}`);
+  const datas = [t.data?.[0]?.updated_at, s.data?.[0]?.updated_at, a.data?.[0]?.updated_at].filter((d): d is string => !!d);
   return datas.sort((a, b) => Date.parse(b) - Date.parse(a))[0] ?? null;
 }
 
