@@ -20,10 +20,10 @@ export function criarClienteAnon(): SupabaseClient {
 }
 
 /** `cortesia` (padrão) deixa a empresa sem limite de obras; testes da 7.1 passam `false`. */
-export async function criarUsuarioTeste({ cortesia = true }: { cortesia?: boolean } = {}): Promise<UsuarioTeste> {
+export async function criarUsuarioTeste({ cortesia = true, email: emailFixo }: { cortesia?: boolean; email?: string } = {}): Promise<UsuarioTeste> {
   const admin = criarClienteAdmin();
   const sufixo = crypto.randomUUID().slice(0, 12);
-  const email = `teste+${sufixo}@frentia.test`;
+  const email = emailFixo ?? `teste+${sufixo}@frentia.test`;
   const senha = `Senha-${crypto.randomUUID()}`;
 
   const { data: u, error: eu } = await admin.auth.admin.createUser({

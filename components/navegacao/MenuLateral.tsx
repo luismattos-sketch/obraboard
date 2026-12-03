@@ -12,6 +12,8 @@ import {
 type Props = {
   obras: { id: string; nome: string }[];
   nome: string;
+  /** Mostra o link "Administração" (só a conta administradora). */
+  admin?: boolean;
   recolhidoInicial: boolean;
   children: ReactNode;
 };
@@ -44,6 +46,7 @@ const ICONE_ETAPA: Record<Etapa, string> = {
   rdos: "M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h6",
   analise: "M3 3v18h18M7 15l4-4 3 3 5-6",
 };
+const ICONE_ADMIN = "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4";
 const ICONE_SAIR = "M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11";
 
 /**
@@ -51,7 +54,7 @@ const ICONE_SAIR = "M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 1
  * Computador: menu fixo à esquerda, recolhível para uma faixa estreita (lembrado em cookie).
  * Celular: menu escondido, abre por cima da tela pelo botão ☰ da barra superior.
  */
-export function MenuLateral({ obras, nome, recolhidoInicial, children }: Props) {
+export function MenuLateral({ obras, nome, admin = false, recolhidoInicial, children }: Props) {
   const [recolhido, setRecolhido] = useState(recolhidoInicial);
   const [aberto, setAberto] = useState(false); // gaveta do celular
   const caminho = usePathname() ?? "";
@@ -60,6 +63,7 @@ export function MenuLateral({ obras, nome, recolhidoInicial, children }: Props) 
   const naRdos = caminho === "/rdos";
   const emAjuda = naAjuda(caminho);
   const naEmpresa = caminho === "/empresa";
+  const naAdmin = caminho === "/admin";
 
   useEffect(() => {
     if (!aberto) return;
@@ -157,6 +161,15 @@ export function MenuLateral({ obras, nome, recolhidoInicial, children }: Props) 
             <Icone d={ICONE_RDO} />
             <span className={rotulo}>RDOs de todas as obras</span>
           </Link>
+          {admin && (
+            <Link href="/admin" onClick={fechar} title={recolhido ? "Administração" : undefined} aria-current={naAdmin ? "page" : undefined}
+              className={`flex min-h-11 items-center gap-2 rounded-botao px-3 text-sm ${foco}
+                ${naAdmin ? "bg-primaria-clara font-semibold text-primaria" : "text-texto hover:bg-fundo"}
+                ${recolhido ? "md:h-10 md:w-10 md:justify-center md:px-0" : ""}`}>
+              <Icone d={ICONE_ADMIN} />
+              <span className={rotulo}>Administração</span>
+            </Link>
+          )}
           <Link href="/empresa" onClick={fechar} title={recolhido ? "Minha empresa" : undefined} aria-current={naEmpresa ? "page" : undefined}
             className={`flex min-h-11 items-center gap-2 rounded-botao px-3 text-sm ${foco}
               ${naEmpresa ? "bg-primaria-clara font-semibold text-primaria" : "text-texto hover:bg-fundo"}

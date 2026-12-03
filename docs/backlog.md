@@ -163,6 +163,8 @@ Planos: teste 30 dias (até 3 obras, sem cartão) → 1 obra R$ 149 / até 3 R$ 
 7.1. **Situação da conta** — teste de 30 dias, limite de obras ativas, obra pausada/encerrada só consulta (trava no banco), "Encerrar obra", cortesia, IA 3/dia. Plano: docs/superpowers/plans/2026-12-02-situacao-da-conta.md. [Luis, 2026-12-02]
 7.2. ✅ **No ar desde 2026-12-03 (credenciais de teste; cobrança real após PF×PJ)** — **Assinatura Mercado Pago** — checkout do MP, fundador, anual, webhook + checagem periódica, carência de 7 dias, troca/cancelamento. Antes: decidir conta PF × PJ com contador; credenciais sandbox.
 7.8. **Troca de plano sem brecha** — hoje a troca no mensal vale na hora sem pró-rata: dá para subir para 5 obras logo após pagar 1 e descer antes da próxima cobrança. Opções: troca só pelo WhatsApp (tirar o botão) ou toda troca valer só na próxima cobrança. [revisão 7.2, 2026-12-03]
+7.9. ✅ **Painel de administração** (/admin, só ADMIN_EMAILS) — contas com empresa, e-mail, cadastro, situação, último uso, obras; dar/tirar cortesia; +7/+30 dias de teste. Spec docs/superpowers/specs/2026-12-02-painel-admin-design.md. [Luis, 2026-12-02]
+7.10. **Bloquear conta** (no painel de administração) — decidir o que bloqueia: entrada no app e/ou links públicos (campo, TV, ciência do fiscal). Hoje o mais perto é o "só consulta". [Luis, 2026-12-02]
 7.4. **Obra de exemplo** em toda conta nova (não conta no limite).
 7.7. ✅ **No ar desde 2026-12-02** — **Página de vendas** em frentia.com.br (dor: atraso e registro da obra; telas reais; preços; "Testar 30 dias grátis"). (7.5 já é o nome da empresa no RDO.)
 
