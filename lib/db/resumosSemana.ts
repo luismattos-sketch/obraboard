@@ -1,4 +1,6 @@
 // Item 10.10: resumo da semana encerrada (números do código + texto da IA revisado e salvo pelo planejador).
+import { ERRO_IA_EXEMPLO } from "@/lib/dominio/obraExemplo";
+import { obraEhExemplo } from "./obras";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { montarRelatorio } from "@/lib/dominio/relatorioObra";
 import { resumirSemana, somarDias, type Semana } from "@/lib/dominio/programacao";
@@ -35,6 +37,8 @@ export async function obterResumo(c: SupabaseClient, semanaId: string): Promise<
 }
 
 export async function registrarGeracaoResumo(c: SupabaseClient, semanaId: string): Promise<Resultado<{ geracoes: number }>> {
+  const { data: sem } = await c.from("semanas").select("obra_id").eq("id", semanaId).maybeSingle();
+  if (sem && (await obraEhExemplo(c, sem.obra_id as string))) return falha(ERRO_IA_EXEMPLO);
   const { data, error } = await c.rpc("registrar_geracao_resumo", { p_semana_id: semanaId });
   if (error) {
     if (error.message.includes("limite_geracoes")) return falha(ERRO_LIMITE_RESUMO);

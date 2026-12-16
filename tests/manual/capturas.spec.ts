@@ -2,6 +2,7 @@
 // Rodar: SUPABASE_TEST=1 npm run manual:capturas   (um capítulo só: MANUAL_CAPITULO=check-in ...)
 import { devices, expect, test, type Browser, type Page } from "@playwright/test";
 import { importarCronograma, listarItensCronograma, salvarItemManual } from "@/lib/db/cronograma";
+import { apagarObraExemplo } from "@/lib/db/obraExemplo";
 import { salvarRestricao } from "@/lib/db/restricoes";
 import { criarRascunho, encerrarSemana, programarSemana, salvarAtividadeProgramada, obterSemana } from "@/lib/db/programacao";
 import { inicioDaSemana } from "@/lib/dominio/analise";
@@ -54,6 +55,14 @@ test("capturas do manual", async ({ browser, page: pl, request }) => {
   };
 
   // ---------- Primeiros passos ----------
+  // 7.4: obra de exemplo na lista (gravada direto, sem o gerador, que é lento); apagada antes de criar a obra do roteiro.
+  const { data: ex, error: erroEx } = await criarClienteAdmin()
+    .from("obras").insert({ empresa_id: u.empresaId, ...OBRA, exemplo: true }).select("id").single();
+  if (erroEx || !ex) throw new Error(erroEx?.message);
+  await pl.goto("/obras");
+  await fotografar(pl, "primeiros-passos", "obra-exemplo");
+  const apagado = await apagarObraExemplo(c, ex.id as string);
+  if (!apagado.ok) throw new Error(apagado.erro);
   await pl.goto("/empresa");
   await pl.getByLabel("Nome da empresa (aparece no RDO)").fill("Montagens Exemplo Ltda");
   await expect(pl.getByText("Salvo ✓")).toBeVisible();

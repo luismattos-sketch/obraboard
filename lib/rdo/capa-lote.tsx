@@ -7,7 +7,8 @@ import { estilos as s } from "./estilos";
 import { dataHoraBrasilia, nomeCabecalho } from "./formatar";
 import { sanitizarProfundo } from "./texto";
 
-export type CabecalhoLote = { mes: string; obraNome: string | null; empresaNome: string | null; geradoEm: Date };
+/** `exemplos`: ids das obras de exemplo (7.4) — os RDOs delas saem com a linha "dados fictícios". */
+export type CabecalhoLote = { mes: string; obraNome: string | null; empresaNome: string | null; geradoEm: Date; exemplos?: string[] };
 
 const plural = (n: number, um: string, varios: string) => (n === 1 ? `1 ${um}` : `${n} ${varios}`);
 

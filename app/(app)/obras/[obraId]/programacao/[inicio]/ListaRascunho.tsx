@@ -1,5 +1,6 @@
 "use client";
 
+import { ERRO_IA_EXEMPLO } from "@/lib/dominio/obraExemplo";
 import { Campo } from "@/components/ui/Campo";
 import { SeloRestricao } from "./SeloRestricao";
 import { useActionState, useEffect, useRef, useState } from "react";
@@ -123,6 +124,7 @@ export function ListaRascunho({
   doCronograma,
   codigosCronograma,
   iaLigada = false,
+  iaExemplo = false,
   desempenho = {},
   ...comum
 }: Comum & {
@@ -135,6 +137,8 @@ export function ListaRascunho({
   codigosCronograma: Record<string, string | null>;
   /** Item 10.7: mostra a pré-programação com IA. */
   iaLigada?: boolean;
+  /** 7.4: obra de exemplo — no lugar da pré-programação, a frase de que a IA não funciona nela. */
+  iaExemplo?: boolean;
   /** Item 10.8: desempenho de cada responsável nas últimas semanas encerradas. */
   desempenho?: Desempenhos;
 }) {
@@ -221,6 +225,7 @@ export function ListaRascunho({
           </p>
         </Cartao>
       )}
+      {iaExemplo && <p className="text-sm text-texto-suave">{ERRO_IA_EXEMPLO}</p>}
       {iaLigada && (
         <PreProgramacao semanaId={semanaId} responsaveis={comum.responsaveis} naSemana={atividades} aoEditar={editarProposta} desempenho={desempenho} />
       )}

@@ -44,7 +44,9 @@ export async function montarLote(lote: ItemLote[], versoes: VersaoRdo[], cabecal
     const v = porId.get(item.atual.id);
     if (!v) throw new Error(`montarLote: versão ${item.atual.id} não encontrada`);
     // Em sequência, para não segurar dezenas de renderizações na memória ao mesmo tempo.
-    const buf = await renderizarRdo(lerFoto(v), emissaoDaVersao(v, item.anterior), cabecalho.empresaNome);
+    const turno = lerFoto(v);
+    if (cabecalho.exemplos?.includes(turno.obra_id)) turno.obra.exemplo = true;
+    const buf = await renderizarRdo(turno, emissaoDaVersao(v, item.anterior), cabecalho.empresaNome);
     rdos.push(await PDFDocument.load(buf));
   }
 
@@ -84,7 +86,7 @@ export async function respostaLote(c: SupabaseClient, mesBruto: string | null, o
       ? lote.reduce((a, b) => (b.atual.emitidoEm > a.atual.emitidoEm ? b : a)).atual.obraNome
       : null;
     const pdf = await montarLote(lote, await obterVersoes(c, lote.map((l) => l.atual.id)), {
-      mes, obraNome, empresaNome: await obterNomeEmpresa(c), geradoEm: new Date(),
+      mes, obraNome, empresaNome: await obterNomeEmpresa(c), geradoEm: new Date(), exemplos: await idsObrasExemplo(c),
     });
     return new Response(new Uint8Array(pdf), {
       headers: {
@@ -97,4 +99,11 @@ export async function respostaLote(c: SupabaseClient, mesBruto: string | null, o
     console.error("respostaLote:", e instanceof Error ? e.message : e);
     return Response.json({ erro: ERRO_GERAR_LOTE }, { status: 500 });
   }
+}
+
+/** 7.4: ids das obras de exemplo visíveis ao usuário (RLS). Erro → nenhuma (o RDO sai sem a linha). */
+async function idsObrasExemplo(c: SupabaseClient): Promise<string[]> {
+  const { data, error } = await c.from("obras").select("id").eq("exemplo", true);
+  if (error) console.error("idsObrasExemplo:", error.message);
+  return (data ?? []).map((o) => o.id as string);
 }

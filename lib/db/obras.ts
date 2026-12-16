@@ -22,6 +22,8 @@ export type Obra = {
   cliente: string | null;
   endereco: string | null;
   created_at: string;
+  /** 7.4: obra fictícia criada para a conta nova (fora do limite). Ausente nas fotos do RDO. */
+  exemplo?: boolean;
   /** WhatsApp do planejador (dígitos com DDI); ausente nas fotos do RDO. */
   whatsapp_planejador?: string | null;
   /** Cidade escolhida para o clima automático (ausentes em dados antigos). */
@@ -30,7 +32,7 @@ export type Obra = {
   longitude?: number | null;
 };
 
-const COLUNAS = "id, empresa_id, nome, cliente, endereco, created_at, whatsapp_planejador, local_nome, latitude, longitude";
+const COLUNAS = "id, empresa_id, nome, cliente, endereco, created_at, exemplo, whatsapp_planejador, local_nome, latitude, longitude";
 
 export async function listarObras(cliente: SupabaseClient): Promise<Obra[]> {
   const { data, error } = await cliente.from("obras").select(COLUNAS).order("nome");
@@ -167,4 +169,14 @@ export async function editarWhatsappObra(c: SupabaseClient, obraId: string, entr
   }
   if (!data || data.length === 0) return falha("Obra não encontrada");
   return ok(undefined);
+}
+
+/** 7.4: a obra é a de exemplo? (IA desligada nela). Erro de leitura → false, com log. */
+export async function obraEhExemplo(c: SupabaseClient, obraId: string): Promise<boolean> {
+  const { data, error } = await c.from("obras").select("exemplo").eq("id", obraId).maybeSingle();
+  if (error) {
+    if (error.code !== "22P02") console.error("obraEhExemplo:", error.message);
+    return false;
+  }
+  return data?.exemplo === true;
 }

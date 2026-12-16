@@ -67,7 +67,7 @@ export default async function PaginaCampo({
   const abertoCampo = turno.status === "em_campo" || turno.status === "enviado";
   const opcoesPuxar = atual && abertoCampo ? await opcoesPuxarCampo(turno, atual.id) : undefined;
   // "Conte como foi o dia": só com responsável escolhido, IA ligada e atividade da equipe.
-  const comContar = atual !== null && abertoCampo && iaLigada() && daEquipe(turno.atividades).length > 0;
+  const comContar = atual !== null && abertoCampo && iaLigada() && !turno.obra.exemplo && daEquipe(turno.atividades).length > 0;
   const pendente = comContar ? await relatoPendente(turno.id, atual.id) : null;
   const contarDia = comContar ? { texto: pendente?.texto ?? "", relatoId: pendente?.id ?? null } : null;
 

@@ -123,15 +123,19 @@ export async function apagarTodasAsObras(c: SupabaseClient, digitado: string): P
     console.error("apagarTodasAsObras:", error.message);
     return falha("Não foi possível apagar as obras. Nada foi apagado; tente novamente.");
   }
-  // Melhor esforço: os dados já saíram; foto que sobrar só ocupa espaço e não aparece em lugar nenhum.
+  await removerFotosAbaixo(admin, dono.dados);
+  return ok({ apagadas: data?.length ?? 0 });
+}
+
+/** Melhor esforço: os dados já saíram; foto que sobrar só ocupa espaço e não aparece em lugar nenhum. */
+export async function removerFotosAbaixo(admin: SupabaseClient, pasta: string): Promise<void> {
   try {
-    const fotos = await arquivosAbaixo(admin, dono.dados);
+    const fotos = await arquivosAbaixo(admin, pasta);
     for (let i = 0; i < fotos.length; i += 1000) {
       const { error: ef } = await admin.storage.from(BUCKET_FOTOS).remove(fotos.slice(i, i + 1000));
-      if (ef) console.error("apagarTodasAsObras (fotos):", ef.message);
+      if (ef) console.error("removerFotosAbaixo:", ef.message);
     }
   } catch (e) {
-    console.error("apagarTodasAsObras (fotos):", e instanceof Error ? e.message : e);
+    console.error("removerFotosAbaixo:", e instanceof Error ? e.message : e);
   }
-  return ok({ apagadas: data?.length ?? 0 });
 }

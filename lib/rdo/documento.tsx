@@ -6,7 +6,7 @@ import { formatarData, ROTULO_PERIODO } from "@/lib/dominio/formato";
 import type { ResumoTurno } from "@/lib/dominio/resumo";
 import { ROTULO_STATUS_TURNO } from "@/lib/dominio/tipos";
 import { estilos as s } from "./estilos";
-import { nomeCabecalho } from "./formatar";
+import { linhaExemplo, nomeCabecalho } from "./formatar";
 import { sanitizarProfundo } from "./texto";
 import { linhasEmissao, type Emissao } from "./versao";
 import { Atividades, EfetivoEClima, FotosParadas, Identificacao, Restricoes, ResumoBloco } from "./secoes";
@@ -40,6 +40,7 @@ export function DocumentoRdo(props: { turno: TurnoCompleto; resumo: ResumoTurno;
   const { destaque, rodape } = linhasEmissao(props.emissao);
   const img = logoFrentia();
   const empresa = nomeCabecalho(sanitizarProfundo(props.empresaNome ?? null));
+  const exemplo = linhaExemplo(props.turno.obra.exemplo);
   const titulo = `RDO — ${turno.obra.nome} — ${formatarData(turno.data)} (${ROTULO_PERIODO[turno.periodo]})`;
   return (
     <Document title={titulo} author="Frentia" creator="Frentia">
@@ -55,6 +56,7 @@ export function DocumentoRdo(props: { turno: TurnoCompleto; resumo: ResumoTurno;
           <Text style={s.tituloFixo}>{`RDO · ${turno.obra.nome} · ${formatarData(turno.data)}`}</Text>
         </View>
 
+        {exemplo && <Text style={s.emissao}>{exemplo}</Text>}
         <Text style={s.emissao}>{destaque}</Text>
         <Identificacao turno={turno} />
         <Atividades resumo={resumo} turno={turno} />

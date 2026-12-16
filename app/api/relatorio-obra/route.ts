@@ -45,7 +45,7 @@ export async function GET(req: Request) {
     ]);
     const relatorio = montarRelatorio(turnos, responsaveis);
     const { fotos, fora } = fotosDoRelatorio(relatorio);
-    const cabecalho = { obraNome: obra.nome, cliente: obra.cliente, empresaNome, periodo: periodo.rotulo, geradoEm: new Date() };
+    const cabecalho = { obraNome: obra.nome, cliente: obra.cliente, empresaNome, periodo: periodo.rotulo, geradoEm: new Date(), exemplo: obra.exemplo === true };
     const render = (bytes: Record<string, Uint8Array>) =>
       renderToBuffer(
         createElement(DocumentoRelatorioObra, { cabecalho, relatorio, fotos, fotosFora: fora, bytes, textoAbertura: texto?.texto }) as ReactElement<DocumentProps>,

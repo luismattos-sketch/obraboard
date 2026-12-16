@@ -67,3 +67,21 @@ describe.skipIf(!ligado)("painel de administração: último uso", () => {
     expect(c?.obrasAbertas).toBe(1);
   }, 60_000);
 });
+
+describe.skipIf(!ligado)("painel de administração: obra de exemplo (7.4)", () => {
+  let w: UsuarioTeste;
+  beforeAll(async () => {
+    w = await criarUsuarioTeste();
+  });
+  afterAll(async () => {
+    if (w) await removerUsuarioTeste(w.userId);
+  });
+
+  it("obra de exemplo não conta como obra aberta nem como uso", async () => {
+    const admin = criarClienteAdmin();
+    const ex = (await admin.from("obras").insert({ empresa_id: w.empresaId, nome: "Ex", exemplo: true }).select("id").single()).data!.id;
+    await admin.from("turnos").insert({ obra_id: ex, data: "2026-12-14", periodo: "diurno" });
+    const c = (await listarContasAdmin()).find((x) => x.userId === w.userId);
+    expect(c).toMatchObject({ obrasAbertas: 0, ultimoUso: null });
+  }, 60_000);
+});
