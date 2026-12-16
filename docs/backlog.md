@@ -7,6 +7,22 @@ Legenda de origem: **P1/P2** planejador (manhã/tarde), **Ana**, **João**, **Ca
 
 ---
 
+## Situação em 2026-12-15 — o que falta
+
+Todo o código dos testes de campo (itens 1–25), dos épicos 4, 5 e 10 e dos débitos está no ar. Falta:
+
+**Código (épico 7, ordem sugerida):** 7.8 troca de plano sem brecha → 7.4 obra de exemplo → 7.10 bloquear conta → 7.3 logo da empresa.
+
+**Fora do código:**
+- **Trocar a chave da API do Claude na Vercel antes de 31/12/2026** (a "frentia-producao" vence nesse dia; sem ela a IA para).
+- Decidir conta PF × PJ com o contador e trocar as credenciais do Mercado Pago de teste para reais (fecha a 7.2).
+- Testar os lembretes (10.3) num celular real e apagar a variável `TESTE_TMP` na Vercel.
+- 25 — plano comercial do Open-Meteo quando entrar o primeiro cliente pagante.
+
+**Pendências menores** — ver a seção "Pendências menores" abaixo.
+
+---
+
 ## Próximo — fila até a primeira IA (decidido em 2026-11-18)
 
 1. Item 8 — "Informe a causa" cedo demais (mesmo card que a IA vai preencher).
@@ -103,7 +119,7 @@ com limite de gasto, e vira recurso do plano pago quando a cobrança existir.
     field."); texto de ajuda usa "encarregado" (trocar por "responsável" — inclui o subtítulo da tela Responsáveis da obra:
     "Quem assume as atividades no turno: encarregado, líder, supervisor…"); aviso de sem sinal pequeno; reabrir o link
     pergunta "Quem é você?" de novo; hora "07:00 AM" (conferir em aparelho real). [Ana, Carlos, P1, P2]
-15. **Programação mais rápida** — NO AR 2026-11-23. ~85 cliques/campos para 8 atividades: manter campos entre inclusões e "duplicar";
+15. ✅ **No ar desde 2026-11-23** — **Programação mais rápida** — ~85 cliques/campos para 8 atividades: manter campos entre inclusões e "duplicar";
     confirmar antes de "Programar semana" (trava a semana); obra nova deveria apontar para a Programação, não
     "Novo turno"; botão em destaque é "Programar próxima semana" em vez da atual; responsável sem campo de
     especialidade; ícone ☀ parece asterisco. [P1]
@@ -139,17 +155,24 @@ com limite de gasto, e vira recurso do plano pago quando a cobrança existir.
 
 23. ✅ **No ar desde 2026-11-26** — **Dependência entre equipes no quadro** — mostrar quando uma equipe espera outra (João esperando Carlos). A parada já guarda "aguardando responsável"; falta exibir no quadro e talvez ligar atividade a atividade. Saiu do item 14. [P1, 2026-11-25]
 
-24. **Clima automático no RDO** — Open-Meteo pela cidade da obra; leituras de 2 em 2h, média/máx/mín e chuva gravadas no enviar/fechar; clima manual removido. Spec/plano: docs/superpowers/{specs,plans}/2026-11-25-clima-automatico*. [Luis, 2026-11-25]
+24. ✅ **No ar desde 2026-11-25** (merge d1355d3) — **Clima automático no RDO** — Open-Meteo pela cidade da obra; leituras de 2 em 2h, média/máx/mín e chuva gravadas no enviar/fechar; clima manual removido. Spec/plano: docs/superpowers/{specs,plans}/2026-11-25-clima-automatico*. [Luis, 2026-11-25]
 
 25. **Contratar plano comercial do Open-Meteo quando houver clientes pagantes** — o gratuito é só para uso não comercial; trocar `OPEN_METEO_URL` (e chave) na Vercel. [P1, 2026-11-25]
 
 ---
 
 ### Pendências menores já anotadas antes (para não perder)
-Ver memória do projeto/roadmap: proteção de semanas contra escrita direta via API; corrida programar×salvar;
-FormEncerrar/FormReabrir perdem dados após erro; "(inativo)" faltando em Quem é você?/cabeçalhos; "Sem turno hoje"
-pode mostrar turno futuro; "1 pts" → "1 pt"; delete via API apaga versões do RDO em cascata.
-Do item 20 (manual): a explicação do LPS ficou de fora "por hora" — retomar quando fizer sentido.
+Resolvidas pelos débitos em 2026-11-30 (merges 4e66f23 e 0034ca6): proteção de semanas contra escrita direta via API;
+corrida programar×salvar; FormEncerrar/FormReabrir perdem dados após erro; "1 pts" → "1 pt"; delete via API apagando
+versões do RDO em cascata (turno com versão de RDO não é mais apagado direto). D.3 fechado sem mudança; D.4 só se o
+volume crescer. A explicação do LPS entrou no manual com a 5.4 (capítulo "O método LPS").
+
+Ainda abertas (anotadas em novembro; conferir no app antes de corrigir):
+- "(inativo)" faltando em Quem é você?/Lançando como/cabeçalhos do campo (já aparece no quadro e no menu do responsável).
+- "Sem turno hoje" pode mostrar turno futuro.
+- Equipe nova mostra "Responsável removido" até atualizar a página.
+- Efetivo do campo aceita responsável da obra sem nada no turno.
+- Aviso de parada: atividades já concluídas vêm marcadas.
 
 ## Cobrança — marca da empresa no RDO
 
@@ -160,10 +183,10 @@ Do item 20 (manual): a explicação do LPS ficou de fora "por hora" — retomar 
 
 Planos: teste 30 dias (até 3 obras, sem cartão) → 1 obra R$ 149 / até 3 R$ 349 / até 5 R$ 499 (fundador R$ 99/249/349 por 12 meses; anual = 10×); acima de 5, fale conosco. Um item por vez:
 
-7.1. **Situação da conta** — teste de 30 dias, limite de obras ativas, obra pausada/encerrada só consulta (trava no banco), "Encerrar obra", cortesia, IA 3/dia. Plano: docs/superpowers/plans/2026-12-02-situacao-da-conta.md. [Luis, 2026-12-02]
+7.1. ✅ **No ar desde 2026-12-02** (merge 77a8202) — **Situação da conta** — teste de 30 dias, limite de obras ativas, obra pausada/encerrada só consulta (trava no banco), "Encerrar obra", cortesia, IA 3/dia. Plano: docs/superpowers/plans/2026-12-02-situacao-da-conta.md. [Luis, 2026-12-02]
 7.2. ✅ **No ar desde 2026-12-03 (credenciais de teste; cobrança real após PF×PJ)** — **Assinatura Mercado Pago** — checkout do MP, fundador, anual, webhook + checagem periódica, carência de 7 dias, troca/cancelamento. Antes: decidir conta PF × PJ com contador; credenciais sandbox.
 7.8. **Troca de plano sem brecha** — hoje a troca no mensal vale na hora sem pró-rata: dá para subir para 5 obras logo após pagar 1 e descer antes da próxima cobrança. Opções: troca só pelo WhatsApp (tirar o botão) ou toda troca valer só na próxima cobrança. [revisão 7.2, 2026-12-03]
-7.9. ✅ **Painel de administração** (/admin, só ADMIN_EMAILS) — contas com empresa, e-mail, cadastro, situação, último uso, obras; dar/tirar cortesia; +7/+30 dias de teste. Spec docs/superpowers/specs/2026-12-02-painel-admin-design.md. [Luis, 2026-12-02]
+7.9. ✅ **No ar desde 2026-12-03** (merge 81cb9a7) — **Painel de administração** (/admin, só ADMIN_EMAILS) — contas com empresa, e-mail, cadastro, situação, último uso, obras; dar/tirar cortesia; +7/+30 dias de teste. Spec docs/superpowers/specs/2026-12-02-painel-admin-design.md. [Luis, 2026-12-02]
 7.10. **Bloquear conta** (no painel de administração) — decidir o que bloqueia: entrada no app e/ou links públicos (campo, TV, ciência do fiscal). Hoje o mais perto é o "só consulta". [Luis, 2026-12-02]
 7.4. **Obra de exemplo** em toda conta nova (não conta no limite).
 7.7. ✅ **No ar desde 2026-12-02** — **Página de vendas** em frentia.com.br (dor: atraso e registro da obra; telas reais; preços; "Testar 30 dias grátis"). (7.5 já é o nome da empresa no RDO.)
