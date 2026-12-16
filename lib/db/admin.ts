@@ -53,7 +53,8 @@ export async function listarContasAdmin(): Promise<ContaAdmin[]> {
     lerPaginado((de, ate) =>
       c.from("empresas").select("id, nome, created_at, teste_ate, assinatura_obras, assinatura_ate, cortesia").order("id").range(de, ate)),
     lerPaginado((de, ate) => c.from("membros").select("empresa_id, user_id").order("id").range(de, ate)),
-    lerPaginado((de, ate) => c.from("obras").select("id, empresa_id, encerrada_em").order("id").range(de, ate)),
+    // 7.4: a obra de exemplo não conta como obra aberta nem como uso.
+    lerPaginado((de, ate) => c.from("obras").select("id, empresa_id, encerrada_em").eq("exemplo", false).order("id").range(de, ate)),
   ]);
 
   const usos = await emLotes(obras, 20, async (o) => [o.empresa_id as string, await ultimoUsoObra(c, o.id)] as const);
