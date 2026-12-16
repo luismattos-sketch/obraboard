@@ -4,6 +4,11 @@ import type { Novidade } from "./tipos";
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-16",
+    texto: "Mesma equipe também na programação da semana: marque \"Mesma equipe de Demolição, em sequência\" ao planejar, e a grade e o \"Efetivo previsto × real\" contam a turma uma vez só no dia. A marca vai junto quando a atividade entra no turno.",
+    href: "/ajuda/programar-semana#adicionar-atividade",
+  },
+  {
+    data: "2026-12-16",
     texto: "Mesma equipe, em sequência: ao preparar o turno, marque \"Mesma equipe de Demolição, em sequência\" numa atividade que a mesma turma faz depois da outra. As pessoas contam uma vez só no efetivo, no quadro e no RDO, em vez de somar.",
     href: "/ajuda/check-in#adicionar-atividade",
   },

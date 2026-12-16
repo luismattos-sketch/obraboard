@@ -274,3 +274,27 @@ describe("gradeSemana", () => {
     expect(g.totais.diurno).toEqual([0, 0, 0, 0, 0, 4, 4]);
   });
 });
+
+describe("mesma equipe, em sequência na semana", () => {
+  const pedreiros = (n: number) => [{ funcao: "Pedreiro", quantidade: n }];
+  const dem = ativ({ id: "dem", descricao: "Demolição", responsavel_id: "r1", dias: [0, 1], equipe: pedreiros(2) });
+  const limp = ativ({ id: "limp", descricao: "Limpeza", responsavel_id: "r1", dias: [1, 2], equipe: pedreiros(2), mesma_equipe_de: "dem" });
+
+  it("no dia em que as duas acontecem, a grade conta a turma uma vez só", () => {
+    expect(gradeSemana([dem, limp]).totais.diurno.slice(0, 3)).toEqual([2, 2, 2]);
+  });
+
+  it("sem a marca, continua somando (em paralelo)", () => {
+    expect(gradeSemana([dem, { ...limp, mesma_equipe_de: null }]).totais.diurno.slice(0, 3)).toEqual([2, 4, 2]);
+  });
+
+  it("o previsto × real usa a mesma conta do turno", () => {
+    const b = efetivoPrevistoReal(dados({ atividades: [dem, limp], turnos: [turno({ data: "2026-11-10", efetivo: pedreiros(2) })] }));
+    const ter = b.find((x) => x.data === "2026-11-10")!;
+    expect(ter.funcoes).toEqual([{ funcao: "Pedreiro", previsto: 2, real: 2, diferenca: 0 }]);
+  });
+
+  it("ligação a outro responsável não vale", () => {
+    expect(gradeSemana([dem, { ...limp, responsavel_id: "r2" }]).totais.diurno[1]).toBe(4);
+  });
+});

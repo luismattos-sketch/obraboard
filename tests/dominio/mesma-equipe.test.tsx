@@ -101,3 +101,20 @@ describe("mesma equipe, em sequência", () => {
     expect(renderToStaticMarkup(<MesmaEquipe opcoes={[]} ligada={null} aoMudar={() => {}} />)).toBe("");
   });
 });
+
+describe("mesma equipe da semana para o turno", async () => {
+  const { comMesmaEquipeNoTurno } = await import("@/lib/db/programacao");
+  it("a ligada aponta para a origem no mesmo turno, já trazida ou trazida agora", () => {
+    const linhas = comMesmaEquipeNoTurno(
+      [
+        { id: "t-limp", a: { id: "limp", mesma_equipe_de: "dem" }, turno_id: "t" },
+        { id: "t-pint", a: { id: "pint", mesma_equipe_de: "limp" }, turno_id: "t" },
+        { id: "t-sem", a: { id: "sem", mesma_equipe_de: "fora" }, turno_id: "t" },
+      ],
+      [{ id: "t-dem", programacao_atividade_id: "dem" }],
+    );
+    expect(linhas[0]).toEqual({ id: "t-limp", turno_id: "t", equipe: [{ mesma_equipe_de: "t-dem" }] });
+    expect(linhas[1].equipe).toEqual([{ mesma_equipe_de: "t-limp" }]);
+    expect(linhas[2]).toEqual({ id: "t-sem", turno_id: "t" });
+  });
+});

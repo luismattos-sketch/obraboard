@@ -1,5 +1,6 @@
 import { fracaoFeita } from "./calculos";
 import { calcularHH, intervaloDoTurno, janelaDoTurno, type Iniciado, type Ocorrencia, type Terminado } from "./efetivoHH";
+import { equipePrevista, resolverMesmaEquipe } from "./equipePrevista";
 import { pessoas } from "./plural";
 import { formatarData } from "./formato";
 import { compararTurnos } from "./regras";
@@ -42,6 +43,10 @@ export type AtividadeProgramada = {
   cronograma_item_id?: string | null;
   /** Item 5.3: motivo de ter entrado com restrição aberta. */
   justificativa_restricao?: string | null;
+  /** "Mesma equipe, em sequência": usa a turma desta atividade (mesmo responsável e período). Ausente antes do campo existir. */
+  mesma_equipe_de?: string | null;
+  /** Grupo de equipe (id da origem), calculado por resolverMesmaEquipe. */
+  grupo_equipe?: string;
 };
 
 export type ExecucaoLigada = {
@@ -82,6 +87,8 @@ export type DadosSemana = {
   atividades: AtividadeProgramada[];
   execucoes: ExecucaoLigada[];
   turnos: TurnoDaSemana[];
+  /** false = banco ainda sem o campo "mesma_equipe_de" (a opção fica escondida). */
+  mesmaEquipe?: boolean;
 };
 
 export type PpcSemanal = { cumpridas: number; total: number; ppc: number | null };
@@ -150,15 +157,38 @@ export type GradeSemana = {
   totais: Record<Periodo, number[]>;
 };
 
-export function gradeSemana(atividades: Pick<AtividadeProgramada, "dias" | "periodo" | "equipe">[]): GradeSemana {
+type ComEquipeNoDia = Pick<AtividadeProgramada, "dias" | "periodo" | "equipe"> &
+  Partial<Pick<AtividadeProgramada, "id" | "responsavel_id" | "mesma_equipe_de" | "grupo_equipe">>;
+
+/**
+ * Equipe prevista de um dia/período da semana: soma as atividades, mas as ligadas por "mesma equipe, em sequência"
+ * (mesmo responsável) contam pelo maior número de cada função, como no turno.
+ */
+export function equipeDoTurno(atividades: ComEquipeNoDia[], dia: DiaSemana, periodo: Periodo): EquipePrevista[] {
+  const comId = atividades.map((a, i) => ({ ...a, id: a.id ?? `#${i}`, responsavel_id: a.responsavel_id ?? null }));
+  const resolvidas = resolverMesmaEquipe(comId).filter((a) => a.periodo === periodo && a.dias.includes(dia));
+  const soma = new Map<string, EquipePrevista>();
+  for (const linhas of equipePrevista(resolvidas).values()) {
+    for (const e of linhas) {
+      const chave = normalizarFuncao(e.funcao);
+      const atual = soma.get(chave);
+      if (atual) atual.quantidade += e.quantidade;
+      else soma.set(chave, { ...e });
+    }
+  }
+  return [...soma.values()];
+}
+
+export function gradeSemana(atividades: ComEquipeNoDia[]): GradeSemana {
   const usaDomingo = atividades.some((a) => a.dias.includes(6));
   const dias: DiaSemana[] = usaDomingo ? [0, 1, 2, 3, 4, 5, 6] : [0, 1, 2, 3, 4, 5];
   const usados = (["diurno", "noturno"] as const).filter((p) => atividades.some((a) => a.periodo === p));
   const periodos: Periodo[] = usados.length > 0 ? [...usados] : ["diurno"];
   const totais: Record<Periodo, number[]> = { diurno: dias.map(() => 0), noturno: dias.map(() => 0) };
-  for (const a of atividades) {
-    const pessoas = a.equipe.reduce((s, e) => s + e.quantidade, 0);
-    for (const d of a.dias) totais[a.periodo][dias.indexOf(d)] += pessoas;
+  for (const p of periodos) {
+    dias.forEach((d, i) => {
+      totais[p][i] = equipeDoTurno(atividades, d, p).reduce((s, e) => s + e.quantidade, 0);
+    });
   }
   return { dias, periodos, totais };
 }
@@ -289,9 +319,7 @@ export function efetivoPrevistoReal(d: DadosSemana): BlocoPrevistoReal[] {
     const dia = diaDaSemana(d.semana.inicio, data);
     const t = d.turnos.find((x) => x.data === data && x.periodo === periodo);
     const acc: Acumulado = new Map();
-    for (const a of d.atividades) {
-      if (a.periodo === periodo && dia !== null && a.dias.includes(dia)) somar(acc, a.equipe, "previsto");
-    }
+    if (dia !== null) somar(acc, equipeDoTurno(d.atividades, dia, periodo), "previsto");
     if (t) somar(acc, t.efetivo, "real");
     const funcoes = [...acc.values()].map((f) => ({
       funcao: f.funcao,

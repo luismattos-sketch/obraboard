@@ -10,6 +10,7 @@ import { Cartao } from "@/components/ui/Cartao";
 import { numeroBR } from "@/lib/dominio/formato";
 import { resumoDias, resumoEquipe, type AtividadeProgramada } from "@/lib/dominio/programacao";
 import { agruparSequencias, proximoTurno } from "@/lib/dominio/sequencia";
+import { textoEquipeDaAtividade } from "@/lib/dominio/equipePrevista";
 import { contarSemResponsavel, textoSemResponsavel, type ResponsavelRef } from "@/lib/dominio/quadro";
 import type { PendenteAnterior } from "@/lib/dominio/trazerSaldo";
 import { programarSemanaAcao, removerAtividadeProgramadaAcao, type EstadoSemana } from "./acoes";
@@ -21,7 +22,14 @@ import type { Proposta } from "@/lib/dominio/preProgramacao";
 import { atencaoPeloHistorico, textoCargaAcima, textoMetaOtimista, type Desempenhos } from "@/lib/dominio/historicoResponsavel";
 import { SeloHistorico } from "./SeloHistorico";
 
-type Comum = { semanaId: string; obraId: string; responsaveis: ResponsavelRef[]; sugestoesFuncao: string[] };
+type Comum = {
+  semanaId: string;
+  obraId: string;
+  responsaveis: ResponsavelRef[];
+  sugestoesFuncao: string[];
+  /** Atividades da semana para "Mesma equipe de ..." (vazio quando o banco ainda não tem o campo). */
+  outras?: AtividadeProgramada[];
+};
 type Trazida = { id: string; saldo: number };
 
 function ItemRascunho({
@@ -62,7 +70,9 @@ function ItemRascunho({
           Meta {numeroBR(a.meta)} {a.unidade ?? ""} · {resumoDias(a.dias)} · {a.periodo === "diurno" ? "Diurno" : "Noturno"}
           {a.local ? ` · ${a.local}` : ""}
         </p>
-        <p className="text-sm text-texto-suave">{resumoEquipe(a.equipe)}</p>
+        <p className="text-sm text-texto-suave">
+          {(a.mesma_equipe_de && textoEquipeDaAtividade(a, comum.outras ?? [])) || resumoEquipe(a.equipe)}
+        </p>
         <p className="text-sm text-texto-suave">Responsável: {nome ?? "sem responsável"}</p>
         {origemCronograma && <p className="text-xs text-texto-suave">{origemCronograma}</p>}
         {a.justificativa_restricao && <SeloRestricao motivo={a.justificativa_restricao} />}
@@ -126,7 +136,8 @@ export function ListaRascunho({
   iaLigada = false,
   iaExemplo = false,
   desempenho = {},
-  ...comum
+  mesmaEquipe = false,
+  ...semOutras
 }: Comum & {
   atividades: AtividadeProgramada[];
   pendentes: PendenteAnterior[];
@@ -141,7 +152,10 @@ export function ListaRascunho({
   iaExemplo?: boolean;
   /** Item 10.8: desempenho de cada responsável nas últimas semanas encerradas. */
   desempenho?: Desempenhos;
+  /** O banco já tem o campo "mesma_equipe_de" (migração 20261219). */
+  mesmaEquipe?: boolean;
 }) {
+  const comum: Comum = { ...semOutras, outras: mesmaEquipe ? atividades : [] };
   const { semanaId } = comum;
   const semResponsavel = textoSemResponsavel(contarSemResponsavel(atividades));
   const [estado, action, pendente] = useActionState<EstadoSemana, FormData>(programarSemanaAcao, null);

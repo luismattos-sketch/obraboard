@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { inicioDaSemana, type SemanaProgramadaAnalise } from "@/lib/dominio/analise";
-import { validarEquipe } from "@/lib/dominio/equipePrevista";
+import { ligacaoFariaLaco, resolverMesmaEquipe, validarEquipe } from "@/lib/dominio/equipePrevista";
 import { lerIniciados, lerOcorrencias, lerTerminados } from "@/lib/dominio/efetivoHH";
 import { validarMotivo } from "@/lib/dominio/eventos";
 import {
@@ -27,7 +27,7 @@ import { saldoDaOrigem } from "@/lib/dominio/trazerSaldo";
 import { pendentesDeMotivo, resumoComRestricao, validarMotivoRestricao } from "@/lib/dominio/travaRestricao";
 import { listarRestricoesDaObra } from "./restricoes";
 import { FUNCOES_SUGERIDAS, type Causa, type Periodo, type TipoAtividade } from "@/lib/dominio/tipos";
-import { turnoEditavel } from "./atividades";
+import { equipeComLigacao, turnoEditavel } from "./atividades";
 import { erroBanco, ERRO_TRAZIDA_REPETIDA, MENSAGENS_PROGRAMACAO, mensagemProgramacao } from "./mensagens";
 import { falha, ok, type Resultado } from "./resultado";
 import { causaValida, errosDeTamanho, LIMITES, QTD_PLANEJADA_MAX } from "./validacao";
@@ -50,7 +50,15 @@ export type EntradaAtividadeProgramada = {
   cronograma_item_id?: string | null;
   /** Item 5.3: motivo para entrar com restrição aberta (só na inclusão). */
   justificativa_restricao?: string | null;
+  /** "Mesma equipe, em sequência": atividade da semana cuja turma esta usa (mesmo responsável e período). */
+  mesma_equipe_de?: string | null;
 };
+
+export const ERRO_MESMA_EQUIPE_SEMANA = "Escolha uma atividade do mesmo responsável e período nesta semana";
+
+/** Banco ainda sem a coluna "mesma_equipe_de" (migração 20261219 não aplicada): o app segue como antes. */
+const semColunaMesmaEquipe = (e: { code?: string; message?: string } | null) =>
+  !!e && (e.code === "42703" || e.code === "PGRST204" || /mesma_equipe_de/.test(e.message ?? ""));
 
 export const ERRO_MOTIVO_RESTRICAO = "Informe por que a atividade entra mesmo com restrição aberta.";
 
@@ -133,6 +141,7 @@ function atividadeDe(r: Record<string, unknown>, equipe: EquipePrevista[]): Ativ
     saldo_trazido: numOuNull(r.saldo_trazido),
     cronograma_item_id: (r.cronograma_item_id as string | null) ?? null,
     justificativa_restricao: (r.justificativa_restricao as string | null) ?? null,
+    mesma_equipe_de: (r.mesma_equipe_de as string | null) ?? null,
     equipe,
   };
 }
@@ -140,11 +149,14 @@ function atividadeDe(r: Record<string, unknown>, equipe: EquipePrevista[]): Ativ
 /** Dados ao vivo da semana (programação + turnos da obra com data na semana). */
 export async function obterDadosSemana(c: SupabaseClient, semana: Semana): Promise<DadosSemana> {
   const fim = dataDoDia(semana.inicio, 6);
+  const colunas = "id, ordem, descricao, local, unidade, meta, dias, periodo, causa, responsavel_id, continua_de, trazida_de, saldo_trazido, cronograma_item_id, justificativa_restricao, created_at, programacao_efetivo(id, funcao, quantidade, created_at)";
+  const lerProgramacao = async () => {
+    const r = await c.from("programacao_atividades").select(`${colunas}, mesma_equipe_de`).eq("semana_id", semana.id);
+    if (!semColunaMesmaEquipe(r.error)) return { ...r, mesmaEquipe: true };
+    return { ...(await c.from("programacao_atividades").select(colunas).eq("semana_id", semana.id)), mesmaEquipe: false };
+  };
   const [pa, tu] = await Promise.all([
-    c
-      .from("programacao_atividades")
-      .select("id, ordem, descricao, local, unidade, meta, dias, periodo, causa, responsavel_id, continua_de, trazida_de, saldo_trazido, cronograma_item_id, justificativa_restricao, created_at, programacao_efetivo(id, funcao, quantidade, created_at)")
-      .eq("semana_id", semana.id),
+    lerProgramacao(),
     c
       .from("turnos")
       .select(
@@ -160,9 +172,11 @@ export async function obterDadosSemana(c: SupabaseClient, semana: Semana): Promi
     throw new Error(`obterDadosSemana: ${erro.message}`);
   }
 
-  const atividades = ((pa.data ?? []) as LinhaAtividade[])
-    .sort((a, b) => num(a.ordem) - num(b.ordem) || porCriacao(a, b))
-    .map((r) => atividadeDe(r, equipeDe(r.programacao_efetivo)));
+  const atividades = resolverMesmaEquipe(
+    ((pa.data ?? []) as LinhaAtividade[])
+      .sort((a, b) => num(a.ordem) - num(b.ordem) || porCriacao(a, b))
+      .map((r) => atividadeDe(r, equipeDe(r.programacao_efetivo))),
+  );
   const ids = new Set(atividades.map((a) => a.id));
 
   const execucoes: ExecucaoLigada[] = [];
@@ -215,14 +229,16 @@ export async function obterDadosSemana(c: SupabaseClient, semana: Semana): Promi
         })),
     };
   });
-  return { semana, atividades, execucoes, turnos };
+  return { semana, atividades, execucoes, turnos, mesmaEquipe: pa.mesmaEquipe };
 }
 
 /** Converte a foto (jsonb) para DadosSemana, normalizando números. */
 function dadosDaFoto(f: DadosSemana): DadosSemana {
   return {
     semana: f.semana,
-    atividades: f.atividades.map((a) => atividadeDe(a as unknown as Record<string, unknown>, a.equipe.map((e) => ({ funcao: e.funcao, quantidade: num(e.quantidade) })))),
+    atividades: resolverMesmaEquipe(
+      f.atividades.map((a) => atividadeDe(a as unknown as Record<string, unknown>, a.equipe.map((e) => ({ funcao: e.funcao, quantidade: num(e.quantidade) })))),
+    ),
     execucoes: f.execucoes.map((e) => ({ ...e, qtd_planejada: num(e.qtd_planejada), qtd_realizada: numOuNull(e.qtd_realizada) })),
     turnos: f.turnos.map((t) => ({
       ...t,
@@ -344,6 +360,7 @@ function validarEntrada(d: EntradaAtividadeProgramada): Resultado<EntradaAtivida
     saldo_trazido: typeof d.trazida_de === "string" && d.trazida_de && typeof d.saldo_trazido === "number" ? d.saldo_trazido : null,
     cronograma_item_id: typeof d.cronograma_item_id === "string" && d.cronograma_item_id ? d.cronograma_item_id : null,
     justificativa_restricao: validarMotivoRestricao(d.justificativa_restricao),
+    mesma_equipe_de: typeof d.mesma_equipe_de === "string" && d.mesma_equipe_de ? d.mesma_equipe_de : null,
   });
 }
 
@@ -368,6 +385,13 @@ export async function salvarAtividadeProgramada(
     if (!abertas?.length) v.dados.justificativa_restricao = null;
     else if (!v.dados.justificativa_restricao) return falha(ERRO_MOTIVO_RESTRICAO, { justificativa_restricao: ERRO_MOTIVO_RESTRICAO });
   }
+  if (v.dados.mesma_equipe_de) {
+    const origem = await equipeDaOrigemNaSemana(c, semanaId, v.dados, id);
+    if (!origem.ok) return origem;
+    // Banco sem o campo: grava como antes, com a equipe digitada.
+    if (origem.dados === null) v.dados.mesma_equipe_de = null;
+    else v.dados.equipe = origem.dados;
+  }
   const { data, error } = await c.rpc("salvar_programacao_atividade", {
     p_semana_id: semanaId,
     p_id: id ?? null,
@@ -380,6 +404,37 @@ export async function salvarAtividadeProgramada(
     return falha(mensagemProgramacao(error, "Não foi possível salvar a atividade."));
   }
   return ok({ id: data as string });
+}
+
+/**
+ * "Mesma equipe, em sequência": confere a origem (mesma semana, responsável e período, sem laço) e devolve a
+ * equipe dela, gravada também nesta atividade como reserva. null = banco ainda sem o campo.
+ */
+async function equipeDaOrigemNaSemana(
+  c: SupabaseClient,
+  semanaId: string,
+  dados: EntradaAtividadeProgramada,
+  propriaId?: string,
+): Promise<Resultado<EquipePrevista[] | null>> {
+  const { data, error } = await c
+    .from("programacao_atividades")
+    .select("id, ordem, descricao, local, unidade, meta, dias, periodo, causa, responsavel_id, mesma_equipe_de, created_at, programacao_efetivo(id, funcao, quantidade, created_at)")
+    .eq("semana_id", semanaId);
+  if (semColunaMesmaEquipe(error)) return ok(null);
+  if (error) {
+    console.error("equipeDaOrigemNaSemana:", error.message);
+    return falha("Não foi possível salvar a atividade.");
+  }
+  const brutas = ((data ?? []) as LinhaAtividade[]).map((r) => atividadeDe(r, equipeDe(r.programacao_efetivo)));
+  const origemId = dados.mesma_equipe_de!;
+  const origem = resolverMesmaEquipe(brutas).find((a) => a.id === origemId);
+  if (
+    !origem || origem.id === propriaId || origem.responsavel_id !== (dados.responsavel_id ?? null)
+    || origem.periodo !== dados.periodo || ligacaoFariaLaco(origemId, propriaId, brutas)
+  ) {
+    return falha(ERRO_MESMA_EQUIPE_SEMANA, { mesma_equipe_de: ERRO_MESMA_EQUIPE_SEMANA });
+  }
+  return ok(origem.equipe);
 }
 
 export async function removerAtividadeProgramada(c: SupabaseClient, id: string): Promise<Resultado> {
@@ -537,6 +592,8 @@ export async function trazerDaProgramacao(c: SupabaseClient, turnoId: string): P
     .filter((x): x is { a: AtividadeProgramada; m: MetaNoTurno & { meta: number } } => x.m.meta !== null)
     .map(({ a, m }) => ({ a, qtd: m.meta, origem: textoOrigemMeta(m, a.unidade, nomes.get(m.anterior?.responsavel_id ?? "") ?? null) }))
     .map(({ a, qtd, origem }) => ({
+      id: crypto.randomUUID(),
+      a,
       turno_id: turnoId,
       ordem: ordem++,
       descricao: a.descricao,
@@ -548,8 +605,9 @@ export async function trazerDaProgramacao(c: SupabaseClient, turnoId: string): P
       meta_origem: origem,
     }));
   if (novas.length === 0) return ok({ adicionadas: 0 });
+  const linhas = comMesmaEquipeNoTurno(novas, dados.execucoes.filter((e) => e.turno_id === turnoId));
 
-  const { error } = await c.from("atividades").insert(novas);
+  const { error } = await c.from("atividades").insert(linhas);
   if (!error) return ok({ adicionadas: novas.length });
   if (error.code !== UNICIDADE) {
     console.error("trazerDaProgramacao (insert):", error.message);
@@ -557,7 +615,7 @@ export async function trazerDaProgramacao(c: SupabaseClient, turnoId: string): P
   }
   // Corrida com outra chamada: insere uma a uma e pula as já presentes (índice turno_id+programacao_atividade_id).
   let adicionadas = 0;
-  for (const nova of novas) {
+  for (const nova of linhas) {
     const { error: e1 } = await c.from("atividades").insert(nova);
     if (!e1) adicionadas++;
     else if (e1.code !== UNICIDADE) {
@@ -566,6 +624,22 @@ export async function trazerDaProgramacao(c: SupabaseClient, turnoId: string): P
     }
   }
   return ok({ adicionadas });
+}
+
+/**
+ * "Mesma equipe, em sequência" vai da semana para o turno: a atividade ligada leva a marca apontando para a
+ * atividade de origem no mesmo turno (já trazida ou trazida agora). Sem a origem no turno, fica com a própria equipe.
+ */
+export function comMesmaEquipeNoTurno<T extends { id: string; a: Pick<AtividadeProgramada, "id" | "mesma_equipe_de"> }>(
+  novas: T[],
+  jaNoTurno: { id: string; programacao_atividade_id: string }[],
+): (Omit<T, "a"> & { equipe?: unknown[] })[] {
+  const noTurno = new Map<string, string>(jaNoTurno.map((e) => [e.programacao_atividade_id, e.id]));
+  for (const n of novas) noTurno.set(n.a.id, n.id);
+  return novas.map(({ a, ...linha }) => {
+    const origem = a.mesma_equipe_de ? noTurno.get(a.mesma_equipe_de) : undefined;
+    return origem ? { ...linha, equipe: equipeComLigacao([], origem) } : linha;
+  });
 }
 
 /** Nomes dos responsáveis da obra (para a origem da meta herdada). Melhor esforço: vazio se falhar. */

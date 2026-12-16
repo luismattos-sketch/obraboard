@@ -155,6 +155,7 @@ export default async function SemanaPage({
           iaLigada={iaLigada() && !obra.exemplo}
           iaExemplo={obra.exemplo === true}
           desempenho={desempenhoPorResponsavel(historico)}
+          mesmaEquipe={dados.mesmaEquipe === true}
         />
       ) : (
         <Acompanhamento

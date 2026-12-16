@@ -48,6 +48,7 @@ export async function salvarAtividadeProgramadaAcao(_: EstadoSemana, form: FormD
       saldo_trazido: id || !texto(form, "trazida_de") ? null : (parseNumero(texto(form, "saldo_trazido")) ?? null),
       cronograma_item_id: id ? null : texto(form, "cronograma_item_id") || null,
       justificativa_restricao: id ? null : texto(form, "justificativa_restricao") || null,
+      mesma_equipe_de: texto(form, "mesma_equipe_de") || null,
     },
     id,
   );

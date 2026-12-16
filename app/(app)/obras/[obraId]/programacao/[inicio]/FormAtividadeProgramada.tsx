@@ -11,6 +11,8 @@ import type { Periodo } from "@/lib/dominio/tipos";
 import { EditorEquipe, type LinhaEquipe } from "@/components/execucao/EditorEquipe";
 import { MenuResponsavel } from "@/components/responsaveis/MenuResponsavel";
 import type { ResponsavelRef } from "@/lib/dominio/quadro";
+import { opcoesMesmaEquipe } from "@/lib/dominio/equipePrevista";
+import { MesmaEquipe } from "../../turnos/[turnoId]/FormAtividade";
 import { salvarAtividadeProgramadaAcao, type EstadoSemana } from "./acoes";
 
 
@@ -25,6 +27,7 @@ export function FormAtividadeProgramada({
   cronogramaItem,
   sugestoesFuncao,
   aoConcluir,
+  outras = [],
 }: {
   semanaId: string;
   obraId: string;
@@ -42,6 +45,8 @@ export function FormAtividadeProgramada({
   sugestoesFuncao: string[];
   /** Chamado após salvar (edição) ou ao cancelar. */
   aoConcluir?: () => void;
+  /** Atividades da semana, para "Mesma equipe de ..., em sequência" (vazio = opção escondida). */
+  outras?: AtividadeProgramada[];
 }) {
   const base = atividade ?? modelo;
   const [descricao, setDescricao] = useState(base?.descricao ?? "");
@@ -51,6 +56,9 @@ export function FormAtividadeProgramada({
   const [dias, setDias] = useState<DiaSemana[]>(base?.dias ?? []);
   const [periodo, setPeriodo] = useState<Periodo>(base?.periodo ?? "diurno");
   const [responsavel, setResponsavel] = useState<string | null>(base?.responsavel_id ?? null);
+  const [mesma, setMesma] = useState<string | null>(atividade?.mesma_equipe_de ?? null);
+  const opcoes = opcoesMesmaEquipe(outras.filter((o) => o.periodo === periodo), responsavel, atividade?.id);
+  const ligada = mesma && opcoes.some((o) => o.id === mesma) ? mesma : null;
   const [equipe, setEquipe] = useState<LinhaEquipe[]>(
     base?.equipe.length
       ? base.equipe.map((e) => ({ funcao: e.funcao, quantidade: String(e.quantidade) }))
@@ -178,7 +186,8 @@ export function FormAtividadeProgramada({
       <input type="hidden" name="responsavel_id" value={responsavel ?? ""} />
       <MenuResponsavel obraId={obraId} responsaveis={responsaveis} valor={responsavel} aoMudar={setResponsavel} />
 
-      <EditorEquipe linhas={equipe} aoMudar={setEquipe} sugestoes={sugestoesFuncao} erro={campos?.equipe} />
+      <MesmaEquipe opcoes={opcoes} ligada={ligada} aoMudar={setMesma} erro={campos?.mesma_equipe_de} />
+      {!ligada && <EditorEquipe linhas={equipe} aoMudar={setEquipe} sugestoes={sugestoesFuncao} erro={campos?.equipe} />}
 
       {falhou && !falhou.campos && <Aviso tom="perigo">{falhou.erro}</Aviso>}
       <div className="flex gap-2">

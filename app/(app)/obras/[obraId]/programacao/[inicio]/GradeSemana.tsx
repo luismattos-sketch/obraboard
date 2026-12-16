@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Selo } from "@/components/ui/Selo";
+import { textoEquipeDaAtividade } from "@/lib/dominio/equipePrevista";
 import { numeroBR, ROTULO_PERIODO } from "@/lib/dominio/formato";
 import {
   gradeSemana,
@@ -61,7 +62,7 @@ export function GradeSemana({ atividades, encerrada, responsaveis }: { atividade
                 Meta {numeroBR(a.meta)}{un} · realizado {numeroBR(a.realizado)}{un} · saldo {numeroBR(a.saldo)}{un}
               </p>
               <p className="text-sm text-texto-suave">
-                {resumoEquipe(a.equipe)}
+                {(a.mesma_equipe_de && textoEquipeDaAtividade(a, atividades)) || resumoEquipe(a.equipe)}
                 {nomeDe(a.responsavel_id) && <span className="text-xs"> · {nomeDe(a.responsavel_id)}</span>}
               </p>
               {encerrada && a.causa && <p className="text-sm text-texto-suave">Causa: {CAUSAS[a.causa]}</p>}

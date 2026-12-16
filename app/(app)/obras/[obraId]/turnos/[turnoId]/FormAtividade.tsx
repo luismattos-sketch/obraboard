@@ -8,6 +8,7 @@ import { Botao } from "@/components/ui/Botao";
 import { Campo } from "@/components/ui/Campo";
 import type { Atividade } from "@/lib/db/atividades";
 import { opcoesMesmaEquipe } from "@/lib/dominio/equipePrevista";
+import type { EquipePrevista } from "@/lib/dominio/programacao";
 import { pessoas } from "@/lib/dominio/plural";
 import type { ResponsavelRef } from "@/lib/dominio/quadro";
 import { adicionarAtividadeAcao, type EstadoAcao } from "./acoes";
@@ -112,7 +113,7 @@ export function MesmaEquipe({
   aoMudar,
   erro,
 }: {
-  opcoes: Atividade[];
+  opcoes: { id: string; descricao: string; equipe: EquipePrevista[] }[];
   ligada: string | null;
   aoMudar: (id: string | null) => void;
   erro?: string;
