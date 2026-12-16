@@ -17,33 +17,44 @@ const estadoTroca = (a: EstadoTroca): EstadoTroca => ({
 /** 7.2 Lê a assinatura no Mercado Pago e grava o estado no banco (idempotente). */
 export async function sincronizarAssinatura(mpId: string): Promise<Resultado> {
   const admin = criarClienteAdmin();
-  const { data: a, error } = await admin.from("assinaturas")
-    .select("id, empresa_id, mp_id, plano, ciclo, valor, fundador_ate, criada_em, plano_proximo, ajuste, plano_pago, troca_em").eq("mp_id", mpId).maybeSingle();
+  const colunas = "id, empresa_id, mp_id, plano, ciclo, valor, fundador_ate, criada_em, plano_proximo, ajuste, plano_pago, troca_em";
+  const { data: existe, error } = await admin.from("assinaturas").select("id").eq("mp_id", mpId).maybeSingle();
   if (error) return falha("Erro ao ler a assinatura.");
-  if (!a) return falha("Assinatura não encontrada.");
-  const linha = a as LinhaAssinatura;
+  if (!existe) return falha("Assinatura não encontrada.");
   try {
     const mp = await obterPreapproval(mpId);
+    // Lida depois do MP: uma troca gravada enquanto o MP respondia não é desfeita (7.8, revisão).
+    const { data: a, error: el } = await admin.from("assinaturas").select(colunas).eq("mp_id", mpId).single();
+    if (el || !a) return falha("Erro ao ler a assinatura.");
+    const linha = a as LinhaAssinatura;
     const agora = new Date();
-    let valor = Number(linha.valor);
+    const valor = Number(linha.valor);
     // 7.8: cobrança feita depois da troca → aplica a descida agendada e zera a diferença.
     const ultimaCobranca = mp.summarized?.last_charged_date ?? null;
-    const estado = virarPeriodo(estadoTroca(linha), ultimaCobranca) ?? estadoTroca(linha);
+    const virado = virarPeriodo(estadoTroca(linha), ultimaCobranca);
+    const estado = virado ?? estadoTroca(linha);
     const plano = planoPorId(estado.plano);
+    let novoValor: number | null = null;
     if (plano && mp.status === "authorized") {
+      // Compara com o valor que está de fato no Mercado Pago (corrige qualquer desencontro com o banco).
+      const noMP = Number(mp.auto_recurring?.transaction_amount ?? valor);
       const esperado = linha.ciclo === "mensal"
         ? valorDaCobranca(estado, fundadorAtivo(linha.fundador_ate, agora))
-        : (precisaSubirPreco({ plano, ciclo: linha.ciclo, fundador_ate: linha.fundador_ate, valor }, agora) ?? valor);
-      if (esperado !== valor) {
-        await atualizarPreapproval(mpId, { valor: esperado });
-        valor = esperado;
-      }
+        : (precisaSubirPreco({ plano, ciclo: linha.ciclo, fundador_ate: linha.fundador_ate, valor: noMP }, agora) ?? noMP);
+      if (esperado !== noMP) await atualizarPreapproval(mpId, { valor: esperado });
+      if (esperado !== valor) novoValor = esperado;
     }
     const pago = pagoAte(ultimaCobranca, linha.ciclo === "anual" ? 12 : 1);
     const { error: eu } = await admin.from("assinaturas").update({
-      ...estado, status: mp.status, proximo_pagamento: mp.next_payment_date, pago_ate: pago, valor, atualizada_em: agora.toISOString(),
+      status: mp.status, proximo_pagamento: mp.next_payment_date, pago_ate: pago, atualizada_em: agora.toISOString(),
+      ...(novoValor !== null ? { valor: novoValor } : {}),
     }).eq("id", linha.id);
     if (eu) return falha("Erro ao gravar a assinatura.");
+    if (virado) {
+      // Só vira se ninguém trocou de novo desde a leitura.
+      const { error: ev } = await admin.from("assinaturas").update(virado).eq("id", linha.id).eq("troca_em", linha.troca_em!);
+      if (ev) return falha("Erro ao gravar a assinatura.");
+    }
 
     // Vale a assinatura da empresa que dá acesso por mais tempo (uma pendente nova não apaga uma cancelada ainda paga).
     const { data: todas } = await admin.from("assinaturas").select("status, pago_ate, plano, plano_pago").eq("empresa_id", linha.empresa_id);
@@ -148,10 +159,14 @@ export async function iniciarAssinatura(
 
 /** 7.8 Subir vale na hora (diferença na próxima cobrança); descer fica agendado; mesmo plano desiste da descida. */
 export async function trocarPlano(c: SupabaseClient, novoPlano: string): Promise<Resultado<{ tipo: Troca["tipo"] }>> {
-  const a = await obterAssinaturaAtual(c);
+  const antes = await obterAssinaturaAtual(c);
   const plano = planoPorId(novoPlano);
-  if (!a || a.status !== "authorized" || !plano) return falha("Não há assinatura ativa para trocar.");
-  if (a.ciclo === "anual") return falha(ERRO_TROCA_ANUAL);
+  if (!antes || antes.status !== "authorized" || !plano) return falha("Não há assinatura ativa para trocar.");
+  if (antes.ciclo === "anual") return falha(ERRO_TROCA_ANUAL);
+  // Próxima cobrança e período vêm do MP agora: o aviso de uma cobrança recente pode não ter chegado (revisão).
+  if (!(await sincronizarAssinatura(antes.mp_id)).ok) return falha(ERRO_MP);
+  const a = await obterAssinaturaAtual(c);
+  if (!a || a.status !== "authorized") return falha("Não há assinatura ativa para trocar.");
   const agora = new Date();
   const fundador = fundadorAtivo(a.fundador_ate, agora);
   const t = aplicarTroca(estadoTroca(a), plano.id, fundador, a.proximo_pagamento, agora);
@@ -167,8 +182,9 @@ export async function trocarPlano(c: SupabaseClient, novoPlano: string): Promise
     if (valor !== a.valor) await atualizarPreapproval(a.mp_id, { valor: a.valor }).catch(() => undefined);
     return falha("Não foi possível trocar o plano. Tente de novo.");
   }
-  const s = await sincronizarAssinatura(a.mp_id);
-  return s.ok ? ok({ tipo: t.tipo }) : s;
+  // A troca já está gravada; se a sincronização falhar agora, o agendamento acerta depois.
+  await sincronizarAssinatura(a.mp_id);
+  return ok({ tipo: t.tipo });
 }
 
 export async function cancelarAssinatura(c: SupabaseClient): Promise<Resultado> {
