@@ -103,7 +103,7 @@ export default async function SemanaPage({
     // Item 10.10: resumo só da semana encerrada.
     encerrada
       ? Promise.all([dadosDoResumo(supabase, semana, { id: obra.id, nome: obra.nome }, hoje), obterResumo(supabase, semana.id)])
-          .then(([d, salvo]) => ({ numeros: d.numeros, salvo, ia: iaLigada() }))
+          .then(([d, salvo]) => ({ numeros: d.numeros, salvo, ia: iaLigada() && !obra.exemplo }))
           .catch(() => null)
       : Promise.resolve(null),
     // Item 10.8: histórico por responsável (falha não derruba o rascunho; só some o aviso).
@@ -152,7 +152,8 @@ export default async function SemanaPage({
           saldosAtuais={saldosAtuais}
           doCronograma={doCronograma}
           codigosCronograma={codigosCronograma}
-          iaLigada={iaLigada()}
+          iaLigada={iaLigada() && !obra.exemplo}
+          iaExemplo={obra.exemplo === true}
           desempenho={desempenhoPorResponsavel(historico)}
         />
       ) : (

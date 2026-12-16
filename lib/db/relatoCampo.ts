@@ -1,7 +1,9 @@
 import "server-only";
 import { codigosParaIA, conferirRelato, type AtividadeRelato, type Previa } from "@/lib/dominio/relato";
 import { iaLigada, interpretarRelato } from "@/lib/ia/cliente";
+import { ERRO_IA_EXEMPLO } from "@/lib/dominio/obraExemplo";
 import { criarClienteAdmin } from "@/lib/supabase/admin";
+import { obraEhExemplo } from "./obras";
 import { turnoAberto } from "./campo";
 import { ERRO_IA_INDISPONIVEL, ERRO_RESPONSAVEL_INVALIDO } from "./mensagens";
 import { gravarTentativa, marcarLancado } from "./relatos";
@@ -21,6 +23,8 @@ export async function organizarRelatoCampo(
   const t = await turnoAberto(token);
   if (!t.ok) return t;
   if (typeof responsavelId !== "string" || !UUID.test(responsavelId)) return falha(ERRO_RESPONSAVEL_INVALIDO);
+  const { data: turno } = await criarClienteAdmin().from("turnos").select("obra_id").eq("id", t.dados.id).maybeSingle();
+  if (turno && (await obraEhExemplo(criarClienteAdmin(), turno.obra_id as string))) return falha(ERRO_IA_EXEMPLO);
   const relato = await gravarTentativa(t.dados.id, responsavelId, texto, relatoId && UUID.test(relatoId) ? relatoId : null);
   if (!relato.ok) return relato;
 

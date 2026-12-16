@@ -6,7 +6,7 @@ import type { GrupoHH } from "@/lib/dominio/hhPerdido";
 import type { RelatorioObra } from "@/lib/dominio/relatorioObra";
 import { logoFrentia } from "./documento";
 import { estilos as s } from "./estilos";
-import { dataHoraBrasilia, nomeCabecalho } from "./formatar";
+import { dataHoraBrasilia, linhaExemplo, nomeCabecalho } from "./formatar";
 import { sanitizarProfundo } from "./texto";
 
 /** Item 4.4: Relatório da Obra em PDF. Só turnos fechados; texto neutro, cada número com a sua origem. */
@@ -19,6 +19,8 @@ export type CabecalhoRelatorio = {
   empresaNome: string | null;
   periodo: string;
   geradoEm: Date;
+  /** 7.4: obra de exemplo (linha "dados fictícios" no cabeçalho). */
+  exemplo?: boolean;
 };
 
 export type FotoRelatorio = { caminho: string; legenda: string };
@@ -71,6 +73,7 @@ export function DocumentoRelatorioObra(props: {
   const fotos = sanitizarProfundo(props.fotos).filter((f) => props.bytes[f.caminho]);
   const img = logoFrentia();
   const empresa = nomeCabecalho(cab.empresaNome);
+  const exemplo = linhaExemplo(cab.exemplo);
   const externo = r.grupos.find((g) => g.grupo === "externa")?.hh ?? 0;
   const interno = r.grupos.find((g) => g.grupo === "interna")?.hh ?? 0;
 
@@ -85,6 +88,7 @@ export function DocumentoRelatorioObra(props: {
         </View>
 
         <Text style={s.titulo}>Relatório da Obra</Text>
+        {exemplo && <Text style={[s.item, s.negrito]}>{exemplo}</Text>}
         <Text style={[s.valor, s.negrito, s.item]}>{cab.obraNome}{cab.cliente ? ` · Cliente: ${cab.cliente}` : ""}</Text>
         <Text style={s.item}>{cab.periodo}</Text>
         <Text style={[s.item, s.suave]}>

@@ -1,3 +1,4 @@
+import { AVISO_EXEMPLO } from "@/lib/dominio/obraExemplo";
 import { numeroBR } from "@/lib/dominio/formato";
 import { ROTULO_TIPO, type TipoAtividade } from "@/lib/dominio/tipos";
 
@@ -47,4 +48,9 @@ export function nomeCabecalho(nome: string | null | undefined, max = 48): string
   const t = (nome ?? "").trim();
   if (!t) return null;
   return t.length > max ? `${t.slice(0, max - 1).trimEnd()}…` : t;
+}
+
+/** 7.4: linha do cabeçalho dos PDFs da obra de exemplo. */
+export function linhaExemplo(exemplo: boolean | undefined): string | null {
+  return exemplo ? AVISO_EXEMPLO : null;
 }

@@ -20,6 +20,7 @@ import { PostitLookahead } from "./PostitLookahead";
 import { SubirCronograma } from "./SubirCronograma";
 import { SugestoesRestricoes } from "./SugestoesRestricoes";
 import { iaLigada } from "@/lib/ia/cliente";
+import { ERRO_IA_EXEMPLO } from "@/lib/dominio/obraExemplo";
 
 const diaMes = (iso: string) => formatarData(iso).slice(0, 5);
 const OPCOES = [3, 4, 5, 6] as const;
@@ -107,7 +108,8 @@ export default async function LookaheadPage({
             <SubirCronograma obraId={obraId} existentes={existentes} mapeamentoAnterior={ultima?.mapeamento ?? null} />
             <FormItemManual obraId={obraId} />
           </div>
-          {iaLigada() && (
+          {obra.exemplo && <p className="text-sm text-texto-suave">{ERRO_IA_EXEMPLO}</p>}
+          {iaLigada() && !obra.exemplo && (
             <SugestoesRestricoes
               obraId={obraId}
               semanas={n}

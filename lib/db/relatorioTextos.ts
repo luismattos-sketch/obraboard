@@ -1,4 +1,6 @@
 // Item 10.9: texto de abertura do Relatório da Obra (gerado pela IA, revisado e salvo pelo planejador).
+import { ERRO_IA_EXEMPLO } from "@/lib/dominio/obraExemplo";
+import { obraEhExemplo } from "./obras";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { montarRelatorio } from "@/lib/dominio/relatorioObra";
 import { entradaParaIA, textoComFontes } from "@/lib/dominio/textoRelatorio";
@@ -33,6 +35,7 @@ export async function obterTextoRelatorio(c: SupabaseClient, obraId: string, de:
 }
 
 export async function registrarGeracao(c: SupabaseClient, obraId: string, de: string, ate: string): Promise<Resultado<{ geracoes: number }>> {
+  if (await obraEhExemplo(c, obraId)) return falha(ERRO_IA_EXEMPLO);
   const { data, error } = await c.rpc("registrar_geracao_relatorio", { p_obra_id: obraId, p_de: de, p_ate: ate });
   if (error) {
     if (error.message.includes("limite_geracoes")) return falha(ERRO_LIMITE_GERACOES);

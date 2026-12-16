@@ -170,3 +170,13 @@ export async function editarWhatsappObra(c: SupabaseClient, obraId: string, entr
   if (!data || data.length === 0) return falha("Obra não encontrada");
   return ok(undefined);
 }
+
+/** 7.4: a obra é a de exemplo? (IA desligada nela). Erro de leitura → false, com log. */
+export async function obraEhExemplo(c: SupabaseClient, obraId: string): Promise<boolean> {
+  const { data, error } = await c.from("obras").select("exemplo").eq("id", obraId).maybeSingle();
+  if (error) {
+    if (error.code !== "22P02") console.error("obraEhExemplo:", error.message);
+    return false;
+  }
+  return data?.exemplo === true;
+}

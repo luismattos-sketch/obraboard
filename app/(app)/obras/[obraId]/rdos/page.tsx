@@ -52,7 +52,7 @@ export default async function RdosObraPage({
         <>
           <FiltrosRdo acao={`/obras/${obra.id}/rdos`} meses={mesesDisponiveis(itens)} mes={mes} />
           <BaixarLote mes={mes} quantidade={grupos.length} obraId={obra.id} />
-          <RelatorioObra obraId={obra.id} hoje={hojeSaoPaulo()} ia={iaLigada()} />
+          <RelatorioObra obraId={obra.id} hoje={hojeSaoPaulo()} ia={iaLigada() && !obra.exemplo} />
           <ListaRdos grupos={grupos} mostrarObra={false} filtrado={mes !== null} />
         </>
       )}

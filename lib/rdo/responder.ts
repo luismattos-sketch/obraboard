@@ -8,6 +8,7 @@ import { resumirTurno } from "@/lib/dominio/resumo";
 import { DocumentoRdo } from "./documento";
 import { nomeArquivoRdo } from "./nome-arquivo";
 import { obterNomeEmpresa } from "@/lib/db/empresas";
+import { obraEhExemplo } from "@/lib/db/obras";
 import { emissaoDaVersao, lerFoto, type Emissao } from "./versao";
 
 export const ERRO_GERAR_RDO = "Não foi possível gerar o RDO";
@@ -58,6 +59,7 @@ export async function respostaVersao(c: SupabaseClient, versaoId: string): Promi
   if (!v) return Response.json({ erro: "RDO não encontrado" }, { status: 404 });
   try {
     const turno = lerFoto(v);
+    turno.obra.exemplo = await obraEhExemplo(c, turno.obra_id);
     const anterior = v.numero > 1 ? (await versoesDoTurno(c, v.turno_id)).find((x) => x.numero === v.numero - 1) : undefined;
     return await respostaPdf(
       turno,
