@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { ERRO_TROCA_ANUAL, trocarPlano } from "@/lib/db/assinaturas";
 import { criarClienteAdmin } from "@/lib/supabase/admin";
 import { criarUsuarioTeste, ligado, removerUsuarioTeste, type UsuarioTeste } from "./ajuda";
 
@@ -35,6 +36,34 @@ describe.skipIf(!ligado)("assinaturas no banco (7.2)", () => {
     expect(r.error?.code).toBe("23505");
     const c = await admin().from("assinaturas").insert(linha(a.empresaId, `t-${crypto.randomUUID()}`, "cancelled"));
     expect(c.error).toBeNull();
+  });
+
+  it("campos da troca: ajuste começa 0, ajuste negativo e plano_proximo inválido recusados (7.8)", { timeout: 30_000 }, async () => {
+    const u = await criarUsuarioTeste();
+    try {
+      const { data, error } = await admin().from("assinaturas")
+        .insert({ ...linha(u.empresaId, `t-${crypto.randomUUID()}`, "cancelled"), plano_pago: "obra1" }).select("ajuste, plano_pago").single();
+      expect(error).toBeNull();
+      expect(data).toEqual({ ajuste: 0, plano_pago: "obra1" });
+      expect((await admin().from("assinaturas").insert({ ...linha(u.empresaId, `t-${crypto.randomUUID()}`, "cancelled"), ajuste: -1 })).error).not.toBeNull();
+      expect((await admin().from("assinaturas").insert({ ...linha(u.empresaId, `t-${crypto.randomUUID()}`, "cancelled"), plano_proximo: "obras9" })).error).not.toBeNull();
+    } finally {
+      await removerUsuarioTeste(u.userId);
+    }
+  });
+
+  it("trocarPlano recusa anual e pendente sem chamar o Mercado Pago (7.8)", { timeout: 60_000 }, async () => {
+    const u1 = await criarUsuarioTeste();
+    const u2 = await criarUsuarioTeste();
+    try {
+      await admin().from("assinaturas").insert({ ...linha(u1.empresaId, `t-${crypto.randomUUID()}`, "authorized"), ciclo: "anual" });
+      expect(await trocarPlano(u1.cliente, "obras5")).toMatchObject({ ok: false, erro: ERRO_TROCA_ANUAL });
+      await admin().from("assinaturas").insert(linha(u2.empresaId, `t-${crypto.randomUUID()}`));
+      expect(await trocarPlano(u2.cliente, "obras5")).toMatchObject({ ok: false, erro: "Não há assinatura ativa para trocar." });
+    } finally {
+      await removerUsuarioTeste(u1.userId);
+      await removerUsuarioTeste(u2.userId);
+    }
   });
 
   it("configuração da oferta de fundador é legível e começa ligada", async () => {
