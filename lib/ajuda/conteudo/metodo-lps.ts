@@ -19,7 +19,7 @@ export const metodoLps: Capitulo = {
       titulo: "O ciclo da semana",
       texto: [
         "1. Olhar 3 a 6 semanas à frente (Lookahead) e marcar as restrições de cada item. 2. Remover as restrições a tempo. 3. Programar a semana só com o que está livre. 4. Executar com check-in e check-out em cada turno. 5. Encerrar a semana com o PPC e as causas. 6. Aprender e recomeçar.",
-        "Na página da obra, o \"Roteiro da semana\" mostra em que ponto do ciclo você está: ✓ feito, ○ pendente e ! pede atenção. Cada passo tem um botão para a tela certa e um \"Por que isso?\".",
+        "Na página da obra, o \"Roteiro da semana\" (que aparece quando a obra já tem semana programada ou turno) mostra em que ponto do ciclo você está: ✓ feito, ○ pendente e ! pede atenção. Cada passo tem um botão para a tela certa e um \"Por que isso?\".",
       ],
       captura: {
         alt: "Roteiro da semana na página da obra com os passos do ciclo",
@@ -60,7 +60,7 @@ export const metodoLps: Capitulo = {
       titulo: "Conduzir a reunião semanal com a pauta",
       texto: [
         "Em \"Abrir pauta da reunião\", o Frentia junta numa página: o PPC e as causas da semana passada, as restrições abertas por responsável (vencidas primeiro), o Lookahead das próximas 3 semanas e a situação da próxima semana. Projete na TV ou use \"Imprimir\".",
-        "Uma ordem que funciona: 1) o que aconteceu e por quê (causas); 2) quem destrava o quê e até quando (restrições); 3) o que vem (Lookahead); 4) o compromisso da próxima semana (Programação).",
+        "Uma ordem que funciona: 1) o que aconteceu e por quê (causas); 2) quem destrava o quê e até quando (restrições); 3) o que vem (Lookahead); 4) o compromisso da próxima semana (Plano da semana).",
       ],
       captura: {
         alt: "Pauta da reunião com a semana passada, as restrições por responsável e o lookahead",

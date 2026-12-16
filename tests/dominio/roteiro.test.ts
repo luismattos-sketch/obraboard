@@ -11,21 +11,21 @@ describe("passosDoRoteiro", () => {
   it("obra nova: só Lookahead e Programar", () => {
     const p = passosDoRoteiro(base);
     expect(ids(p)).toEqual(["lookahead", "programar"]);
-    expect(p[0]).toMatchObject({ situacao: "feito", detalhe: "Nenhuma restrição aberta", href: "/obras/o1/lookahead" });
+    expect(p[0]).toMatchObject({ situacao: "feito", detalhe: "Nada impedindo de começar", href: "/obras/o1/lookahead" });
     expect(p[1]).toMatchObject({ situacao: "pendente", detalhe: "Semana de 07/12 sem programação", href: "/obras/o1/programacao/2026-12-07" });
   });
 
   it("semana anterior: encerrada mostra o PPC; programada pede atenção; rascunho some", () => {
     expect(passosDoRoteiro({ ...base, anterior: { inicio: "2026-11-23", status: "encerrada", ppc: 0.78 } })[0])
-      .toMatchObject({ id: "encerrar", situacao: "feito", detalhe: "PPC 78%" });
+      .toMatchObject({ id: "encerrar", situacao: "feito", detalhe: "78% do plano cumprido (PPC)" });
     expect(passosDoRoteiro({ ...base, anterior: { inicio: "2026-11-23", status: "programada", ppc: 0.5 } })[0])
       .toMatchObject({ id: "encerrar", situacao: "atencao", detalhe: "Semana de 23/11 aguardando encerramento", href: "/obras/o1/programacao/2026-11-23" });
     expect(ids(passosDoRoteiro({ ...base, anterior: { inicio: "2026-11-23", status: "rascunho", ppc: null } }))).not.toContain("encerrar");
   });
 
   it("restrições: vencidas pedem atenção; abertas ficam pendentes", () => {
-    expect(passosDoRoteiro({ ...base, restricoes: { abertas: 3, vencidas: 2 } })[0]).toMatchObject({ situacao: "atencao", detalhe: "2 restrições vencidas" });
-    expect(passosDoRoteiro({ ...base, restricoes: { abertas: 1, vencidas: 0 } })[0]).toMatchObject({ situacao: "pendente", detalhe: "1 restrição aberta" });
+    expect(passosDoRoteiro({ ...base, restricoes: { abertas: 3, vencidas: 2 } })[0]).toMatchObject({ situacao: "atencao", detalhe: "2 impedimentos vencidos (restrições)" });
+    expect(passosDoRoteiro({ ...base, restricoes: { abertas: 1, vencidas: 0 } })[0]).toMatchObject({ situacao: "pendente", detalhe: "1 impedimento aberto (restrições)" });
   });
 
   it("próxima semana programada fica feita", () => {
@@ -38,9 +38,9 @@ describe("passosDoRoteiro", () => {
       { id: "t1", status: "fechado", periodo: "diurno" },
       { id: "t2", status: "em_campo", periodo: "noturno" },
     ] });
-    expect(p.find((x) => x.id === "turno")).toMatchObject({ situacao: "pendente", detalhe: "Fechar o turno noturno", href: "/obras/o1/turnos/t2" });
+    expect(p.find((x) => x.id === "turno")).toMatchObject({ situacao: "pendente", detalhe: "Conferir o que foi feito no turno noturno (check-out)", href: "/obras/o1/turnos/t2" });
     const q = passosDoRoteiro({ ...base, turnosHoje: [{ id: "t1", status: "planejado", periodo: "diurno" }] });
-    expect(q.find((x) => x.id === "turno")).toMatchObject({ detalhe: "Check-in do turno diurno" });
+    expect(q.find((x) => x.id === "turno")).toMatchObject({ detalhe: "Conferir antes de começar o turno diurno (check-in)" });
     const r = passosDoRoteiro({ ...base, turnosHoje: [{ id: "t1", status: "fechado", periodo: "diurno" }] });
     expect(r.find((x) => x.id === "turno")).toMatchObject({ situacao: "feito", detalhe: "Turno fechado" });
   });

@@ -41,7 +41,7 @@ export function passosDoRoteiro(e: {
       id: "encerrar",
       titulo: "Encerrar a semana passada",
       detalhe: encerrada
-        ? `PPC ${e.anterior.ppc === null ? "—" : `${Math.round(e.anterior.ppc * 100)}%`}`
+        ? `${e.anterior.ppc === null ? "—" : `${Math.round(e.anterior.ppc * 100)}%`} do plano cumprido (PPC)`
         : `Semana de ${diaMes(e.anterior.inicio)} aguardando encerramento`,
       situacao: encerrada ? "feito" : "atencao",
       href: `${obra}/programacao/${e.anterior.inicio}`,
@@ -54,13 +54,13 @@ export function passosDoRoteiro(e: {
   const { abertas, vencidas } = e.restricoes;
   passos.push({
     id: "lookahead",
-    titulo: "Olhar o Lookahead",
+    titulo: "Olhar as próximas semanas (Lookahead)",
     detalhe: vencidas > 0
-      ? plural(vencidas, "restrição vencida", "restrições vencidas")
-      : abertas > 0 ? plural(abertas, "restrição aberta", "restrições abertas") : "Nenhuma restrição aberta",
+      ? `${plural(vencidas, "impedimento vencido", "impedimentos vencidos")} (restrições)`
+      : abertas > 0 ? `${plural(abertas, "impedimento aberto", "impedimentos abertos")} (restrições)` : "Nada impedindo de começar",
     situacao: vencidas > 0 ? "atencao" : abertas > 0 ? "pendente" : "feito",
     href: `${obra}/lookahead`,
-    rotuloBotao: "Abrir Lookahead",
+    rotuloBotao: "Abrir próximas semanas",
     porque: "Olhar 3 a 6 semanas à frente dá tempo de remover as restrições (PT, material, liberação de área) antes de a atividade chegar à semana.",
     ajuda: "lookahead",
   });
@@ -68,11 +68,11 @@ export function passosDoRoteiro(e: {
   const status = e.proxima?.status ?? null;
   passos.push({
     id: "programar",
-    titulo: "Programar a próxima semana",
+    titulo: "Montar o plano da próxima semana",
     detalhe: `Semana de ${diaMes(e.proximaInicio)} ${status === "programada" || status === "encerrada" ? "programada" : status === "rascunho" ? "em rascunho" : "sem programação"}`,
     situacao: status === "programada" || status === "encerrada" ? "feito" : "pendente",
     href: `${obra}/programacao/${e.proximaInicio}`,
-    rotuloBotao: "Abrir programação",
+    rotuloBotao: "Abrir plano",
     porque: "O compromisso da semana só deve ter o que está livre de restrição e cabe na equipe. É contra ele que o PPC é medido.",
     ajuda: "programar",
   });
@@ -83,11 +83,11 @@ export function passosDoRoteiro(e: {
     passos.push({
       id: "turno",
       titulo: "Turno de hoje",
-      detalhe: turno.status === "planejado" ? `Check-in do turno ${per}` : turno.status === "fechado" ? "Turno fechado" : `Fechar o turno ${per}`,
+      detalhe: turno.status === "planejado" ? `Conferir antes de começar o turno ${per} (check-in)` : turno.status === "fechado" ? "Turno fechado" : `Conferir o que foi feito no turno ${per} (check-out)`,
       situacao: turno.status === "fechado" ? "feito" : "pendente",
       href: `${obra}/turnos/${turno.id}`,
       rotuloBotao: "Abrir turno",
-      porque: "No check-in a equipe confirma o que vai fazer; no check-out registra o que fez e a causa do que não fez. É o dado que alimenta o PPC.",
+      porque: "Antes de começar (check-in) a equipe confirma o que vai fazer; no fim (check-out) registra o que fez e a causa do que não fez. É o dado que alimenta o PPC.",
       ajuda: "turno",
     });
   }

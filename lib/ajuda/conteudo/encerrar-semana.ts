@@ -62,10 +62,10 @@ export const encerrarSemana: Capitulo = {
     },
     {
       id: "analise",
-      titulo: "Leia a Análise (PPC)",
+      titulo: "Leia o Resultado da semana (PPC)",
       texto: [
         "PPC é o Percentual de Planejamento Concluído: das atividades programadas, quantas foram cumpridas. Uma semana com 10 atividades programadas e 7 cumpridas tem PPC de 70%.",
-        "Na etapa \"Análise (PPC)\", escolha o período (4, 8 ou 12 semanas). Veja o \"PPC do período\", o \"PPC por semana\" e as \"Causas de não cumprimento\", que mostram o que mais atrapalhou. No fim, \"HH perdido em paradas\" soma as horas de gente parada nos turnos fechados do período: por grupo (externas, fora do controle da equipe, × internas), por causa e por responsável — toque no nome para ver as causas daquela equipe. A lista começa na semana em que a obra começou, e o selo \"provisório\" avisa que ainda há semana em andamento.",
+        "Na etapa \"Resultado da semana (PPC)\" (numa obra que ainda não encerrou semana, em \"Ver todas as etapas\"), escolha o período (4, 8 ou 12 semanas). Veja o \"PPC do período\", o \"PPC por semana\" e as \"Causas de não cumprimento\", que mostram o que mais atrapalhou. No fim, \"HH perdido em paradas\" soma as horas de gente parada nos turnos fechados do período: por grupo (externas, fora do controle da equipe, × internas), por causa e por responsável — toque no nome para ver as causas daquela equipe. A lista começa na semana em que a obra começou, e o selo \"provisório\" avisa que ainda há semana em andamento.",
         "As causas vêm separadas em \"Externas\" (fora do controle da equipe, como material ou liberação de área), \"Internas\" (mão de obra e equipamento) e \"Outras\".",
         "Use as causas para programar melhor a semana seguinte: se \"Falta material\" se repete, por exemplo, confirme o material antes de programar.",
       ],

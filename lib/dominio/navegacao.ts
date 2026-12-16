@@ -25,12 +25,24 @@ export function obraIdDoCaminho(caminho: string): string | null {
 export type Etapa = "lookahead" | "programacao" | "turnos" | "rdos" | "analise";
 
 export const ETAPAS: { id: Etapa; rotulo: string; sufixo: string }[] = [
-  { id: "lookahead", rotulo: "Lookahead", sufixo: "/lookahead" },
-  { id: "programacao", rotulo: "Programação", sufixo: "/programacao" },
+  { id: "lookahead", rotulo: "Próximas semanas (Lookahead)", sufixo: "/lookahead" },
+  { id: "programacao", rotulo: "Plano da semana", sufixo: "/programacao" },
   { id: "turnos", rotulo: "Turnos", sufixo: "" },
   { id: "rdos", rotulo: "RDOs", sufixo: "/rdos" },
-  { id: "analise", rotulo: "Análise (PPC)", sufixo: "/analise" },
+  { id: "analise", rotulo: "Resultado da semana (PPC)", sufixo: "/analise" },
 ];
+
+/** Etapas do menu enxuto: até a obra encerrar a primeira semana, só o dia a dia (o resto fica em "Ver todas as etapas"). */
+export const ETAPAS_ENXUTAS: Etapa[] = ["programacao", "turnos", "rdos"];
+
+/**
+ * Etapas que o menu mostra. Obra que já encerrou uma semana (ou a de exemplo) vê todas; obra nova vê as enxutas,
+ * a menos que a pessoa peça todas ou já esteja numa etapa escondida.
+ */
+export function etapasVisiveis(completa: boolean, ativa: Etapa | null, verTodas: boolean): Etapa[] {
+  if (completa || verTodas || (ativa && !ETAPAS_ENXUTAS.includes(ativa))) return ETAPAS.map((e) => e.id);
+  return ETAPAS.map((e) => e.id).filter((id) => ETAPAS_ENXUTAS.includes(id));
+}
 
 export const caminhoEtapa = (obraId: string, etapa: Etapa) =>
   `/obras/${obraId}${ETAPAS.find((e) => e.id === etapa)!.sufixo}`;

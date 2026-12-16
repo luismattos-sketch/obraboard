@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { Selo } from "@/components/ui/Selo";
 import { rotuloSituacao, rotuloUltimoUso, type ContaAdmin } from "@/lib/dominio/admin";
 import type { Tom } from "@/lib/dominio/tipos";
-import { definirCortesiaAcao, estenderTesteAcao } from "./acoes";
+import { definirCortesiaAcao, estenderTesteAcao, liberarObraExemploAcao } from "./acoes";
 
 const TOM: Record<string, Tom> = { teste: "info", assinante: "sucesso", cortesia: "sucesso", so_consulta: "alerta" };
 const data = (iso: string) => new Date(iso).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
@@ -47,6 +47,8 @@ function LinhaConta({ c, agora }: { c: ContaAdmin; agora: Date }) {
         {c.situacao && <Selo tom={TOM[c.situacao.estado]}>{rotuloSituacao(c.situacao)}</Selo>}
         <span>Uso: <strong>{rotuloUltimoUso(c.ultimoUso, agora)}</strong></span>
         <span>{c.obrasAbertas} {c.obrasAbertas === 1 ? "obra" : "obras"}</span>
+        {c.exemplo === "tem" && <span className="text-texto-suave">com exemplo</span>}
+        {c.exemplo === "pendente" && <span className="text-texto-suave">exemplo na próxima entrada</span>}
       </div>
       {empresaId && (
         <div className="flex flex-wrap gap-2 md:justify-end">
@@ -63,6 +65,15 @@ function LinhaConta({ c, agora }: { c: ContaAdmin; agora: Date }) {
           <button type="button" className={botao} disabled={pendente} onClick={() => agir(() => estenderTesteAcao(empresaId, 30))}>
             +30 dias de teste
           </button>
+          {c.exemplo === "nao" && (
+            <button type="button" className={botao} disabled={pendente}
+              onClick={() => {
+                if (!confirm(`Dar a obra de exemplo para ${c.empresa}? Ela aparece na próxima vez que a conta entrar.`)) return;
+                agir(() => liberarObraExemploAcao(empresaId));
+              }}>
+              Dar obra de exemplo
+            </button>
+          )}
         </div>
       )}
       {erro && <p role="alert" className="text-sm text-perigo md:basis-full">{erro}</p>}

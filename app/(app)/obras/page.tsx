@@ -39,7 +39,12 @@ export default async function ObrasPage() {
     <div className="flex flex-col gap-4">
       <div className="flex items-start justify-between gap-2">
         <h1 className="text-titulo font-semibold text-primaria">Obras</h1>
-        <BotaoAjuda tela="obras" />
+        <div className="flex shrink-0 items-center gap-2">
+          <Link href="/obras/nova" className={classesBotao(obras.some((o) => !o.exemplo) ? "secundario" : "destaque")}>
+            {obras.some((o) => !o.exemplo) ? "Nova obra" : "Criar minha obra"}
+          </Link>
+          <BotaoAjuda tela="obras" />
+        </div>
       </div>
       {preparando && <PreparandoExemplo />}
       <ul className="grid gap-3 sm:grid-cols-2">
@@ -63,7 +68,9 @@ export default async function ObrasPage() {
                 </div>
                 {o.cliente && <p className="text-sm text-texto-suave">{o.cliente}</p>}
                 {o.exemplo ? (
-                  <p className="mt-2 text-sm text-texto-suave">Dados fictícios para conhecer o Frentia. Não conta no limite de obras.</p>
+                  <p className="mt-2 text-sm text-texto-suave">
+                    Dados fictícios para conhecer o Frentia em 5 minutos. Quando quiser, crie a sua obra de verdade: o exemplo não conta no limite.
+                  </p>
                 ) : (
                   s && <AcoesSituacaoObra obra={s} />
                 )}

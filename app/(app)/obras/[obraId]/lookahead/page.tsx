@@ -72,7 +72,7 @@ export default async function LookaheadPage({
           ← {obra.nome}
         </Link>
         <div className="flex items-start justify-between gap-2">
-          <h1 className="text-titulo font-semibold text-primaria">Lookahead</h1>
+          <h1 className="text-titulo font-semibold text-primaria">Próximas semanas (Lookahead)</h1>
           <BotaoAjuda tela="lookahead" />
         </div>
         <p className="text-sm text-texto-suave">

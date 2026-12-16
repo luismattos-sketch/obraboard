@@ -24,6 +24,7 @@ test("conta nova ganha a obra de exemplo e pode apagá-la", async ({ page }) => 
   await expect(cartao.getByText("Exemplo", { exact: true })).toBeVisible();
 
   await cartao.getByRole("link", { name: "Ampliação do Galpão 3" }).click();
+  await expect(page.getByRole("heading", { name: "Comece por aqui (5 minutos)" })).toBeVisible();
   await page.getByRole("button", { name: "Apagar obra de exemplo" }).click();
   await page.waitForURL(/\/obras$/);
   await page.reload();

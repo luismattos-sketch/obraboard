@@ -44,7 +44,7 @@ export default async function ProgramacaoPage({ params }: { params: Promise<{ ob
             ← {obra.nome}
           </Link>
           <div className="flex items-start justify-between gap-2">
-            <h1 className="text-titulo font-semibold text-primaria">Programação</h1>
+            <h1 className="text-titulo font-semibold text-primaria">Plano da semana</h1>
             <BotaoAjuda tela="programacao" />
           </div>
         </div>

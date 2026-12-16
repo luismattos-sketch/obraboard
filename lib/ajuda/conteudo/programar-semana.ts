@@ -10,7 +10,7 @@ export const programarSemana: Capitulo = {
       id: "lookahead",
       titulo: "Olhe as próximas semanas no Lookahead",
       texto: [
-        "Na etapa \"Lookahead\" do menu, veja o que vem nas próximas 3 a 6 semanas (escolha 3, 4, 5 ou 6 no topo). Cada semana é um quadro com uma coluna por dia (segunda a sábado; o domingo aparece quando alguma atividade começa ou termina nele) e cada item do cronograma é um post-it esticado pelos dias que ocupa. Um item longo aparece em todas as semanas que cobre, com \"◀ desde dd/mm\" ou \"até dd/mm ▶\" quando passa da semana.",
+        "Na etapa \"Próximas semanas (Lookahead)\" do menu (numa obra nova, em \"Ver todas as etapas\"), veja o que vem nas próximas 3 a 6 semanas (escolha 3, 4, 5 ou 6 no topo). Cada semana é um quadro com uma coluna por dia (segunda a sábado; o domingo aparece quando alguma atividade começa ou termina nele) e cada item do cronograma é um post-it esticado pelos dias que ocupa. Um item longo aparece em todas as semanas que cobre, com \"◀ desde dd/mm\" ou \"até dd/mm ▶\" quando passa da semana.",
         "A cor do post-it mostra a situação: amarelo = livre, laranja = com restrição aberta, vermelho = restrição vencida, azul = já levado para a semana (a legenda fica no topo). Toque no post-it para abrir os detalhes: restrições, \"Levar para esta semana\" e, nos itens manuais, editar e apagar.",
         "Para trazer o cronograma da contratada, use \"Subir cronograma\". Do MS Project ou do ProjectLibre, o mais fácil é \"Salvar como\" → XML: o arquivo entra direto, só com as tarefas (os grupos ficam de fora). Do Primavera ou de outra planilha, exporte em Excel (.xlsx) ou CSV: o Frentia adivinha as colunas (código/EDT, nome, início, término e, se houver, local, quantidade e unidade) e mostra uma prévia: quantos itens são novos, quantos mudaram, quantos saem do cronograma e quais linhas foram ignoradas.",
         "Quando o cronograma for revisado, suba o arquivo de novo: cada linha é reconhecida pelo código. O que mudou é atualizado, o que sumiu fica como \"Saiu do cronograma\" e nada que já foi levado para uma semana é apagado.",
@@ -18,7 +18,7 @@ export const programarSemana: Capitulo = {
       ],
       captura: {
         alt: "Lookahead em quadro: cada semana com colunas de segunda a sábado e os itens como post-its coloridos",
-        alvo: { papel: "heading", nome: "Lookahead" },
+        alvo: { papel: "heading", nome: "Próximas semanas (Lookahead)" },
         dispositivo: "computador",
       },
     },
@@ -69,7 +69,7 @@ export const programarSemana: Capitulo = {
       id: "abrir-programacao",
       titulo: "Abra a programação da semana",
       texto: [
-        "No menu lateral, clique em \"Programação\". A lista mostra as semanas da obra, da mais recente para a mais antiga, com a situação de cada uma (Rascunho, Programada, Aguardando encerramento ou Encerrada) e o PPC.",
+        "No menu lateral, clique em \"Plano da semana\". A lista mostra as semanas da obra, da mais recente para a mais antiga, com a situação de cada uma (Rascunho, Programada, Aguardando encerramento ou Encerrada) e o PPC.",
         "Enquanto a semana atual não tem programação (obra nova), o botão em destaque é \"Programar esta semana\"; depois, passa a ser \"Programar próxima semana\". Para outra semana, escolha uma data em \"Data da semana\" e clique em \"Abrir semana\": o app usa a segunda-feira daquela semana.",
       ],
       captura: {

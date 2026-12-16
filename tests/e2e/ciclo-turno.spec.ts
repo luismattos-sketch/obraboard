@@ -45,7 +45,7 @@ test("ciclo completo do turno: planejar, liberar, lançar no campo, fechar e bai
   await page.reload();
   await expect(page.getByRole("button", { name: "Expandir menu" })).toBeVisible();
   await page.getByRole("button", { name: "Expandir menu" }).click();
-  await expect(etapas.getByRole("link", { name: "Programação" })).toBeVisible();
+  await expect(etapas.getByRole("link", { name: "Plano da semana" })).toBeVisible();
 
   // Turno
   await page.getByRole("link", { name: "Novo turno" }).click();
@@ -78,7 +78,7 @@ test("ciclo completo do turno: planejar, liberar, lançar no campo, fechar e bai
   await adicionar("Alvenaria", "20", "m²");
 
   // Liberar e capturar o link
-  await page.getByRole("button", { name: "Liberar para campo" }).click();
+  await page.getByRole("button", { name: "Mandar o link para o campo" }).click();
   await expect(page.getByRole("button", { name: "Copiar link" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Enviar pelo WhatsApp" })).toBeVisible();
   let urlCampo = (await page.locator("p.break-all").textContent())?.trim();
@@ -195,7 +195,10 @@ test("ciclo completo do turno: planejar, liberar, lançar no campo, fechar e bai
     // next dev compila a rota no 1º acesso e recarrega a página aberta; pré-aquecer evita a corrida.
     await page.request.get(`${obraUrl}/analise`);
     await page.goto(obraUrl);
-    await page.getByRole("link", { name: "Análise (PPC)" }).click();
+    // Obra sem semana encerrada: o menu enxuto esconde a etapa até pedir todas.
+    const verTodas = page.getByRole("button", { name: "Ver todas as etapas" });
+    if (await verTodas.isVisible()) await verTodas.click();
+    await page.getByRole("link", { name: "Resultado da semana (PPC)" }).click();
     await page.waitForURL("**/analise");
     const indicadores = page.locator("section[aria-labelledby='titulo-indicadores']");
     await expect(indicadores.getByText("50%").first()).toBeVisible();

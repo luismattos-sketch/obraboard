@@ -100,7 +100,7 @@ export function Restricoes({ itemId, restricoes, hoje, sugestoes }: {
   return (
     <div className="flex w-full flex-col gap-2 border-t border-borda pt-2">
       <div className="flex items-center justify-between">
-        <h3 className="font-semibold">Restrições</h3>
+        <h3 className="font-semibold">O que impede de começar (restrições)</h3>
         <Botao type="button" variante="discreto" aria-expanded onClick={() => setAberto(false)}>Fechar</Botao>
       </div>
       {abertas.length === 0 && <p className="text-sm text-texto-suave">Nenhuma restrição aberta.</p>}

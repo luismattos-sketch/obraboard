@@ -4,6 +4,11 @@ import type { Novidade } from "./tipos";
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-16",
+    texto: "Primeiro uso mais simples: a obra de exemplo abre com \"Comece por aqui (5 minutos)\"; obra nova sem turnos mostra \"Seu primeiro RDO em 3 passos\", sem precisar programar a semana; e as telas falam a língua do campo: \"Plano da semana\", \"Próximas semanas (Lookahead)\", \"Resultado da semana (PPC)\" e \"Mandar o link para o campo\". Até a obra encerrar a primeira semana, o menu mostra só o dia a dia.",
+    href: "/ajuda/primeiros-passos#primeiro-rdo",
+  },
+  {
+    data: "2026-12-16",
     texto: "Obra de exemplo: toda conta nova já vem com a \"Ampliação do Galpão 3\", com duas semanas de dados fictícios para ver PPC, RDOs e quadro funcionando e o turno de hoje liberado para treinar o check-in. Não conta no limite de obras e pode ser apagada pelo botão \"Apagar obra de exemplo\".",
     href: "/ajuda/primeiros-passos#obra-exemplo",
   },

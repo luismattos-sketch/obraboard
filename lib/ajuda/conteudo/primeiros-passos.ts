@@ -19,7 +19,8 @@ export const primeirosPassos: Capitulo = {
       id: "obra-exemplo",
       titulo: "Conheça a obra de exemplo",
       texto: [
-        "Na primeira vez que você entra, o Frentia prepara a \"Ampliação do Galpão 3\", uma obra com dados fictícios e o selo \"Exemplo\". Ela já tem duas semanas encerradas e a semana atual em andamento: abra a Análise (PPC), os RDOs, o Lookahead e o quadro para ver como ficam com números.",
+        "Na primeira vez que você entra, o Frentia prepara a \"Ampliação do Galpão 3\", uma obra com dados fictícios e o selo \"Exemplo\". Ela já tem duas semanas encerradas e a semana atual em andamento. No topo da obra, o cartão \"Comece por aqui (5 minutos)\" leva ao turno de hoje, a um RDO pronto e ao \"Resultado da semana (PPC)\"; vale abrir também as \"Próximas semanas (Lookahead)\" e o quadro para ver como ficam com números.",
+        "Na lista de obras, o botão \"Criar minha obra\" abre a sua obra de verdade quando você quiser.",
         "O turno de hoje da obra de exemplo está liberado para campo e sem lançamentos: use-o para treinar o check-in e o link do responsável no celular.",
         "Ela não conta no limite de obras. Durante o teste grátis dá para lançar nela; depois de assinar, fica só para consulta. A IA não funciona na obra de exemplo, e os PDFs dela saem com a linha \"OBRA DE EXEMPLO — dados fictícios\".",
         "Quando não precisar mais, abra a obra e clique em \"Apagar obra de exemplo\", no fim da página. Ela não volta depois de apagada.",
@@ -48,14 +49,23 @@ export const primeirosPassos: Capitulo = {
       id: "criar-obra",
       titulo: "Crie a obra",
       texto: [
-        "Clique em \"Nova obra\" no seletor de obra do menu lateral (se ainda não houver nenhuma obra, o botão aparece na tela inicial). Preencha o \"Nome da obra\", digite a cidade em \"Cidade (para o clima)\" e escolha-a na lista (é por ela que o RDO registra o clima) e, se quiser, informe o cliente e o endereço.",
-        "Clique em \"Criar obra\". A obra abre e passa a aparecer no menu lateral, com as etapas Programação, Turnos, RDOs e Análise (PPC).",
+        "Clique em \"Nova obra\" no seletor de obra do menu lateral ou no topo da lista de obras (enquanto só houver a obra de exemplo, o botão se chama \"Criar minha obra\"). Preencha o \"Nome da obra\", digite a cidade em \"Cidade (para o clima)\" e escolha-a na lista (é por ela que o RDO registra o clima) e, se quiser, informe o cliente e o endereço.",
+        "Clique em \"Criar obra\". A obra abre e passa a aparecer no menu lateral. No começo o menu mostra só o dia a dia (\"Plano da semana\", \"Turnos\" e \"RDOs\"); \"Próximas semanas (Lookahead)\" e \"Resultado da semana (PPC)\" aparecem em \"Ver todas as etapas\" e ficam fixos depois que a obra encerra a primeira semana.",
       ],
       captura: {
         alt: "Formulário de nova obra com nome, cliente e endereço",
         alvo: { papel: "button", nome: "Criar obra" },
         dispositivo: "computador",
       },
+    },
+    {
+      id: "primeiro-rdo",
+      titulo: "Faça o primeiro RDO sem programar a semana",
+      texto: [
+        "Numa obra nova, sem turnos, a página da obra mostra \"Seu primeiro RDO em 3 passos\": crie o turno de hoje, escreva as atividades do dia e quem comanda cada uma, e mande o link para o campo. No fim do dia, confira o que foi feito, e o RDO sai pronto.",
+        "Clique em \"Começar o turno de hoje\". Se não souber a meta de uma atividade, use \"Não sei a meta: usar 1 serviço\" no formulário. Quem prefere o método completo clica em \"Prefiro programar a semana primeiro\".",
+      ],
+      dica: "Depois que a primeira semana estiver programada ou o primeiro turno existir, o cartão dá lugar ao \"Roteiro da semana\".",
     },
     {
       id: "responsaveis",
