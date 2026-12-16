@@ -3,6 +3,11 @@ import type { Novidade } from "./tipos";
 
 export const NOVIDADES: Novidade[] = [
   {
+    data: "2026-12-15",
+    texto: "Troca de plano: subir vale na hora e a diferença dos dias que faltam entra na próxima cobrança; descer passa a valer na próxima cobrança. A página Assinatura mostra quanto vem na próxima cobrança e pede confirmação antes de trocar.",
+    href: "/ajuda/primeiros-passos#assinatura",
+  },
+  {
     data: "2026-12-03",
     texto: "Assinatura pelo app: escolha 1, até 3 ou até 5 obras, mensal ou anual, e pague no cartão pela página do Mercado Pago. A conta libera sozinha; trocar de plano e cancelar ficam em Minha empresa, página Assinatura.",
     href: "/ajuda/primeiros-passos#assinatura",
