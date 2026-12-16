@@ -223,7 +223,7 @@ test("capturas do manual", async ({ browser, page: pl, request }) => {
   await pl.reload();
   await fotografar(pl, "check-in", "efetivo");
   await fotografar(pl, "check-in", "liberar");
-  await pl.getByRole("button", { name: "Liberar para campo" }).click();
+  await pl.getByRole("button", { name: "Mandar o link para o campo" }).click();
   await expect(pl.getByRole("button", { name: "Copiar link" })).toBeVisible();
   await fotografar(pl, "check-in", "enviar-link");
   const { data: t } = await c.from("turnos").select("token_campo").eq("id", turnoId).single();

@@ -45,7 +45,7 @@ export const quadroTv: Capitulo = {
       texto: [
         "No check-out, o topo do quadro mostra o resumo do turno. O anel diz quantas atividades programadas já foram concluídas, com o farol: verde a partir de 80%, amarelo de 60% a 79% e vermelho abaixo de 60%. Ao lado, quantas estão concluídas, em andamento e não iniciadas.",
         "As barras comparam o \"Tempo do turno\" (quanto do horário previsto já passou) com o \"Avanço do dia\" (quanto as atividades andaram, em média). Se o avanço fica mais de 15 pontos atrás do tempo, aparece \"⚠ abaixo do ritmo\": é a hora de agir. Com o turno fechado, fica o \"Resultado final\".",
-        "\"Aderência da obra\" soma todos os turnos fechados desde o início. O PPC dia a dia fica na Análise (PPC).",
+        "\"Aderência da obra\" soma todos os turnos fechados desde o início. O PPC dia a dia fica no \"Resultado da semana (PPC)\".",
       ],
       captura: {
         alt: "Resumo do turno com o anel de concluídas, as barras de tempo e avanço e a aderência da obra",

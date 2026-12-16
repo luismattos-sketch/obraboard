@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { lerPaginado } from "@/lib/dominio/paginacao";
 import { falha, ok, type Resultado } from "./resultado";
 import { ERRO_LIMITE_OBRAS, erroBanco } from "./mensagens";
 import type { Janela } from "@/lib/dominio/efetivoHH";
@@ -179,4 +180,11 @@ export async function obraEhExemplo(c: SupabaseClient, obraId: string): Promise<
     return false;
   }
   return data?.exemplo === true;
+}
+
+/** Obras (do usuário, pela RLS) que já encerraram ao menos uma semana: o menu deixa de ser o enxuto do primeiro uso. */
+export async function obrasComSemanaEncerrada(cliente: SupabaseClient): Promise<Set<string>> {
+  const linhas = await lerPaginado((de, ate) =>
+    cliente.from("semanas").select("id, obra_id").eq("status", "encerrada").order("id").range(de, ate));
+  return new Set(linhas.map((s) => s.obra_id as string));
 }

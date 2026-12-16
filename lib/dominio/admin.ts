@@ -19,10 +19,22 @@ export function novoTesteAte(atual: string, agora: Date, dias: number): string {
 export type UsuarioBruto = { id: string; email: string; criado_em: string; ultimo_login: string | null };
 export type EmpresaBruta = DadosConta & {
   id: string; nome: string; criado_em: string; user_id: string; obras_abertas: number; ultimo_uso: string | null;
+  /** Obra de exemplo (7.4): já existe, vai ser gerada na próxima entrada, ou a conta não tem. */
+  exemplo?: EstadoExemplo;
 };
+/** Obra de exemplo de uma conta: "tem" (existe), "pendente" (gera na próxima entrada em /obras), "nao". */
+export type EstadoExemplo = "tem" | "pendente" | "nao";
+
+/** Estado da obra de exemplo a partir da marca na empresa e da existência da obra. */
+export function estadoExemplo(geradoEm: string | null, temObra: boolean): EstadoExemplo {
+  if (temObra) return "tem";
+  return geradoEm === null ? "pendente" : "nao";
+}
+
 export type ContaAdmin = {
   userId: string; email: string; empresaId: string | null; empresa: string; cadastro: string;
   ultimoLogin: string | null; ultimoUso: string | null; obrasAbertas: number; situacao: SituacaoConta | null; cortesia: boolean;
+  exemplo: EstadoExemplo;
 };
 
 export function montarContas(usuarios: UsuarioBruto[], empresas: EmpresaBruta[], agora: Date): ContaAdmin[] {
@@ -34,6 +46,7 @@ export function montarContas(usuarios: UsuarioBruto[], empresas: EmpresaBruta[],
         userId: u.id, email: u.email, empresaId: e?.id ?? null, empresa: e?.nome || "(sem empresa)",
         cadastro: u.criado_em, ultimoLogin: u.ultimo_login, ultimoUso: e?.ultimo_uso ?? null,
         obrasAbertas: e?.obras_abertas ?? 0, situacao: e ? situacaoConta(e, agora) : null, cortesia: e?.cortesia ?? false,
+        exemplo: e?.exemplo ?? "nao",
       };
     })
     .sort((a, b) => Date.parse(b.cadastro) - Date.parse(a.cadastro));

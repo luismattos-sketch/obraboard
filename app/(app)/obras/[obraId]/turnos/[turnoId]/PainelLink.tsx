@@ -67,9 +67,9 @@ export function PainelLink({ turnoId, obraNome, data, periodo, status, tokenAtua
       <form action={liberar} className="flex flex-col gap-2">
         <input type="hidden" name="turno_id" value={turnoId} />
         <Botao type="submit" carregando={liberando}>
-          Liberar para campo
+          Mandar o link para o campo
         </Botao>
-        <p className="text-sm text-texto-suave">Ao liberar, o check-in fica registrado.</p>
+        <p className="text-sm text-texto-suave">Ao mandar, fica registrado que o plano do dia foi conferido antes de começar (check-in).</p>
         {estadoLiberar && !estadoLiberar.ok && <Aviso tom="alerta">{estadoLiberar.erro}</Aviso>}
       </form>
     );

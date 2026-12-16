@@ -76,7 +76,7 @@ export default async function AnalisePage({
             ← {obra.nome}
           </Link>
           <div className="flex items-start justify-between gap-2">
-            <h1 className="text-titulo font-semibold text-primaria">Análise (PPC)</h1>
+            <h1 className="text-titulo font-semibold text-primaria">Resultado da semana (PPC)</h1>
             <BotaoAjuda tela="analise" />
           </div>
         </div>

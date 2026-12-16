@@ -38,12 +38,15 @@ export function FormAtividade({ turnoId, atividade, acao, aoCancelar, obraId, re
       ? atividade.equipe.map((e) => ({ funcao: e.funcao, quantidade: String(e.quantidade) }))
       : [LINHA_VAZIA],
   );
+  // Primeiro uso: quem não sabe a meta preenche "1 serviço" com um toque (remonta só quantidade e unidade).
+  const [semMeta, setSemMeta] = useState<{ n: number; envio: number } | null>(null);
   const comEquipe = !atividade && obraId !== undefined && responsaveis !== undefined;
   const [estado, action, pendente] = useActionState<EstadoAcao, FormData>(acao ?? adicionarAtividadeAcao, null);
   const falhou = estado && !estado.ok ? estado : null;
   const erro = falhou && !falhou.campos ? falhou.erro : null;
   const campos = falhou?.campos;
   const v = falhou?.valores;
+  const usarSemMeta = semMeta !== null && semMeta.envio === (falhou?.envio ?? 0);
   const inicial = {
     descricao: v?.descricao ?? atividade?.descricao ?? "",
     local: v?.local ?? atividade?.local ?? "",
@@ -58,10 +61,15 @@ export function FormAtividade({ turnoId, atividade, acao, aoCancelar, obraId, re
       <div key={falhou?.envio ?? 0} className="flex flex-col gap-3">
         <Campo rotulo="Descrição" name="descricao" maxLength={200} defaultValue={inicial.descricao} erro={campos?.descricao} />
         <Campo rotulo="Local (opcional)" name="local" maxLength={100} defaultValue={inicial.local} erro={campos?.local} />
-        <div className="grid grid-cols-2 gap-3">
-          <Campo rotulo="Quantidade" name="qtd_planejada" inputMode="decimal" defaultValue={inicial.qtd} erro={campos?.qtd_planejada} />
-          <Campo rotulo="Unidade" name="unidade" placeholder="m², m³, un" maxLength={20} defaultValue={inicial.unidade} erro={campos?.unidade} />
+        <div key={semMeta?.n ?? 0} className="grid grid-cols-2 gap-3">
+          <Campo rotulo="Quantidade" name="qtd_planejada" inputMode="decimal" defaultValue={usarSemMeta ? "1" : inicial.qtd} erro={campos?.qtd_planejada} />
+          <Campo rotulo="Unidade" name="unidade" placeholder="m², m³, un" maxLength={20} defaultValue={usarSemMeta ? "serviço" : inicial.unidade} erro={campos?.unidade} />
         </div>
+        {!atividade && (
+          <button type="button" onClick={() => setSemMeta((m) => ({ n: (m?.n ?? 0) + 1, envio: falhou?.envio ?? 0 }))} className="-mt-1 self-start text-sm text-operacional underline">
+            Não sei a meta: usar 1 serviço
+          </button>
+        )}
       </div>
       {comEquipe && (
         <>

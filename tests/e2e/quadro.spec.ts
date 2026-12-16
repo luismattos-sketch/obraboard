@@ -90,7 +90,7 @@ test("quadro: responsáveis, check-in, link de campo por nome e quadro público"
 
   // Liberar para campo
   await page.goto(turnoUrl);
-  await page.getByRole("button", { name: "Liberar para campo" }).click();
+  await page.getByRole("button", { name: "Mandar o link para o campo" }).click();
   await expect(page.getByRole("button", { name: "Copiar link" })).toBeVisible();
   const urlCampo = (await page.locator("p.break-all").textContent())!.trim();
 

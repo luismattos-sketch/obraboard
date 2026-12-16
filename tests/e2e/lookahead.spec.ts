@@ -39,7 +39,11 @@ test("lookahead: importar CSV, reimportar, item manual e levar para a semana", a
   await page.getByRole("button", { name: "Criar obra" }).click();
   await expect(page.getByRole("heading", { name: "Obra Lookahead E2E" })).toBeVisible();
 
-  await page.getByRole("complementary", { name: "Menu" }).getByRole("link", { name: "Lookahead", exact: true }).click();
+  // Obra nova: o menu enxuto mostra o dia a dia; as outras etapas aparecem em "Ver todas as etapas".
+  const menu = page.getByRole("complementary", { name: "Menu" });
+  await expect(menu.getByRole("link", { name: "Próximas semanas (Lookahead)" })).toHaveCount(0);
+  await menu.getByRole("button", { name: "Ver todas as etapas" }).click();
+  await menu.getByRole("link", { name: "Próximas semanas (Lookahead)", exact: true }).click();
   await page.waitForURL("**/lookahead");
   await expect(page.getByText("Nenhum cronograma importado")).toBeVisible();
 
@@ -135,8 +139,8 @@ test("lookahead: importar CSV, reimportar, item manual e levar para a semana", a
   await page.goto(page.url().replace(/\/lookahead.*/, ""));
   const roteiro = page.getByRole("heading", { name: /Roteiro da semana/ }).locator("xpath=ancestor::*[contains(@class,'flex-col')][1]");
   await expect(page.getByRole("heading", { name: /Roteiro da semana/ })).toBeVisible();
-  await expect(roteiro.getByText("Olhar o Lookahead")).toBeVisible();
-  await expect(roteiro.getByText("1 restrição aberta")).toBeVisible();
+  await expect(roteiro.getByText("Olhar as próximas semanas (Lookahead)")).toBeVisible();
+  await expect(roteiro.getByText("1 impedimento aberto (restrições)")).toBeVisible();
   await page.getByRole("link", { name: "Abrir pauta da reunião" }).click();
   await expect(page.getByRole("heading", { name: "Pauta da reunião" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Carlos" })).toBeVisible();

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ehAdmin, montarContas, novoTesteAte, resumoContas, rotuloSituacao, rotuloUltimoUso, type EmpresaBruta, type UsuarioBruto } from "@/lib/dominio/admin";
+import { ehAdmin, estadoExemplo, montarContas, novoTesteAte, resumoContas, rotuloSituacao, rotuloUltimoUso, type EmpresaBruta, type UsuarioBruto } from "@/lib/dominio/admin";
 
 const AGORA = new Date("2026-12-10T12:00:00Z");
 const dia = (d: number) => new Date(AGORA.getTime() + d * 86_400_000).toISOString();
@@ -86,5 +86,17 @@ describe("rótulos", () => {
     expect(rotuloUltimoUso(dia(-0.2), AGORA)).toBe("hoje");
     expect(rotuloUltimoUso(dia(-1.2), AGORA)).toBe("ontem");
     expect(rotuloUltimoUso(dia(-5.5), AGORA)).toBe("há 5 dias");
+  });
+});
+
+describe("estadoExemplo", () => {
+  it("tem, pendente (gera na próxima entrada) ou não tem", () => {
+    expect(estadoExemplo("2026-12-15T00:00:00Z", true)).toBe("tem");
+    expect(estadoExemplo(null, false)).toBe("pendente");
+    expect(estadoExemplo("2026-12-15T00:00:00Z", false)).toBe("nao");
+  });
+  it("conta sem o dado fica como sem exemplo", () => {
+    const [c] = montarContas([usuario("u", -5)], [empresa("u", -5)], AGORA);
+    expect(c.exemplo).toBe("nao");
   });
 });

@@ -23,7 +23,7 @@ export const FLUXOGRAMA: FaseFluxo[] = [
           href: "/ajuda/metodo-lps#reuniao",
         },
         {
-          rotulo: "Olhar o Lookahead",
+          rotulo: "Olhar as próximas semanas",
           detalhe: "cronograma ou itens à mão",
           ator: "planejador",
           href: "/ajuda/programar-semana#lookahead",
@@ -44,7 +44,7 @@ export const FLUXOGRAMA: FaseFluxo[] = [
       [
         { rotulo: "Novo turno", detalhe: "traz as atividades do dia", ator: "planejador", href: "/ajuda/check-in#novo-turno" },
         { rotulo: "Check-in", detalhe: "confirmar atividades e equipes", ator: "planejador", href: "/ajuda/check-in#efetivo" },
-        { rotulo: "Liberar para campo", detalhe: "envia o link", ator: "planejador", href: "/ajuda/check-in#liberar" },
+        { rotulo: "Mandar o link para o campo", detalhe: "registra o check-in", ator: "planejador", href: "/ajuda/check-in#liberar" },
         { rotulo: "TV: check-in", detalhe: "até a 1ª equipe iniciar", ator: "tv", href: "/ajuda/quadro-tv#visoes" },
       ],
       [
@@ -70,7 +70,7 @@ export const FLUXOGRAMA: FaseFluxo[] = [
         { rotulo: "Encerrar a semana", detalhe: "causas do que não cumpriu", ator: "planejador", href: "/ajuda/encerrar-semana#encerrar" },
         { rotulo: "Ciência do cliente", detalhe: "link dos extras ao fiscal", ator: "planejador", href: "/ajuda/encerrar-semana#ciencia-extras" },
         { rotulo: "Relatório da Obra", detalhe: "PDF da semana, mês ou obra", ator: "planejador", href: "/ajuda/fechar-turno#relatorio-obra" },
-        { rotulo: "Análise (PPC)", detalhe: "% cumprido e causas", ator: "planejador", href: "/ajuda/encerrar-semana#analise" },
+        { rotulo: "Resultado da semana", detalhe: "% do plano cumprido (PPC) e causas", ator: "planejador", href: "/ajuda/encerrar-semana#analise" },
       ],
     ],
     nota: "Depois, volte para \"Programar a semana\" seguinte.",

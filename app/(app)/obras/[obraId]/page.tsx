@@ -22,6 +22,7 @@ import { ApagarExemplo } from "./ApagarExemplo";
 import { semanasDeCiencia } from "@/lib/db/ciencia";
 import { hojeSaoPaulo } from "@/lib/dominio/entrada";
 import { RoteiroSemana } from "@/components/obra/RoteiroSemana";
+import { ComeceAqui, PrimeiroRdo } from "@/components/obra/PrimeirosPassos";
 import { obterSemana, resumoSemanaAnterior } from "@/lib/db/programacao";
 import { listarRestricoesDaObra } from "@/lib/db/restricoes";
 import { inicioDaSemana } from "@/lib/dominio/analise";
@@ -49,12 +50,13 @@ export default async function ObraPage({ params }: { params: Promise<{ obraId: s
   const atual = inicioDaSemana(hoje);
   const proximaInicio = somarDias(atual, 7);
   // Falhas aqui não derrubam a página da obra: o passo correspondente só fica sem o dado.
-  const [anterior, resumoAnterior, proxima, restricoes, itensAtivos] = await Promise.all([
+  const [anterior, resumoAnterior, proxima, restricoes, itensAtivos, semanaAtual] = await Promise.all([
     obterSemana(supabase, obraId, somarDias(atual, -7)).catch(() => null),
     resumoSemanaAnterior(supabase, { obra_id: obraId, inicio: atual }).catch(() => null),
     obterSemana(supabase, obraId, proximaInicio).catch(() => null),
     listarRestricoesDaObra(supabase, obraId).catch(() => new Map()),
     listarItensCronograma(supabase, obraId).catch(() => []),
+    obterSemana(supabase, obraId, atual).catch(() => null),
   ]);
   const passos = passosDoRoteiro({
     obraId, hoje, proximaInicio,
@@ -63,6 +65,9 @@ export default async function ObraPage({ params }: { params: Promise<{ obraId: s
     restricoes: resumoRestricoes(restricoesDeItensAtivos(restricoes, new Set(itensAtivos.map((i) => i.id))), hoje),
     turnosHoje: turnos.filter((t) => t.data === hoje).map((t) => ({ id: t.id, status: t.status, periodo: t.periodo })),
   });
+  // Primeiro uso: obra real sem turnos e sem semana programada ganha o caminho curto (turno de hoje) no lugar do roteiro do método.
+  const primeiroUso = !obra.exemplo && turnos.length === 0 && !anterior && !semanaAtual && !proxima;
+  const turnoHoje = turnos.find((t) => t.data === hoje) ?? null;
   const tituloSemana = `${formatarData(atual).slice(0, 5)} a ${formatarData(somarDias(atual, 6)).slice(0, 5)}`;
 
   return (
@@ -83,26 +88,22 @@ export default async function ObraPage({ params }: { params: Promise<{ obraId: s
           ) : (
             <a href="#link-quadro" className={classesBotao("secundario")}>Quadro</a>
           )}
-          {turnos.length === 0 ? (
-            <Link href={`/obras/${obra.id}/programacao`} className={classesBotao()}>Programar semana</Link>
-          ) : (
+          {!primeiroUso && (
             <Link href={`/obras/${obra.id}/turnos/novo`} className={classesBotao()}>Novo turno</Link>
           )}
         </div>
       </div>
 
-      <RoteiroSemana obraId={obra.id} titulo={tituloSemana} passos={passos} />
+      {obra.exemplo && <ComeceAqui obraId={obra.id} turnoHojeId={turnoHoje?.id ?? null} />}
 
-      {turnos.length === 0 ? (
-        <Cartao>
-          <p className="text-texto-suave">
-            Nenhum turno ainda. Comece pela <Link href={`/obras/${obra.id}/programacao`} className="text-operacional underline">Programação</Link>:
-            com a semana programada, cada turno novo já vem com as atividades do dia. Se preferir, crie um{" "}
-            <Link href={`/obras/${obra.id}/turnos/novo`} className="text-operacional underline">Novo turno</Link> direto.
-          </p>
-        </Cartao>
+      {primeiroUso ? (
+        <PrimeiroRdo obraId={obra.id} />
       ) : (
-        <ul className="flex flex-col gap-3">
+        <RoteiroSemana obraId={obra.id} titulo={tituloSemana} passos={passos} />
+      )}
+
+      {turnos.length > 0 && (
+        <ul id="turnos" className="flex flex-col gap-3">
           {turnos.map((t) => {
             const pct = t.status === "planejado" ? null : percentualCumprimento(t.atividades);
             return (

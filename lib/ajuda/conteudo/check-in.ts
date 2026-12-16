@@ -54,12 +54,12 @@ export const checkIn: Capitulo = {
       id: "liberar",
       titulo: "Libere o turno ao campo",
       texto: [
-        "Com tudo conferido, clique em \"Liberar para campo\". O quadro continua em \"CHECK-IN\" até a primeira equipe iniciar.",
+        "Com tudo conferido, clique em \"Mandar o link para o campo\". O quadro continua em \"CHECK-IN\" até a primeira equipe iniciar.",
         "Use \"Ver quadro\" para abrir o quadro do turno, o mesmo da TV.",
       ],
       captura: {
-        alt: "Turno pronto para liberar, com o botão Liberar para campo",
-        alvo: { papel: "button", nome: "Liberar para campo" },
+        alt: "Turno pronto para liberar, com o botão Mandar o link para o campo",
+        alvo: { papel: "button", nome: "Mandar o link para o campo" },
         dispositivo: "computador",
       },
     },

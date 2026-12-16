@@ -6,11 +6,12 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { sair } from "@/app/(publico)/auth-acoes";
 import {
-  caminhoAoTrocarObra, caminhoEtapa, COOKIE_MENU, ETAPAS, etapaDoCaminho, iniciais, naAjuda, obraIdDoCaminho, type Etapa,
+  caminhoAoTrocarObra, caminhoEtapa, COOKIE_MENU, ETAPAS, etapaDoCaminho, etapasVisiveis, iniciais, naAjuda, obraIdDoCaminho, type Etapa,
 } from "@/lib/dominio/navegacao";
 
 type Props = {
-  obras: { id: string; nome: string }[];
+  /** `completa`: já encerrou uma semana (ou é a de exemplo); obra nova mostra o menu enxuto. */
+  obras: { id: string; nome: string; completa?: boolean }[];
   nome: string;
   /** Mostra o link "Administração" (só a conta administradora). */
   admin?: boolean;
@@ -64,6 +65,10 @@ export function MenuLateral({ obras, nome, admin = false, recolhidoInicial, chil
   const emAjuda = naAjuda(caminho);
   const naEmpresa = caminho === "/empresa";
   const naAdmin = caminho === "/admin";
+  const [verTodas, setVerTodas] = useState(false);
+  const completa = obras.find((o) => o.id === obraAtiva)?.completa ?? true;
+  const visiveis = etapasVisiveis(completa, etapaAtiva, verTodas);
+  const escondidas = ETAPAS.length - visiveis.length;
 
   useEffect(() => {
     if (!aberto) return;
@@ -127,7 +132,7 @@ export function MenuLateral({ obras, nome, admin = false, recolhidoInicial, chil
         <nav aria-label="Etapas da obra" className="min-h-0 flex-1 overflow-y-auto px-3 py-2">
           {obraAtiva ? (
             <ol className={`flex flex-col gap-0.5 ${recolhido ? "md:items-center" : ""}`}>
-              {ETAPAS.map((e, i) => {
+              {ETAPAS.filter((e) => visiveis.includes(e.id)).map((e, i) => {
                 const ativa = e.id === etapaAtiva;
                 return (
                   <li key={e.id}>
@@ -145,6 +150,14 @@ export function MenuLateral({ obras, nome, admin = false, recolhidoInicial, chil
                   </li>
                 );
               })}
+              {escondidas > 0 && (
+                <li className={recolhido ? "md:hidden" : ""}>
+                  <button type="button" onClick={() => setVerTodas(true)}
+                    className={`flex min-h-11 items-center px-3 text-left text-sm text-operacional underline ${foco}`}>
+                    Ver todas as etapas
+                  </button>
+                </li>
+              )}
             </ol>
           ) : (
             <p className={`px-3 py-2 text-sm text-texto-suave ${recolhido ? "md:hidden" : ""}`}>
