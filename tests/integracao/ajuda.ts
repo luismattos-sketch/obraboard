@@ -19,8 +19,13 @@ export function criarClienteAnon(): SupabaseClient {
   );
 }
 
-/** `cortesia` (padrão) deixa a empresa sem limite de obras; testes da 7.1 passam `false`. */
-export async function criarUsuarioTeste({ cortesia = true, email: emailFixo }: { cortesia?: boolean; email?: string } = {}): Promise<UsuarioTeste> {
+/**
+ * `cortesia` (padrão) deixa a empresa sem limite de obras; testes da 7.1 passam `false`.
+ * `exemplo: true` deixa a empresa como conta nova (ganha a obra de exemplo na 1ª entrada em /obras); padrão: já gerada.
+ */
+export async function criarUsuarioTeste(
+  { cortesia = true, email: emailFixo, exemplo = false }: { cortesia?: boolean; email?: string; exemplo?: boolean } = {},
+): Promise<UsuarioTeste> {
   const admin = criarClienteAdmin();
   const sufixo = crypto.randomUUID().slice(0, 12);
   const email = emailFixo ?? `teste+${sufixo}@frentia.test`;
@@ -37,7 +42,11 @@ export async function criarUsuarioTeste({ cortesia = true, email: emailFixo }: {
   try {
     const { data: emp, error: ee } = await admin
       .from("empresas")
-      .insert({ nome: `Empresa teste ${sufixo}`, ...(cortesia ? { cortesia: true } : {}) })
+      .insert({
+        nome: `Empresa teste ${sufixo}`,
+        ...(cortesia ? { cortesia: true } : {}),
+        ...(exemplo ? {} : { exemplo_gerado_em: new Date().toISOString() }),
+      })
       .select("id")
       .single();
     if (ee || !emp) throw new Error(`empresa: ${ee?.message}`);

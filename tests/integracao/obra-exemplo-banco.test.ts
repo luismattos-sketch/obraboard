@@ -13,7 +13,7 @@ describe.skipIf(!ligado)("obra de exemplo no banco (7.4)", () => {
     u = undefined;
   });
 
-  const conta = async () => (u = await criarUsuarioTeste({ cortesia: false }));
+  const conta = async () => (u = await criarUsuarioTeste({ cortesia: false, exemplo: true }));
   const obraReal = async (x: UsuarioTeste, nome: string) => {
     const r = await x.cliente.from("obras").insert({ empresa_id: x.empresaId, nome }).select("id").single();
     expect(r.error).toBeNull();

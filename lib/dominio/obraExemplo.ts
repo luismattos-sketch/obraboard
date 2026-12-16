@@ -62,8 +62,11 @@ export function planoExemplo(hoje: string): PlanoExemplo {
 const FICAM_PARA_TRAS: Record<0 | 1 | 2, number[]> = { 0: [3], 1: [1, 2], 2: [] };
 const RITMO_ATRASADO = [0.2, 0.2, 0.15, 0.1, 0.1];
 
-/** Quanto foi feito no `turno`-ésimo turno da semana (0 = segunda). Atividade em dia faz 1/5 da meta por dia. */
-export function realizadoExemplo(semana: 0 | 1 | 2, atividade: number, turno: number, meta: number): number {
-  const fracao = FICAM_PARA_TRAS[semana].includes(atividade) ? (RITMO_ATRASADO[turno] ?? 0.1) : 0.2;
+/**
+ * Quanto foi feito no `turno`-ésimo turno da semana (0 = segunda). Atividade em dia faz meta/`diasProgramados`
+ * por dia (6 quando a semana atual inclui o fim de semana de hoje, para sobrar meta para o turno de hoje).
+ */
+export function realizadoExemplo(semana: 0 | 1 | 2, atividade: number, turno: number, meta: number, diasProgramados = 5): number {
+  const fracao = FICAM_PARA_TRAS[semana].includes(atividade) ? (RITMO_ATRASADO[turno] ?? 0.1) : 1 / diasProgramados;
   return Math.round(meta * fracao * 10) / 10;
 }

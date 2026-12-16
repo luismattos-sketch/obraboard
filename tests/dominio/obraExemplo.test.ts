@@ -49,6 +49,16 @@ describe("obra de exemplo — datas", () => {
 });
 
 describe("obra de exemplo — números", () => {
+  it("domingo: os dias já fechados não esgotam a meta (sobra para o turno de hoje)", () => {
+    const s = planoExemplo("2026-12-20").semanas[2];
+    const fechados = s.turnos.filter((t) => t.fechar).length;
+    for (const [i, a] of ATIVIDADES_EXEMPLO.entries()) {
+      let feito = 0;
+      for (let d = 0; d < fechados; d++) feito += realizadoExemplo(2, i, d, a.meta, s.dias.length);
+      expect(feito).toBeLessThan(a.meta);
+    }
+  });
+
   it("primeira semana com PPC entre 70% e 90%", () => {
     const ppc = ppcDa(0);
     expect(ppc).toBeGreaterThanOrEqual(0.7);
