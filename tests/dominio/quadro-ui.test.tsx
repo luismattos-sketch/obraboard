@@ -171,3 +171,43 @@ describe("Quadro: resumo do clima", () => {
     expect(h).not.toContain('aria-label="Clima"');
   });
 });
+
+describe("Quadro: confirmação da equipe no check-in", () => {
+  const entrada = (): EntradaQuadro => ({
+    ...base("planejado"),
+    responsaveis: [{ id: "a", nome: "Alberto", ativo: true }, { id: "l", nome: "Luis", ativo: true }],
+    atividades: [
+      { id: "1", ordem: 0, descricao: "Passagem de cabos elétricos", local: null, unidade: "m", qtd_planejada: 20, qtd_realizada: null, causa: null,
+        programada: true, responsavel_id: "a", equipe: [{ funcao: "Eletricista", quantidade: 4 }] },
+      { id: "2", ordem: 1, descricao: "Demolição das paredes", local: null, unidade: "unidades", qtd_planejada: 4, qtd_realizada: null, causa: null,
+        programada: true, responsavel_id: "l", equipe: [{ funcao: "Pedreiro", quantidade: 4 }, { funcao: "Servente", quantidade: 2 }] },
+      { id: "3", ordem: 2, descricao: "Limpeza", local: null, unidade: "serviço", qtd_planejada: 1, qtd_realizada: null, causa: null,
+        programada: true, responsavel_id: "l", equipe: [{ funcao: "servente", quantidade: 2 }] },
+    ],
+    efetivo: [
+      { funcao: "Pedreiro", quantidade: 4, responsavel_id: "l", em: "2026-12-16T14:22:05Z" },
+      { funcao: "Servente", quantidade: 2, responsavel_id: "l", em: "2026-12-16T14:22:05Z" },
+    ],
+  });
+  const h = () => renderToStaticMarkup(<Quadro modelo={montarQuadro(entrada())} visao="checkin" />);
+
+  it("quem não confirmou: aguardando, com o previsto; sem 'Efetivo não informado'", () => {
+    expect(h()).toContain("Aguardando confirmação");
+    expect(h()).toContain("Previsto: 4 Eletricistas");
+    expect(h()).not.toContain("Efetivo não informado");
+  });
+  it("quem confirmou: hora em Brasília, equipe confirmada e o que falta", () => {
+    expect(h()).toContain("✓ Confirmado às 11h22");
+    expect(h()).toContain("Equipe confirmada: 4 Pedreiros e 2 Serventes");
+    expect(h()).toContain("Faltam 2 Serventes para o previsto");
+  });
+  it("atividades uma embaixo da outra (sem duas colunas)", () => {
+    expect(h()).not.toContain("lg:grid-cols-2");
+  });
+  it("foto antiga sem hora: só 'Confirmado'", () => {
+    const e = entrada();
+    e.efetivo = e.efetivo.map((x) => ({ funcao: x.funcao, quantidade: x.quantidade, responsavel_id: x.responsavel_id }));
+    const t = renderToStaticMarkup(<Quadro modelo={montarQuadro(e)} visao="checkin" />);
+    expect(t).toContain("✓ Confirmado<");
+  });
+});

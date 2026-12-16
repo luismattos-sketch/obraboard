@@ -24,7 +24,8 @@ export const quadroTv: Capitulo = {
       titulo: "Check-in e check-out no mesmo quadro",
       texto: [
         "Os dois rituais acontecem no mesmo quadro. O selo na barra azul mostra a fase: \"CHECK-IN\" enquanto nenhuma equipe iniciou, \"CHECK-OUT\" a partir da primeira equipe que toca \"Iniciar turno\" (ou do primeiro lançamento). Não há botões para trocar de visão nem para editar.",
-        "No check-in, o quadro mostra o que cada equipe vai fazer, a quantidade planejada e o efetivo. Atividade fora da programação aparece com o selo \"EXTRA\".",
+        "No check-in, o quadro mostra o que cada equipe vai fazer, uma atividade embaixo da outra, com a quantidade planejada. Atividade fora da programação aparece com o selo \"EXTRA\".",
+        "Ao lado do nome de cada responsável aparece se a equipe já foi confirmada: \"Confirmado às 11h22\", em verde, com a \"Equipe confirmada\" logo abaixo; ou \"Aguardando confirmação\", em laranja, com a equipe prevista em cinza. Quando a equipe confirmada não cobre o previsto das atividades, o quadro avisa o que falta, por exemplo \"Faltam 2 serventes para o previsto\".",
         "No check-out: realizado sobre planejado, barra de cor, a causa e a observação quando há, e por equipe \"x de y programadas\", pessoas e HH.",
         "No check-out, as equipes que mais precisam de ajuda vêm primeiro: quem está com parada em aberto e, depois, quem tem o menor percentual concluído. A causa aparece em letra maior: \"Causa externa\" (fora do controle da equipe) em marrom e \"Causa interna\" em vermelho. Quem passou da meta ganha o selo \"▲ acima da meta\".",
         "Empréstimo de efetivo aparece dos dois lados: \"+2 Mecânico (de Fernando…)\" em quem recebeu e \"−2 Mecânico (para Francisco…)\" em quem cedeu. No cabeçalho, \"Atualizado HH:MM\" mostra a hora da última atualização.",

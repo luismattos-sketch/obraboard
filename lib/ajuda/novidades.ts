@@ -4,6 +4,11 @@ import type { Novidade } from "./tipos";
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-16",
+    texto: "Quadro do check-in mais claro: cada responsável mostra \"Confirmado às ...\" ou \"Aguardando confirmação\" (com a equipe prevista), a equipe confirmada vem escrita por extenso, o quadro avisa quando falta gente para o previsto e as atividades ficam uma embaixo da outra.",
+    href: "/ajuda/quadro-tv#visoes",
+  },
+  {
+    data: "2026-12-16",
     texto: "Assistente \"O que fazer agora?\": em qualquer tela, ele pergunta o que você quer fazer (tirar o RDO de hoje, importar o cronograma, planejar a semana ou fechar a semana) e leva passo a passo, marcando sozinho o que já foi feito. No celular, o passo da vez fica numa faixa de um toque no pé da tela.",
     href: "/ajuda/primeiros-passos#assistente",
   },

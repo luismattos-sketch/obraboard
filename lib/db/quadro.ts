@@ -60,7 +60,10 @@ export async function entradaDoTurno(c: SupabaseClient, turnoId: string): Promis
   }));
   const efetivo: EntradaQuadro["efetivo"] = [...(t.efetivo ?? [])]
     .sort((x, y) => String(x.created_at).localeCompare(String(y.created_at)) || String(x.id).localeCompare(String(y.id)))
-    .map((e) => ({ funcao: e.funcao as string, quantidade: Number(e.quantidade), responsavel_id: (e.responsavel_id as string | null) ?? null }));
+    .map((e) => ({
+      funcao: e.funcao as string, quantidade: Number(e.quantidade), responsavel_id: (e.responsavel_id as string | null) ?? null,
+      em: (e.created_at as string | null) ?? null,
+    }));
 
   const ocorrencias = lerOcorrencias(t.efetivo_ocorrencias);
   const ids = [

@@ -61,6 +61,44 @@ function Recebidos({ r, nome }: { r: ResumoEquipe; nome: (id: string | null) => 
   );
 }
 
+const listaEquipe = (l: { funcao: string; quantidade: number }[]) => {
+  const itens = l.map((e) => pessoas(e.quantidade, e.funcao));
+  return itens.length <= 1 ? itens.join("") : `${itens.slice(0, -1).join(", ")} e ${itens[itens.length - 1]}`;
+};
+/** "11:22" -> "11h22". */
+const horaH = (h: string) => h.replace(":", "h");
+
+/** Check-in: o encarregado já confirmou a equipe? Confirmado em verde (com a hora); senão, aguardando em laranja e o previsto em cinza. */
+function Confirmacao({ faixa }: { faixa: FaixaQuadro }) {
+  const previsto = faixa.previsto ?? [];
+  if (faixa.efetivo.length === 0) {
+    if (!faixa.responsavel) return previsto.length > 0 ? <p className="text-sm text-texto-suave">{`Previsto: ${listaEquipe(previsto)}`}</p> : null;
+    return (
+      <>
+        <p className="self-start rounded-full bg-alerta-clara px-2.5 py-0.5 text-sm font-semibold text-alerta-escura xl:text-base">Aguardando confirmação</p>
+        {previsto.length > 0 && <p className="text-sm text-texto-suave xl:text-base">{`Previsto: ${listaEquipe(previsto)}`}</p>}
+      </>
+    );
+  }
+  const falta = faixa.falta ?? [];
+  const nFalta = falta.reduce((s, x) => s + x.quantidade, 0);
+  return (
+    <>
+      {faixa.responsavel && (
+        <p className="self-start rounded-full bg-sucesso px-2.5 py-0.5 text-sm font-semibold text-white xl:text-base">
+          {faixa.confirmadoEm ? `✓ Confirmado às ${horaH(faixa.confirmadoEm)}` : "✓ Confirmado"}
+        </p>
+      )}
+      <p className="text-sm text-texto xl:text-base">{`Equipe confirmada: ${listaEquipe(faixa.efetivo)}`}</p>
+      {falta.length > 0 && (
+        <p className="rounded-cartao bg-alerta-clara px-2 py-1 text-sm font-semibold text-alerta-escura xl:text-base">
+          {`${nFalta === 1 ? "Falta" : "Faltam"} ${listaEquipe(falta)} para o previsto`}
+        </p>
+      )}
+    </>
+  );
+}
+
 function Faixa({
   faixa,
   visao,
@@ -96,15 +134,7 @@ function Faixa({
         )}
         {visao === "checkin" ? (
           <>
-            {faixa.efetivo.length === 0 && r.recebidos.length === 0 && r.cedidos.length === 0 ? (
-              <p className="text-sm text-texto-suave">Efetivo não informado</p>
-            ) : (
-              <ul className="text-sm text-operacional xl:text-base">
-                {faixa.efetivo.map((e, i) => (
-                  <li key={i}>{pessoas(e.quantidade, e.funcao)}</li>
-                ))}
-              </ul>
-            )}
+            <Confirmacao faixa={faixa} />
             <Recebidos r={r} nome={nomeDe} />
             {r.iniciouEm && <p className="text-sm font-semibold text-operacional xl:text-base">{`▶ iniciou ${r.iniciouEm}`}</p>}
           </>
@@ -133,7 +163,7 @@ function Faixa({
       {faixa.atividades.length === 0 ? (
         <p className="text-sm text-texto-suave">Nenhuma atividade</p>
       ) : (
-        <ul className="grid gap-x-6 lg:grid-cols-2">
+        <ul className="flex flex-col">
           {faixa.atividades.map((a) => {
             const un = a.unidade ?? unidadeVazia;
             const pct = a.qtd_planejada > 0 ? Math.min(1, (a.qtd_realizada ?? 0) / a.qtd_planejada) : 0;

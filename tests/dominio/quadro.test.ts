@@ -325,3 +325,13 @@ describe("resumoEquipe com marca de tipo", () => {
     expect(r).toMatchObject({ total: 1, concluidas: 1, extras: 1, adiantadas: 0, base: "programadas" });
   });
 });
+
+describe("faltaNaEquipe", () => {
+  it("compara por função, juntando grafias, e conta emprestados e cedidos", async () => {
+    const { faltaNaEquipe } = await import("@/lib/dominio/quadro");
+    const previsto = [{ funcao: "Pedreiro", quantidade: 4 }, { funcao: "Servente", quantidade: 4 }];
+    expect(faltaNaEquipe(previsto, [{ funcao: "pedreiro", quantidade: 4 }, { funcao: "Servente", quantidade: 2 }])).toEqual([{ funcao: "Servente", quantidade: 2 }]);
+    expect(faltaNaEquipe(previsto, [{ funcao: "Pedreiro", quantidade: 4 }, { funcao: "Servente", quantidade: 2 }], [{ funcao: "Servente", quantidade: 2 }])).toEqual([]);
+    expect(faltaNaEquipe(previsto, [{ funcao: "Pedreiro", quantidade: 5 }, { funcao: "Servente", quantidade: 4 }], [], [{ funcao: "Pedreiro", quantidade: 2 }])).toEqual([{ funcao: "Pedreiro", quantidade: 1 }]);
+  });
+});

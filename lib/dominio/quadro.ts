@@ -14,6 +14,8 @@ import {
 } from "./efetivoHH";
 import { agruparParadas, textoParada } from "./paradaAtividades";
 import { compararTurnos } from "./regras";
+import { equipePrevista } from "./equipePrevista";
+import { normalizarFuncao, type EquipePrevista } from "./programacao";
 import type { Causa, Periodo, StatusAtividade, StatusTurno, TipoAtividade } from "./tipos";
 
 /** Quadro de check-in/check-out: puro, a partir de um único formato de entrada (também a foto do check-in). */
@@ -55,7 +57,8 @@ export type EntradaQuadro = {
     /** Observação do lançamento; ausente em fotos antigas. */
     observacao?: string | null;
   }[];
-  efetivo: { funcao: string; quantidade: number; responsavel_id: string | null }[];
+  /** `em`: quando a linha foi gravada (as linhas são recriadas a cada salvamento); ausente em fotos antigas. */
+  efetivo: { funcao: string; quantidade: number; responsavel_id: string | null; em?: string | null }[];
   /** Ausente na foto do check-in antiga (= nenhuma). */
   ocorrencias?: Ocorrencia[];
   /** Equipes que tocaram "Terminei minha parte" (ausente = nenhuma). */
@@ -95,6 +98,12 @@ export type FaixaQuadro = {
   /** Item 23: parada aberta "Aguardando outra equipe" — equipes que esta aguarda e que aguardam esta (ids, sem repetir). */
   aguarda?: string[];
   aguardadaPor?: (string | null)[];
+  /** Check-in: equipe prevista somando as atividades da faixa. */
+  previsto?: EquipePrevista[];
+  /** "HH:MM" (Brasília) da última confirmação do efetivo; null = não confirmado ou sem hora (foto antiga). */
+  confirmadoEm?: string | null;
+  /** Funções em que o efetivo confirmado (mais emprestados, menos cedidos) não cobre o previsto. */
+  falta?: EquipePrevista[];
 };
 /** Parada em aberto (faixa vermelha do topo): o que parou e por quê; equipe/funções no detalhe. `duracaoMin` só quando há "agora". */
 export type ParadaQuadro = { principal: string; detalhe: string; desde: string; duracaoMin: number | null };
@@ -148,6 +157,32 @@ export function resumoEquipe(
   };
 }
 
+const HORA_BRASILIA = new Intl.DateTimeFormat("en-GB", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+/** Instante gravado no banco (ISO) -> "HH:MM" em Brasília; inválido = null. */
+export function horaBrasilia(iso: string): string | null {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? null : HORA_BRASILIA.format(d);
+}
+
+/** O que falta para o previsto: efetivo + recebidos − cedidos, por função (grafias juntas). */
+export function faltaNaEquipe(
+  previsto: EquipePrevista[],
+  efetivo: { funcao: string; quantidade: number }[],
+  recebidos: { funcao: string; quantidade: number }[] = [],
+  cedidos: { funcao: string; quantidade: number }[] = [],
+): EquipePrevista[] {
+  const tem = new Map<string, number>();
+  const somar = (l: { funcao: string; quantidade: number }[], sinal: number) => {
+    for (const x of l) tem.set(normalizarFuncao(x.funcao), (tem.get(normalizarFuncao(x.funcao)) ?? 0) + sinal * x.quantidade);
+  };
+  somar(efetivo, 1);
+  somar(recebidos, 1);
+  somar(cedidos, -1);
+  return previsto
+    .map((p) => ({ funcao: p.funcao, quantidade: p.quantidade - Math.max(0, tem.get(normalizarFuncao(p.funcao)) ?? 0) }))
+    .filter((p) => p.quantidade > 0);
+}
+
 /** `agora` ("HH:MM"): paradas abertas contam até agora (quadro ao vivo). Ausente = até o fim do turno. */
 export function montarQuadro(e: EntradaQuadro, agora?: string): ModeloQuadro {
   const temProgramada = e.atividades.some((a) => a.programada);
@@ -186,6 +221,11 @@ export function montarQuadro(e: EntradaQuadro, agora?: string): ModeloQuadro {
     const cedidos = hh.equipes.flatMap((x) =>
       x.recebidos.filter((r) => r.de === id).map(({ de: _de, ...r }) => ({ ...r, para: x.responsavel_id })),
     );
+    const previsto = equipePrevista(atividades.map((a) => ({ responsavel_id: id, equipe: a.equipe ?? [] }))).get(id) ?? [];
+    const recebidos = hhEquipe?.recebidos ?? [];
+    const falta = efetivo.length > 0 ? faltaNaEquipe(previsto, efetivo, recebidos, cedidos) : [];
+    const horas = e.efetivo.filter((x) => x.responsavel_id === id && x.em).map((x) => x.em as string).sort();
+    const confirmadoEm = horas.length > 0 ? horaBrasilia(horas[horas.length - 1]) : null;
     const t = (e.terminados ?? []).find((x) => x.responsavel_id === id);
     const i = (e.iniciados ?? []).find((x) => x.responsavel_id === id);
     const esperas = paradasAbertas(e.ocorrencias ?? []).filter((o) => o.aguardando_responsavel_id);
@@ -195,6 +235,9 @@ export function montarQuadro(e: EntradaQuadro, agora?: string): ModeloQuadro {
       efetivo,
       aguarda: [...new Set(esperas.filter((o) => o.responsavel_id === id).map((o) => o.aguardando_responsavel_id!))],
       aguardadaPor: id === null ? [] : [...new Set(esperas.filter((o) => o.aguardando_responsavel_id === id).map((o) => o.responsavel_id))],
+      previsto,
+      confirmadoEm,
+      falta,
       resumo: { ...resumo, cedidos, terminouEm: t ? horaCurta(t.terminou_em) : null, iniciouEm: i ? horaCurta(i.iniciou_em) : null },
     };
   });
