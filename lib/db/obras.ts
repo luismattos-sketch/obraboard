@@ -22,6 +22,8 @@ export type Obra = {
   cliente: string | null;
   endereco: string | null;
   created_at: string;
+  /** 7.4: obra fictícia criada para a conta nova (fora do limite). Ausente nas fotos do RDO. */
+  exemplo?: boolean;
   /** WhatsApp do planejador (dígitos com DDI); ausente nas fotos do RDO. */
   whatsapp_planejador?: string | null;
   /** Cidade escolhida para o clima automático (ausentes em dados antigos). */
@@ -30,7 +32,7 @@ export type Obra = {
   longitude?: number | null;
 };
 
-const COLUNAS = "id, empresa_id, nome, cliente, endereco, created_at, whatsapp_planejador, local_nome, latitude, longitude";
+const COLUNAS = "id, empresa_id, nome, cliente, endereco, created_at, exemplo, whatsapp_planejador, local_nome, latitude, longitude";
 
 export async function listarObras(cliente: SupabaseClient): Promise<Obra[]> {
   const { data, error } = await cliente.from("obras").select(COLUNAS).order("nome");
