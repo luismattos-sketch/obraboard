@@ -11,7 +11,7 @@ Legenda de origem: **P1/P2** planejador (manhã/tarde), **Ana**, **João**, **Ca
 
 Todo o código dos testes de campo (itens 1–25), dos épicos 4, 5 e 10 e dos débitos está no ar. Falta:
 
-**Código (épico 7, ordem sugerida):** ~~7.8~~ (no ar 2026-12-15) → 7.4 obra de exemplo → 7.10 bloquear conta → 7.3 logo da empresa.
+**Código (épico 7, ordem sugerida):** ~~7.8~~ (no ar 2026-12-15) → ~~7.4~~ (no ar 2026-12-16) → 7.10 bloquear conta → 7.3 logo da empresa.
 
 **Fora do código:**
 - **Trocar a chave da API do Claude na Vercel antes de 31/12/2026** (a "frentia-producao" vence nesse dia; sem ela a IA para).
@@ -188,7 +188,7 @@ Planos: teste 30 dias (até 3 obras, sem cartão) → 1 obra R$ 149 / até 3 R$ 
 7.8. ✅ **No ar desde 2026-12-15** — **Troca de plano sem brecha** — subir vale na hora com a diferença proporcional na próxima cobrança; descer agendado; cancelada vale o plano pago (migration 20261217000000). Era: hoje a troca no mensal vale na hora sem pró-rata: dá para subir para 5 obras logo após pagar 1 e descer antes da próxima cobrança. Opções: troca só pelo WhatsApp (tirar o botão) ou toda troca valer só na próxima cobrança. [revisão 7.2, 2026-12-03]
 7.9. ✅ **No ar desde 2026-12-03** (merge 81cb9a7) — **Painel de administração** (/admin, só ADMIN_EMAILS) — contas com empresa, e-mail, cadastro, situação, último uso, obras; dar/tirar cortesia; +7/+30 dias de teste. Spec docs/superpowers/specs/2026-12-02-painel-admin-design.md. [Luis, 2026-12-02]
 7.10. **Bloquear conta** (no painel de administração) — decidir o que bloqueia: entrada no app e/ou links públicos (campo, TV, ciência do fiscal). Hoje o mais perto é o "só consulta". [Luis, 2026-12-02]
-7.4. **Obra de exemplo** em toda conta nova (não conta no limite).
+7.4. ✅ **No ar desde 2026-12-16** (merge 3c76105) — **Obra de exemplo** em toda conta nova: "Ampliação do Galpão 3" gerada na 1ª entrada em /obras (2 semanas encerradas + semana atual com o turno de hoje liberado), fora do limite, editável só em teste/cortesia, sem IA, PDFs com "OBRA DE EXEMPLO — dados fictícios", botão "Apagar obra de exemplo" (migration 20261218000000 dev e prod; spec docs/superpowers/specs/2026-12-15-obra-de-exemplo-design.md).
 7.7. ✅ **No ar desde 2026-12-02** — **Página de vendas** em frentia.com.br (dor: atraso e registro da obra; telas reais; preços; "Testar 30 dias grátis"). (7.5 já é o nome da empresa no RDO.)
 
 ## Futuro — IA embutida (plano pago)
