@@ -54,6 +54,14 @@ describe("mensagens", () => {
       "✅ João: 2 Mecânicos voltaram às 13:15 (parados desde 10:40) — Caldeira 3 · 16/11 Diurno",
     );
   });
+  it("equipe toda (uma linha por função): uma mensagem com todas as funções", () => {
+    const grupo = [parada({ observacao: null }), parada({ id: "p2", funcao: "Soldador", quantidade: 1, observacao: null })];
+    expect(mensagemParada({ ...ctx, o: grupo[0], grupo, aguardando: "Carlos", atividades: "" })).toContain("João: 2 Mecânicos e 1 Soldador parados desde 10:40");
+    const voltou = grupo.map((x) => ({ ...x, hora_fim: "13:15:00" }));
+    expect(mensagemRetomada({ ...ctx, o: voltou[0], grupo: voltou })).toBe(
+      "✅ João: 2 Mecânicos e 1 Soldador voltaram às 13:15 (parados desde 10:40) — Caldeira 3 · 16/11 Diurno",
+    );
+  });
   it("terminou", () => {
     expect(mensagemTerminou({ ...ctx, hora: "15:20" })).toBe("✓ João terminou a parte da equipe às 15:20 — Caldeira 3 · 16/11 Diurno");
   });

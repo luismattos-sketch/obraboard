@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Ocorrencia } from "@/lib/dominio/efetivoHH";
-import { agruparParadas, nomesDasAtividades, textoParada } from "@/lib/dominio/paradaAtividades";
+import { agruparParadas, agruparRetomadas, nomesDasAtividades, quemParou, textoParada } from "@/lib/dominio/paradaAtividades";
 
 const ATIV = [
   { id: "a", descricao: "Bomba B-301" },
@@ -46,6 +46,18 @@ describe("agruparParadas", () => {
   });
   it("atividades na mesma lista em outra ordem: mesmo grupo", () => {
     expect(agruparParadas([p({ atividade_ids: ["a", "b"] }), p({ id: "p2", funcao: "Soldador", atividade_ids: ["b", "a"] })])).toHaveLength(1);
+  });
+});
+
+describe("quemParou e agruparRetomadas", () => {
+  it("lista as funções com e", () => {
+    expect(quemParou([p({ funcao: "Pedreiro", quantidade: 4 }), p({ funcao: "Servente", quantidade: 2 })])).toBe("4 Pedreiros e 2 Serventes");
+    expect(quemParou(equipeToda())).toBe("1 Maçariqueiro, 4 Mecânicos e 1 Soldador");
+    expect(quemParou([p({ quantidade: 1 })])).toBe("1 Mecânico");
+  });
+  it("voltaram juntas: um grupo; outra hora: outro", () => {
+    const [a, b, c] = equipeToda().map((x) => ({ ...x, hora_fim: "11:00:00" }));
+    expect(agruparRetomadas([a, b, { ...c, hora_fim: "11:30" }]).map((g) => g.map((o) => o.id))).toEqual([["p1", "p2"], ["p3"]]);
   });
 });
 

@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { pessoas } from "@/lib/dominio/plural";
 import { Aviso } from "@/components/ui/Aviso";
 import type { DadosOcorrencia } from "@/lib/db/validacao";
 import { descreverOcorrencia, horaCurta } from "@/lib/dominio/efetivoHH";
@@ -9,7 +8,7 @@ import { horaAgoraSaoPaulo } from "@/lib/dominio/entrada";
 import type { ResponsavelRef } from "@/lib/dominio/quadro";
 import type { Periodo } from "@/lib/dominio/tipos";
 import { linkWhatsapp, mensagemParada, mensagemRetomada } from "@/lib/dominio/whatsapp";
-import { nomesDasAtividades, type AtividadeRef } from "@/lib/dominio/paradaAtividades";
+import { agruparParadas, agruparRetomadas, nomesDasAtividades, quemParou, type AtividadeRef } from "@/lib/dominio/paradaAtividades";
 import { FormParada, funcoesDaEquipe, montarParadas } from "./FormParada";
 import type { OcorrenciaNaTela } from "./OcorrenciasEfetivo";
 
@@ -58,13 +57,15 @@ export function PainelParadas(p: PropsPainelParadas) {
   const [retomadas, setRetomadas] = useState<string[]>([]);
   const daEquipe = (o: OcorrenciaNaTela) => p.responsavelId === null || o.responsavel_id === p.responsavelId;
   const abertas = p.ocorrencias.filter((o) => o.tipo === "parado" && !o.hora_fim && daEquipe(o));
-  const voltaram = p.ocorrencias.filter((o) => retomadas.includes(o.id) && o.hora_fim && !o.pendente);
+  // "Avisar parada" grava uma linha por função; a tela mostra o aviso uma vez só (as linhas lançadas juntas).
+  const grupos = agruparParadas(abertas);
+  const voltaram = agruparRetomadas(p.ocorrencias.filter((o) => retomadas.includes(o.id) && o.hora_fim && !o.pendente));
   const equipe = funcoesDaEquipe(p.efetivo);
   const podeRegistrar = !p.somenteLeitura && p.responsavelId !== null && equipe.length > 0;
   const ctx = (o: OcorrenciaNaTela) => ({ ...p.contexto, equipe: p.nome(o.responsavel_id) });
-  // Mais de uma parada aberta da equipe (ex.: equipe toda, uma por função): volta todas de uma vez.
+  // Mais de um aviso aberto da equipe: volta todos de uma vez.
   const podeVoltarTodas =
-    !p.somenteLeitura && p.responsavelId !== null && abertas.length > 1 && abertas.every((o) => !o.pendente);
+    !p.somenteLeitura && p.responsavelId !== null && grupos.length > 1 && abertas.every((o) => !o.pendente);
 
   return (
     <section className="flex flex-col gap-3" aria-label="Paradas">
@@ -121,31 +122,39 @@ export function PainelParadas(p: PropsPainelParadas) {
         )
       )}
 
-      {abertas.map((o) => {
-        const foto = o.foto_path ? p.fotos[o.foto_path] : undefined;
-        const estado = p.estadoFoto[o.id];
-        const confirmada = !o.pendente;
+      {grupos.map((grupo) => {
+        const o = grupo[0];
+        const comFoto = grupo.find((x) => x.foto_path);
+        const foto = comFoto?.foto_path ? p.fotos[comFoto.foto_path] : undefined;
+        const estado = grupo.map((x) => p.estadoFoto[x.id]).find(Boolean);
+        const comErroFoto = grupo.find((x) => p.estadoFoto[x.id] === "falhou");
+        const confirmada = grupo.every((x) => !x.pendente);
+        const total = grupo.reduce((s, x) => s + x.quantidade, 0);
         const atividades = nomesDasAtividades(o.atividade_ids, p.atividades);
-        const texto = mensagemParada({ ...ctx(o), o, aguardando: o.aguardando_responsavel_id ? p.nome(o.aguardando_responsavel_id) : null, atividades });
+        const texto = mensagemParada({ ...ctx(o), o, grupo, aguardando: o.aguardando_responsavel_id ? p.nome(o.aguardando_responsavel_id) : null, atividades });
+        const voltar = (hora: string) => {
+          for (const x of grupo) p.encerrar(x.id, hora);
+          setRetomadas((r) => [...r, ...grupo.map((x) => x.id)]);
+        };
         return (
           <div key={o.id} className="flex flex-col gap-2 rounded-cartao border-2 border-perigo bg-perigo/5 p-3" role="status">
             <p className="font-semibold text-texto">
               ⚠ {p.responsavelId === null ? `${p.nome(o.responsavel_id)} · ` : ""}
               {atividades ? `${atividades} · ` : ""}
-              {`${pessoas(o.quantidade, o.funcao)} ${descreverOcorrencia(o, p.nome).replace(/^\d+ /, "")}`}
+              {`${quemParou(grupo)} ${descreverOcorrencia({ ...o, quantidade: total }, p.nome).replace(/^\d+ /, "")}`}
             </p>
             {o.observacao && <p className="text-sm text-texto">“{o.observacao}”</p>}
             {/* URL assinada do Storage (privada, curta): sem otimização do next/image. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {foto && <img src={foto} alt="Foto da parada" className="max-h-40 w-auto self-start rounded-botao" />}
             {estado === "enviando" && <p className="text-sm text-texto-suave">Enviando foto…</p>}
-            {estado === "falhou" && (
-              <button type="button" className="self-start text-sm text-perigo underline" onClick={() => p.tentarFoto(o.id)}>
+            {estado === "falhou" && comErroFoto && (
+              <button type="button" className="self-start text-sm text-perigo underline" onClick={() => p.tentarFoto(comErroFoto.id)}>
                 Foto não enviada · tentar de novo
               </button>
             )}
-            {o.foto_path && !estado && !foto && <p className="text-sm text-texto-suave">📷 foto enviada</p>}
-            {!o.foto_path && !estado && confirmada && !p.somenteLeitura && p.anexarFoto && (
+            {comFoto && !estado && !foto && <p className="text-sm text-texto-suave">📷 foto enviada</p>}
+            {!comFoto && !estado && confirmada && !p.somenteLeitura && p.anexarFoto && (
               <label className="self-start text-sm text-operacional underline">
                 📷 Adicionar foto
                 <input
@@ -173,8 +182,7 @@ export function PainelParadas(p: PropsPainelParadas) {
                     className={botao}
                     onClick={() => {
                       if (!encerrando.hora) return;
-                      p.encerrar(o.id, encerrando.hora);
-                      setRetomadas((r) => [...r, o.id]);
+                      voltar(encerrando.hora);
                       setEncerrando(null);
                     }}
                   >
@@ -197,14 +205,18 @@ export function PainelParadas(p: PropsPainelParadas) {
         );
       })}
 
-      {voltaram.map((o) => (
-        <div key={o.id} className="flex flex-wrap items-center gap-2 rounded-cartao border border-borda p-3">
-          <p className="min-w-0 flex-1 text-sm text-texto">{`✅ ${pessoas(o.quantidade, o.funcao)} ${o.quantidade === 1 ? "voltou" : "voltaram"} às ${horaCurta(o.hora_fim!)}`}</p>
-          <a className={botao} href={linkWhatsapp(p.contexto.whatsapp, mensagemRetomada({ ...ctx(o), o }))} target="_blank" rel="noopener noreferrer">
-            Avisar no WhatsApp
-          </a>
-        </div>
-      ))}
+      {voltaram.map((grupo) => {
+        const o = grupo[0];
+        const total = grupo.reduce((s, x) => s + x.quantidade, 0);
+        return (
+          <div key={o.id} className="flex flex-wrap items-center gap-2 rounded-cartao border border-borda p-3">
+            <p className="min-w-0 flex-1 text-sm text-texto">{`✅ ${quemParou(grupo)} ${total === 1 ? "voltou" : "voltaram"} às ${horaCurta(o.hora_fim!)}`}</p>
+            <a className={botao} href={linkWhatsapp(p.contexto.whatsapp, mensagemRetomada({ ...ctx(o), o, grupo }))} target="_blank" rel="noopener noreferrer">
+              Avisar no WhatsApp
+            </a>
+          </div>
+        );
+      })}
     </section>
   );
 }

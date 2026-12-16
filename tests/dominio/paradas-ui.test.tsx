@@ -202,9 +202,31 @@ describe("PainelParadas", () => {
     );
     expect(html).not.toContain("parados desde");
   });
-  it("duas paradas abertas da equipe: Equipe toda voltou a trabalhar", () => {
-    const duas = [aberta(), aberta({ id: "p2", funcao: "Soldador" })];
-    expect(renderToStaticMarkup(<PainelParadas {...painel({ ocorrencias: duas })} />)).toContain("Equipe toda voltou a trabalhar");
+  it("equipe toda (uma linha por função): um aviso só, com um Voltamos e um WhatsApp", () => {
+    const toda = [
+      aberta({ funcao: "Pedreiro", quantidade: 4, causa: "liberacao_area", aguardando_responsavel_id: null, atividade_ids: ["a", "b"] }),
+      aberta({ id: "p2", funcao: "Servente", quantidade: 2, causa: "liberacao_area", aguardando_responsavel_id: null, atividade_ids: ["b", "a"] }),
+    ];
+    const html = renderToStaticMarkup(
+      <PainelParadas
+        {...painel({
+          ocorrencias: toda,
+          atividades: [{ id: "a", descricao: "Demolição das paredes" }, { id: "b", descricao: "Limpeza" }],
+        })}
+      />,
+    );
+    expect(html).toContain("⚠ Demolição das paredes, Limpeza · 4 Pedreiros e 2 Serventes parados desde 10:40 · Área não liberada / interferência");
+    expect(html.match(/Voltamos a trabalhar/g)).toHaveLength(1);
+    expect(html.match(/Avisar no WhatsApp/g)).toHaveLength(1);
+    expect(html.match(/role="status"/g)).toHaveLength(1);
+    expect(html).not.toContain("Equipe toda voltou a trabalhar");
+    expect(html).toContain(encodeURIComponent("João: 4 Pedreiros e 2 Serventes parados desde 10:40"));
+  });
+  it("dois avisos diferentes da equipe: Equipe toda voltou a trabalhar", () => {
+    const duas = [aberta(), aberta({ id: "p2", funcao: "Soldador", causa: "material", aguardando_responsavel_id: null })];
+    const html = renderToStaticMarkup(<PainelParadas {...painel({ ocorrencias: duas })} />);
+    expect(html).toContain("Equipe toda voltou a trabalhar");
+    expect(html.match(/Voltamos a trabalhar/g)).toHaveLength(2);
     expect(renderToStaticMarkup(<PainelParadas {...painel()} />)).not.toContain("Equipe toda voltou");
   });
   it("cartão começa pela atividade e o WhatsApp diz a atividade", () => {

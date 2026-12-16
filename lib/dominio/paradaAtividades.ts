@@ -19,10 +19,26 @@ const chave = (o: Ocorrencia) =>
   [o.responsavel_id ?? "", o.causa ?? "", o.aguardando_responsavel_id ?? "", horaCurta(o.hora_inicio), [...(o.atividade_ids ?? [])].sort().join(",")].join("\u0000");
 
 /** Paradas lançadas juntas (mesma equipe, causa, equipe aguardada, início e atividades) viram um grupo. */
-export function agruparParadas(abertas: Ocorrencia[]): Ocorrencia[][] {
-  const grupos = new Map<string, Ocorrencia[]>();
+export function agruparParadas<T extends Ocorrencia>(abertas: T[]): T[][] {
+  const grupos = new Map<string, T[]>();
   for (const o of abertas) grupos.set(chave(o), [...(grupos.get(chave(o)) ?? []), o]);
   return [...grupos.values()];
+}
+
+/** Paradas encerradas juntas: o mesmo grupo e a mesma hora de volta. */
+export function agruparRetomadas<T extends Ocorrencia>(encerradas: T[]): T[][] {
+  const grupos = new Map<string, T[]>();
+  for (const o of encerradas) {
+    const k = `${chave(o)}\u0000${horaCurta(o.hora_fim ?? "")}`;
+    grupos.set(k, [...(grupos.get(k) ?? []), o]);
+  }
+  return [...grupos.values()];
+}
+
+/** "4 Pedreiros e 2 Serventes": quem parou no grupo, função por função. */
+export function quemParou(grupo: { quantidade: number; funcao: string }[]): string {
+  const nomes = grupo.map((x) => pessoas(x.quantidade, x.funcao));
+  return nomes.length <= 1 ? (nomes[0] ?? "") : `${nomes.slice(0, -1).join(", ")} e ${nomes[nomes.length - 1]}`;
 }
 
 const somaPorFuncao = (xs: { funcao: string; quantidade: number }[]) => {

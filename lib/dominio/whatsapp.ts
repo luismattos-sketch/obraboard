@@ -2,7 +2,7 @@ import { falha, ok, type Resultado } from "@/lib/db/resultado";
 import { horaCurta, type Ocorrencia } from "./efetivoHH";
 import { numeroBR, ROTULO_PERIODO } from "./formato";
 import type { Falta } from "./faltas";
-import { pessoas } from "./plural";
+import { quemParou } from "./paradaAtividades";
 import { CAUSAS, type Periodo } from "./tipos";
 
 /** Aviso ao planejador pelo WhatsApp: só um link wa.me com a mensagem pronta (o app do aparelho envia). */
@@ -27,21 +27,23 @@ const ddmm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 const onde = (c: Contexto) => `${c.obra} · ${ddmm(c.data)} ${ROTULO_PERIODO[c.periodo]}`;
 
 /** `atividades`: nomes das atividades paradas ("" = nenhuma informada). */
-export function mensagemParada(p: Contexto & { o: Ocorrencia; aguardando: string | null; atividades: string }): string {
-  const q = p.o.quantidade;
+export function mensagemParada(p: Contexto & { o: Ocorrencia; aguardando: string | null; atividades: string; grupo?: Ocorrencia[] }): string {
+  const grupo = p.grupo ?? [p.o];
+  const q = grupo.reduce((s, x) => s + x.quantidade, 0);
   const motivo = p.o.causa ? `${CAUSAS[p.o.causa]}${p.aguardando ? ` (${p.aguardando})` : ""}` : "—";
   return [
     `⚠ Parada — ${onde(p)}`,
     ...(p.atividades ? [`Atividade: ${p.atividades}`] : []),
-    `${p.equipe}: ${pessoas(q, p.o.funcao)} ${q === 1 ? "parado" : "parados"} desde ${horaCurta(p.o.hora_inicio)}`,
+    `${p.equipe}: ${quemParou(grupo)} ${q === 1 ? "parado" : "parados"} desde ${horaCurta(p.o.hora_inicio)}`,
     `Motivo: ${motivo}`,
     ...(p.o.observacao ? [p.o.observacao] : []),
   ].join("\n");
 }
 
-export function mensagemRetomada(p: Contexto & { o: Ocorrencia }): string {
-  const q = p.o.quantidade;
-  return `✅ ${p.equipe}: ${pessoas(q, p.o.funcao)} ${q === 1 ? "voltou" : "voltaram"} às ${horaCurta(p.o.hora_fim ?? "")} (${
+export function mensagemRetomada(p: Contexto & { o: Ocorrencia; grupo?: Ocorrencia[] }): string {
+  const grupo = p.grupo ?? [p.o];
+  const q = grupo.reduce((s, x) => s + x.quantidade, 0);
+  return `✅ ${p.equipe}: ${quemParou(grupo)} ${q === 1 ? "voltou" : "voltaram"} às ${horaCurta(p.o.hora_fim ?? "")} (${
     q === 1 ? "parado" : "parados"
   } desde ${horaCurta(p.o.hora_inicio)}) — ${onde(p)}`;
 }
