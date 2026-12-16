@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  caminhoSugerido, gravarEstadoAssistente, lerEstadoAssistente, montarCaminhos, passoDaVez, semanaAlvo, segundaDaSemana, type DadosAssistente,
+  passosNovaObra, caminhoSugerido, gravarEstadoAssistente, lerEstadoAssistente, montarCaminhos, passoDaVez, semanaAlvo, segundaDaSemana, type DadosAssistente,
 } from "@/lib/dominio/assistente";
 
 // 2026-12-16 é uma quarta-feira.
@@ -78,16 +78,29 @@ describe("assistente: sugestão", () => {
 
 describe("assistente: estado no cookie", () => {
   it("lê e grava modo e caminho", () => {
-    expect(lerEstadoAssistente(gravarEstadoAssistente({ modo: "guia", caminho: "rdo" }))).toEqual({ modo: "guia", caminho: "rdo" });
-    expect(lerEstadoAssistente(undefined)).toEqual({ modo: "fechado", caminho: null });
-    expect(lerEstadoAssistente("lixo.xyz")).toEqual({ modo: "fechado", caminho: null });
+    const obra = "3f2b6a1e-1c2d-4e5f-8a9b-0c1d2e3f4a5b";
+    expect(lerEstadoAssistente(gravarEstadoAssistente({ modo: "guia", caminho: "rdo", obra }))).toEqual({ modo: "guia", caminho: "rdo", obra });
+    expect(lerEstadoAssistente(undefined)).toEqual({ modo: "fechado", caminho: null, obra: null });
+    expect(lerEstadoAssistente("lixo.xyz")).toEqual({ modo: "fechado", caminho: null, obra: null });
+    // Cookie antigo (sem obra) continua valendo; obra com caractere estranho é ignorada.
+    expect(lerEstadoAssistente("passos.semana")).toEqual({ modo: "passos", caminho: "semana", obra: null });
+    expect(lerEstadoAssistente("lista..<script>")).toEqual({ modo: "lista", caminho: null, obra: null });
   });
-  it("passos ou guia sem caminho voltam para a lista", () => {
-    expect(lerEstadoAssistente("guia.")).toEqual({ modo: "lista", caminho: null });
+  it("passos sem caminho volta para a lista; guia sem caminho fica (faixa da nova obra)", () => {
+    expect(lerEstadoAssistente("passos.")).toEqual({ modo: "lista", caminho: null, obra: null });
+    expect(lerEstadoAssistente("guia..")).toEqual({ modo: "guia", caminho: null, obra: null });
   });
   it("segunda-feira da semana", () => {
     expect(segundaDaSemana("2026-12-16")).toBe("2026-12-14");
     expect(segundaDaSemana("2026-12-20")).toBe("2026-12-14");
     expect(segundaDaSemana("2026-12-14")).toBe("2026-12-14");
+  });
+});
+
+describe("assistente: tela de nova obra", () => {
+  it("primeiro o nome; com o nome escrito, o passo da vez é Criar obra", () => {
+    expect(passosNovaObra(false).map((p) => p.situacao)).toEqual(["agora", "depois"]);
+    expect(passosNovaObra(true).map((p) => p.situacao)).toEqual(["feito", "agora"]);
+    expect(passosNovaObra(true)[1].titulo).toBe("Toque em Criar obra");
   });
 });

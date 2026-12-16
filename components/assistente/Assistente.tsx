@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { classesBotao } from "@/components/ui/Botao";
 import {
-  COOKIE_ASSISTENTE, gravarEstadoAssistente, passoDaVez, type CaminhoAssistente, type EstadoAssistente, type IdCaminho, type ModoAssistente,
+  COOKIE_ASSISTENTE, gravarEstadoAssistente, passoDaVez, passosNovaObra, ROTULO_CAMINHO,
+  type CaminhoAssistente, type EstadoAssistente, type IdCaminho, type ModoAssistente, type PassoAssistente,
 } from "@/lib/dominio/assistente";
-import { obraIdDoCaminho } from "@/lib/dominio/navegacao";
+import { caminhoAoTrocarObra, obraIdDoCaminho } from "@/lib/dominio/navegacao";
 import { carregarAssistente, type RespostaAssistente } from "./acoes";
 
 const UM_ANO = 60 * 60 * 24 * 365;
@@ -33,6 +34,28 @@ function avisarAncora(href: string) {
   if (href.includes("#")) setTimeout(() => window.dispatchEvent(new HashChangeEvent("hashchange")), 100);
 }
 
+const TELA_NOVA_OBRA = "/obras/nova";
+/** Campo "Nome da obra" e botão "Criar obra" do formulário de nova obra. */
+const campoNome = () => document.querySelector<HTMLInputElement>('main input[name="nome"], form input[name="nome"]');
+const botaoCriar = () => campoNome()?.form?.querySelector<HTMLButtonElement>('button[type="submit"], button:not([type])') ?? null;
+function mostrar(el: HTMLElement | null) {
+  if (!el) return;
+  el.scrollIntoView({ behavior: "smooth", block: "center" });
+  el.focus({ preventScroll: true });
+}
+/** Acompanha, sem salvar nada, se o nome da obra já foi escrito na tela de nova obra. */
+function useNomePreenchido(ativo: boolean) {
+  return useSyncExternalStore(
+    (avisar) => {
+      if (!ativo) return () => {};
+      document.addEventListener("input", avisar);
+      return () => document.removeEventListener("input", avisar);
+    },
+    () => ativo && (campoNome()?.value.trim() ?? "") !== "",
+    () => false,
+  );
+}
+
 /**
  * Assistente guiado: pergunta "O que você quer fazer agora?" e leva a pessoa passo a passo.
  * Fica em todas as telas do app. No celular é uma folha por baixo e, durante o caminho, uma faixa de um toque.
@@ -43,24 +66,32 @@ export function Assistente({ inicial }: { inicial: EstadoAssistente }) {
   const [resposta, setResposta] = useState<RespostaAssistente | undefined>(undefined);
   const [carregando, setCarregando] = useState(false);
   const caminhoTela = usePathname() ?? "";
+  const router = useRouter();
   const obraTela = obraIdDoCaminho(caminhoTela);
+  const naNovaObra = caminhoTela === TELA_NOVA_OBRA;
+  // Lembra a última obra aberta (não a de exemplo) para seguir nas telas sem obra: Nova obra, RDOs de todas as obras, Ajuda...
+  if (obraTela && obraTela !== estado.obra && obraTela !== resposta?.exemploId) setEstadoBruto({ ...estado, obra: obraTela });
+  const obraPedida = obraTela ?? estado.obra;
+  const nomePreenchido = useNomePreenchido(naNovaObra && estado.modo !== "fechado");
   const pedido = useRef(0);
 
-  const setEstado = useCallback((novo: EstadoAssistente) => {
-    setEstadoBruto(novo);
-    document.cookie = `${COOKIE_ASSISTENTE}=${gravarEstadoAssistente(novo)}; path=/; max-age=${UM_ANO}; samesite=lax`;
-  }, []);
-  const irPara = (modo: ModoAssistente, caminho: IdCaminho | null = estado.caminho) => setEstado({ modo, caminho });
+  const setEstado = useCallback((novo: EstadoAssistente) => setEstadoBruto(novo), []);
+  // O cookie acompanha o estado (o servidor lê para abrir a tela já no modo certo).
+  useEffect(() => {
+    document.cookie = `${COOKIE_ASSISTENTE}=${gravarEstadoAssistente(estado)}; path=/; max-age=${UM_ANO}; samesite=lax`;
+  }, [estado]);
+  const irPara = (modo: ModoAssistente, caminho: IdCaminho | null = estado.caminho) => setEstado({ ...estado, modo, caminho });
 
   const aberto = estado.modo !== "fechado";
   const recarregar = useCallback(async () => {
     const n = ++pedido.current;
     setCarregando(true);
-    const r = await carregarAssistente(obraTela);
+    const r = await carregarAssistente(obraPedida);
     if (n !== pedido.current) return; // chegou resposta de um pedido mais novo
     setResposta(r);
     setCarregando(false);
-  }, [obraTela]);
+  }, [obraPedida]);
+
 
   // Recarrega ao abrir, ao mudar de tela e ao voltar para o app (o passo pode ter sido feito em outra aba ou no campo).
   useEffect(() => {
@@ -73,11 +104,12 @@ export function Assistente({ inicial }: { inicial: EstadoAssistente }) {
   }, [aberto, caminhoTela, recarregar]);
 
   useEffect(() => {
-    if (estado.modo !== "lista" && estado.modo !== "passos") return;
-    const aoTeclar = (e: KeyboardEvent) => { if (e.key === "Escape") setEstado({ modo: estado.caminho ? "guia" : "fechado", caminho: estado.caminho }); };
+    const folhaAberta = estado.modo === "lista" || estado.modo === "passos" || (estado.modo === "guia" && !estado.caminho && !naNovaObra);
+    if (!folhaAberta) return;
+    const aoTeclar = (e: KeyboardEvent) => { if (e.key === "Escape") setEstado({ ...estado, modo: estado.caminho ? "guia" : "fechado" }); };
     window.addEventListener("keydown", aoTeclar);
     return () => window.removeEventListener("keydown", aoTeclar);
-  }, [estado, setEstado]);
+  }, [estado, setEstado, naNovaObra]);
 
   const caminhoAtual = resposta?.caminhos.find((c) => c.id === estado.caminho) ?? null;
 
@@ -95,7 +127,17 @@ export function Assistente({ inicial }: { inicial: EstadoAssistente }) {
     );
   }
 
-  if (estado.modo === "guia") {
+  if (estado.modo === "guia" && naNovaObra) {
+    return (
+      <>
+        <div aria-hidden="true" className="h-28 print:hidden" />
+        <FaixaNovaObra passos={passosNovaObra(nomePreenchido)} aoVerPassos={() => irPara("passos")} aoFechar={() => irPara("fechado")} />
+      </>
+    );
+  }
+
+  // Guia sem caminho só existe na tela de nova obra; depois de criar, mostra o que fazer na obra nova.
+  if (estado.modo === "guia" && estado.caminho) {
     return (
       <>
         <div aria-hidden="true" className="h-28 print:hidden" />
@@ -115,14 +157,14 @@ export function Assistente({ inicial }: { inicial: EstadoAssistente }) {
           md:inset-x-auto md:right-4 md:bottom-4 md:w-[400px] md:rounded-2xl print:hidden"
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
         <div className="flex items-center gap-2 border-b border-borda px-3 py-2">
-          {estado.modo === "passos" && (
+          {estado.modo === "passos" && !naNovaObra && (
             <button type="button" onClick={() => irPara("lista", null)} aria-label="Escolher outra coisa"
               className={`inline-flex h-11 w-11 items-center justify-center rounded-botao text-primaria hover:bg-primaria-clara ${foco}`}>
               <Icone d={ICONE_VOLTAR} />
             </button>
           )}
           <h2 id="assistente-titulo" className="min-w-0 flex-1 truncate px-1 text-base font-semibold text-primaria">
-            {estado.modo === "passos" && caminhoAtual ? caminhoAtual.titulo : "O que você quer fazer agora?"}
+            {naNovaObra ? "Criar a obra nova" : estado.modo === "passos" && caminhoAtual ? caminhoAtual.titulo : "O que você quer fazer agora?"}
           </h2>
           <button type="button" onClick={fecharFolha} aria-label="Fechar o assistente"
             className={`inline-flex h-11 w-11 items-center justify-center rounded-botao text-texto-suave hover:bg-fundo ${foco}`}>
@@ -130,7 +172,10 @@ export function Assistente({ inicial }: { inicial: EstadoAssistente }) {
           </button>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
-          {resposta === undefined ? (
+          {naNovaObra ? (
+            <NovaObra passos={passosNovaObra(nomePreenchido)} caminho={estado.caminho} obraAnterior={resposta?.obra ?? null}
+              aoIr={() => irPara("guia")} />
+          ) : resposta === undefined ? (
             <p className="py-6 text-center text-sm text-texto-suave">Carregando…</p>
           ) : resposta === null ? (
             <div className="flex flex-col items-start gap-2 py-4">
@@ -142,7 +187,8 @@ export function Assistente({ inicial }: { inicial: EstadoAssistente }) {
           ) : estado.modo === "passos" && caminhoAtual ? (
             <ListaPassos caminho={caminhoAtual} aoIr={() => irPara("guia")} aoTrocar={() => irPara("lista", null)} />
           ) : (
-            <Escolha resposta={resposta} obraTela={obraTela} aoEscolher={(id) => irPara("passos", id)} />
+            <Escolha resposta={resposta} obraTela={obraTela} aoEscolher={(id) => irPara("passos", id)}
+              aoTrocarObra={(id) => router.push(caminhoAoTrocarObra(caminhoTela, id))} />
           )}
         </div>
       </section>
@@ -158,12 +204,22 @@ function Progresso({ c }: { c: CaminhoAssistente }) {
   );
 }
 
-function Escolha({ resposta, obraTela, aoEscolher }: { resposta: NonNullable<RespostaAssistente>; obraTela: string | null; aoEscolher: (id: IdCaminho) => void }) {
+function Escolha({ resposta, obraTela, aoEscolher, aoTrocarObra }: {
+  resposta: NonNullable<RespostaAssistente>; obraTela: string | null; aoEscolher: (id: IdCaminho) => void; aoTrocarObra: (id: string) => void;
+}) {
   const ordem = [...resposta.caminhos].sort((a, b) => Number(b.id === resposta.sugerido) - Number(a.id === resposta.sugerido));
   const naObraExemplo = obraTela !== null && obraTela === resposta.exemploId;
   return (
     <div className="flex flex-col gap-3">
-      {resposta.obra ? (
+      {resposta.obra && resposta.obras.length > 1 ? (
+        <label className="flex flex-col gap-1 text-sm text-texto-suave">
+          <span>Obra{naObraExemplo && " (o assistente segue a sua obra, não a de exemplo)"}</span>
+          <select value={resposta.obra.id} onChange={(e) => aoTrocarObra(e.target.value)}
+            className={`min-h-11 rounded-botao border border-borda bg-superficie px-2 font-semibold text-texto ${foco}`}>
+            {resposta.obras.map((o) => <option key={o.id} value={o.id}>{o.nome}</option>)}
+          </select>
+        </label>
+      ) : resposta.obra ? (
         <p className="text-sm text-texto-suave">
           Obra: <span className="font-semibold text-texto">{resposta.obra.nome}</span>
           {naObraExemplo && " (o assistente segue a sua obra, não a de exemplo)"}
@@ -292,6 +348,74 @@ function FaixaGuia({ caminho, carregando, caminhoTela, aoVerPassos, aoFechar, ao
           Outra coisa
         </button>
       )}
+      <button type="button" onClick={aoFechar} aria-label="Fechar o assistente"
+        className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-botao text-texto-suave hover:bg-fundo ${foco}`}>
+        <Icone d={ICONE_FECHAR} />
+      </button>
+    </section>
+  );
+}
+
+/** Na tela "Nova obra": os dois passos do formulário, marcados enquanto a pessoa escreve. */
+function NovaObra({ passos, caminho, obraAnterior, aoIr }: {
+  passos: PassoAssistente[]; caminho: IdCaminho | null; obraAnterior: { id: string; nome: string } | null; aoIr: () => void;
+}) {
+  const daVez = passos.find((p) => p.situacao === "agora") ?? null;
+  return (
+    <div className="flex flex-col gap-3">
+      <ol className="flex flex-col gap-2">
+        {passos.map((p, i) => (
+          <li key={p.id} className={`flex items-start gap-3 rounded-cartao border px-3 py-2 ${p.situacao === "agora" ? "border-destaque bg-destaque/5" : "border-borda"}`}>
+            <span className={`mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold
+              ${p.situacao === "feito" ? "bg-sucesso text-white" : p.situacao === "agora" ? "bg-destaque text-white" : "bg-fundo text-texto-suave"}`}>
+              {p.situacao === "feito" ? <Icone d={ICONE_OK} tamanho={14} /> : i + 1}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className={`block font-semibold ${p.situacao === "feito" ? "text-texto-suave line-through" : "text-primaria"}`}>{p.titulo}</span>
+              {p.situacao === "agora" && <span className="block text-sm text-texto">{p.dica}</span>}
+            </span>
+          </li>
+        ))}
+      </ol>
+      {daVez && (
+        <button type="button" onClick={() => { aoIr(); mostrar(daVez.id === "nome" ? campoNome() : botaoCriar()); }}
+          className={`${classesBotao("primario")} w-full`}>
+          {daVez.rotuloBotao}
+        </button>
+      )}
+      <p className="text-sm text-texto-suave">
+        {caminho
+          ? `Depois de criar, eu sigo a obra nova em "${ROTULO_CAMINHO[caminho]}".`
+          : "Depois de criar, eu sigo a obra nova e mostro o que fazer nela."}
+      </p>
+      {obraAnterior && (
+        <p className="text-sm text-texto-suave">
+          Mudou de ideia?{" "}
+          <Link href={`/obras/${obraAnterior.id}`} className="font-semibold text-operacional underline">Voltar para {obraAnterior.nome}</Link>
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Faixa de um toque na tela "Nova obra". */
+function FaixaNovaObra({ passos, aoVerPassos, aoFechar }: { passos: PassoAssistente[]; aoVerPassos: () => void; aoFechar: () => void }) {
+  const passo = passos.find((p) => p.situacao === "agora") ?? passos[passos.length - 1];
+  const indice = passos.indexOf(passo) + 1;
+  return (
+    <section aria-label="Assistente: passo da vez"
+      className="fixed inset-x-2 bottom-2 z-20 flex items-center gap-2 rounded-2xl border border-borda bg-superficie p-2 pl-3 shadow-xl
+        md:inset-x-auto md:right-4 md:bottom-4 md:w-[400px] print:hidden"
+      style={{ marginBottom: "env(safe-area-inset-bottom)" }}>
+      <button type="button" onClick={aoVerPassos} className={`min-w-0 flex-1 rounded-botao py-1 text-left ${foco}`}>
+        <span className="block text-xs text-texto-suave">Obra nova · passo {indice} de {passos.length}</span>
+        <span className="block truncate font-semibold text-primaria">{passo.titulo}</span>
+        <span className="block text-xs text-texto">{passo.dica}</span>
+      </button>
+      <button type="button" onClick={() => mostrar(passo.id === "nome" ? campoNome() : botaoCriar())}
+        className={`inline-flex min-h-11 shrink-0 items-center rounded-botao bg-destaque px-3 text-sm font-semibold text-white hover:bg-destaque-escura ${foco}`}>
+        Mostrar
+      </button>
       <button type="button" onClick={aoFechar} aria-label="Fechar o assistente"
         className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-botao text-texto-suave hover:bg-fundo ${foco}`}>
         <Icone d={ICONE_FECHAR} />

@@ -38,8 +38,9 @@ export const primeirosPassos: Capitulo = {
         "Em qualquer tela, o botão \"O que fazer agora?\", no canto de baixo, abre o assistente. Ele pergunta \"O que você quer fazer agora?\" e oferece quatro caminhos: \"Tirar o RDO de hoje\", \"Importar o cronograma\", \"Planejar a semana\" e \"Fechar a semana e ver o resultado\". O selo \"Sugerido agora\" marca o que faz mais sentido para o dia.",
         "Escolha um caminho e o assistente mostra os passos, com o passo da vez em destaque e um botão que leva direto à tela certa. Os passos ficam marcados sozinhos conforme você faz cada coisa no app (ou o campo faz pelo link).",
         "Enquanto você segue o caminho, uma faixa no pé da tela mostra o passo da vez. Toque nela para ver todos os passos, em \"Ir\" para abrir a tela do passo, ou no X para fechar. O botão \"O que fazer agora?\" reabre de onde você parou.",
+        "Na tela \"Nova obra\", o assistente mostra o que preencher (só o nome é obrigatório) e, depois de \"Criar obra\", passa a seguir a obra nova.",
       ],
-      dica: "O assistente segue a obra aberta na tela. Fora de uma obra, ele usa a obra mais recente.",
+      dica: "O assistente segue a obra aberta na tela. Fora de uma obra, ele segue a última que você abriu. Para trocar, escolha outra obra no próprio assistente ou em \"Escolher obra\".",
     },
     {
       id: "minha-empresa",

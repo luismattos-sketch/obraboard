@@ -42,7 +42,7 @@ export async function carregarDadosAssistente(c: SupabaseClient, obraIdTela: str
   const obra = reais.find((o) => o.id === obraIdTela) ?? reais[0] ?? null;
 
   const vazio: DadosAssistente = {
-    hoje, obra: obra ? { id: obra.id, nome: obra.nome } : null, exemploId: exemplo?.id ?? null,
+    hoje, obras: reais.map((o) => ({ id: o.id, nome: o.nome })), obra: obra ? { id: obra.id, nome: obra.nome } : null, exemploId: exemplo?.id ?? null,
     turnoHoje: null, responsaveis: 0, cronograma: false, levadosDoCronograma: false,
     semanaAnterior: null, semanaAtual: null, semanaProxima: null, turnosDesdeSegunda: [],
   };

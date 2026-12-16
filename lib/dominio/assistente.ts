@@ -31,6 +31,8 @@ export type SemanaAssistente = { inicio: string; status: StatusSemana; atividade
 
 /** O que o assistente precisa saber da obra (tudo lido com a RLS do usuário). */
 export type DadosAssistente = {
+  /** Obras de verdade da conta (sem a de exemplo), a mais nova primeiro. */
+  obras?: { id: string; nome: string }[];
   hoje: string;
   /** Obra real em foco (a aberta na tela ou a mais recente). Null = a conta ainda não tem obra. */
   obra: { id: string; nome: string } | null;
@@ -204,20 +206,41 @@ export function caminhoSugerido(d: DadosAssistente, caminhos: CaminhoAssistente[
 export const COOKIE_ASSISTENTE = "frentia_assistente";
 /** fechado: só o botão redondo. lista: "O que você quer fazer agora?". passos: o caminho aberto. guia: a faixa com o passo da vez. */
 export type ModoAssistente = "fechado" | "lista" | "passos" | "guia";
-export type EstadoAssistente = { modo: ModoAssistente; caminho: IdCaminho | null };
+/** obra: a última obra aberta na tela, para o assistente seguir nas telas sem obra (RDOs de todas as obras, Ajuda, Nova obra...). */
+export type EstadoAssistente = { modo: ModoAssistente; caminho: IdCaminho | null; obra: string | null };
 
 const MODOS: ModoAssistente[] = ["fechado", "lista", "passos", "guia"];
 const IDS: IdCaminho[] = ["rdo", "cronograma", "semana", "resultado"];
 
+const ID_OBRA = /^[0-9a-f-]{8,64}$/i;
+
 export function lerEstadoAssistente(valor: string | undefined): EstadoAssistente {
-  const [m, c] = (valor ?? "").split(".");
+  const [m, c, o] = (valor ?? "").split(".");
   const modo = MODOS.includes(m as ModoAssistente) ? (m as ModoAssistente) : "fechado";
   const caminho = IDS.includes(c as IdCaminho) ? (c as IdCaminho) : null;
-  if ((modo === "passos" || modo === "guia") && !caminho) return { modo: "lista", caminho: null };
-  return { modo, caminho };
+  const obra = o && ID_OBRA.test(o) ? o : null;
+  // "guia" sem caminho é a faixa da tela de nova obra; nas outras telas ela vira a lista.
+  if (modo === "passos" && !caminho) return { modo: "lista", caminho: null, obra };
+  return { modo, caminho, obra };
 }
 
-export const gravarEstadoAssistente = (e: EstadoAssistente) => `${e.modo}.${e.caminho ?? ""}`;
+export const gravarEstadoAssistente = (e: EstadoAssistente) => `${e.modo}.${e.caminho ?? ""}.${e.obra ?? ""}`;
+
+/** Passos da tela "Nova obra": o nome é o único campo obrigatório. */
+export function passosNovaObra(nomePreenchido: boolean): PassoAssistente[] {
+  return [
+    {
+      id: "nome", titulo: "Escreva o nome da obra", situacao: nomePreenchido ? "feito" : "agora",
+      dica: "Só o nome é obrigatório. Cliente, endereço e cidade podem ficar para depois.",
+      href: "/obras/nova", rotuloBotao: "Mostrar o campo",
+    },
+    {
+      id: "criar", titulo: "Toque em Criar obra", situacao: nomePreenchido ? "agora" : "depois",
+      dica: "Depois disso, o assistente passa a seguir a obra nova.",
+      href: "/obras/nova", rotuloBotao: "Mostrar o botão",
+    },
+  ];
+}
 
 /** O passo da vez (ou null se o caminho acabou). */
 export const passoDaVez = (c: CaminhoAssistente) => c.passos.find((p) => p.situacao === "agora") ?? null;
