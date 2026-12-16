@@ -1,14 +1,18 @@
-import { Document, Image, Page, Text, View } from "@react-pdf/renderer";
+import { Document, Page, Text, View } from "@react-pdf/renderer";
 import { formatarData, formatarPercentual, ROTULO_PERIODO } from "@/lib/dominio/formato";
 import { rotuloMes } from "@/lib/dominio/historico-rdo";
 import type { ItemLote } from "@/lib/dominio/lote-rdo";
-import { logoFrentia } from "./documento";
+import type { LogoPdf } from "@/lib/dominio/logo";
+import { LogoCabecalho } from "./documento";
 import { estilos as s } from "./estilos";
 import { dataHoraBrasilia, nomeCabecalho } from "./formatar";
 import { sanitizarProfundo } from "./texto";
 
-/** `exemplos`: ids das obras de exemplo (7.4) — os RDOs delas saem com a linha "dados fictícios". */
-export type CabecalhoLote = { mes: string; obraNome: string | null; empresaNome: string | null; geradoEm: Date; exemplos?: string[] };
+/**
+ * `exemplos`: ids das obras de exemplo (7.4) — os RDOs delas saem com a linha "dados fictícios".
+ * `logo`: logo da empresa (7.3) na capa e em cada RDO; ausente = logo do Frentia.
+ */
+export type CabecalhoLote = { mes: string; obraNome: string | null; empresaNome: string | null; geradoEm: Date; exemplos?: string[]; logo?: LogoPdf | null };
 
 const plural = (n: number, um: string, varios: string) => (n === 1 ? `1 ${um}` : `${n} ${varios}`);
 
@@ -18,7 +22,6 @@ export function CapaLote(props: { cabecalho: CabecalhoLote; lote: ItemLote[]; pa
   const lote = sanitizarProfundo(props.lote);
   const comObra = cab.obraNome === null;
   const reabertos = lote.filter((l) => l.reaberto).length;
-  const img = logoFrentia();
   const empresa = nomeCabecalho(cab.empresaNome);
   const col = comObra
     ? { obra: "30%", data: "16%", periodo: "14%", versao: "12%", pct: "16%", pag: "12%" }
@@ -27,8 +30,7 @@ export function CapaLote(props: { cabecalho: CabecalhoLote; lote: ItemLote[]; pa
     <Document title="Capa" author="Frentia" creator="Frentia">
       <Page size="A4" style={s.pagina}>
         <View style={s.cabecalhoFixo} fixed>
-          {/* eslint-disable-next-line jsx-a11y/alt-text -- Image do react-pdf não tem alt */}
-          {img ? <Image src={{ data: img, format: "png" }} style={s.logo} /> : <Text style={s.tituloFixo}>Frentia</Text>}
+          <LogoCabecalho logo={props.cabecalho.logo} />
           {empresa && <Text style={s.empresaFixo}>{empresa}</Text>}
           <Text style={s.tituloFixo}>{`RDOs · ${rotuloMes(cab.mes)}`}</Text>
         </View>

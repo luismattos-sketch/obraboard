@@ -8,21 +8,35 @@ import { resumirTurno } from "@/lib/dominio/resumo";
 import { DocumentoRdo } from "./documento";
 import { nomeArquivoRdo } from "./nome-arquivo";
 import { obterNomeEmpresa } from "@/lib/db/empresas";
+import { obterLogoEmpresa } from "@/lib/db/logoEmpresa";
+import type { LogoPdf } from "@/lib/dominio/logo";
 import { obraEhExemplo } from "@/lib/db/obras";
 import { emissaoDaVersao, lerFoto, type Emissao } from "./versao";
 
 export const ERRO_GERAR_RDO = "Não foi possível gerar o RDO";
 
-/** O PDF de um RDO. Download individual e lote passam por aqui (saem idênticos). */
+/**
+ * O PDF de um RDO. Download individual e lote passam por aqui (saem idênticos).
+ * `logo`: logo da empresa (7.3); se ele não desenhar, o RDO sai com o do Frentia.
+ */
 export async function renderizarRdo(
   turno: TurnoCompleto,
   emissao: Emissao,
   empresaNome: string | null,
   fotos?: Record<string, Uint8Array>,
+  logo?: LogoPdf | null,
 ): Promise<Buffer> {
-  return renderToBuffer(
-    createElement(DocumentoRdo, { turno, resumo: resumirTurno(turno), emissao, fotos, empresaNome }) as ReactElement<DocumentProps>,
-  );
+  const render = (l: LogoPdf | null) =>
+    renderToBuffer(
+      createElement(DocumentoRdo, { turno, resumo: resumirTurno(turno), emissao, fotos, empresaNome, logo: l }) as ReactElement<DocumentProps>,
+    );
+  if (!logo) return render(null);
+  try {
+    return await render(logo);
+  } catch (e) {
+    console.error("renderizarRdo (logo):", e instanceof Error ? e.message : e);
+    return render(null);
+  }
 }
 
 /** PDF do RDO como anexo para download. */
@@ -32,17 +46,18 @@ export async function respostaPdf(
   emissao: Emissao,
   nomeArquivo: string,
   empresaNome: string | null,
+  logo?: LogoPdf | null,
 ): Promise<Response> {
   // Download individual leva as fotos das paradas (o lote não: limite de resposta do Vercel).
   const fotos = await bytesFotos(turno.ocorrencias.map((o) => o.foto_path ?? ""));
   let pdf: Buffer;
   try {
-    pdf = await renderizarRdo(turno, emissao, empresaNome, fotos);
+    pdf = await renderizarRdo(turno, emissao, empresaNome, fotos, logo);
   } catch (e) {
     // Uma foto que não renderiza não pode impedir o RDO: sai sem as fotos.
     if (Object.keys(fotos).length === 0) throw e;
     console.error("respostaPdf (fotos):", e instanceof Error ? e.message : e);
-    pdf = await renderizarRdo(turno, emissao, empresaNome);
+    pdf = await renderizarRdo(turno, emissao, empresaNome, undefined, logo);
   }
   return new Response(new Uint8Array(pdf), {
     headers: {
@@ -66,6 +81,7 @@ export async function respostaVersao(c: SupabaseClient, versaoId: string): Promi
       emissaoDaVersao(v, anterior),
       nomeArquivoRdo(turno.obra.nome, turno.data, turno.periodo, { versao: v.numero }),
       await obterNomeEmpresa(c),
+      await obterLogoEmpresa(c),
     );
   } catch (e) {
     console.error("respostaVersao:", e instanceof Error ? e.message : e);

@@ -4,6 +4,11 @@ import type { Novidade } from "./tipos";
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-16",
+    texto: "Logo da sua empresa nos PDFs: em \"Minha empresa\", clique em \"Enviar logo\" (PNG ou JPG). O RDO, o arquivo do mês e o Relatório da Obra passam a sair com ele no lugar do logo do Frentia.",
+    href: "/ajuda/primeiros-passos#minha-empresa",
+  },
+  {
+    data: "2026-12-16",
     texto: "Mesma equipe também na programação da semana: marque \"Mesma equipe de Demolição, em sequência\" ao planejar, e a grade e o \"Efetivo previsto × real\" contam a turma uma vez só no dia. A marca vai junto quando a atividade entra no turno.",
     href: "/ajuda/programar-semana#adicionar-atividade",
   },

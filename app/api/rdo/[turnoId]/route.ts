@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { obterNomeEmpresa } from "@/lib/db/empresas";
+import { obterLogoEmpresa } from "@/lib/db/logoEmpresa";
 import { versoesDoTurno } from "@/lib/db/rdo-versoes";
 import { obterTurnoCompleto } from "@/lib/db/turnos";
 import { caminhoSeguro } from "@/lib/dominio/caminho";
@@ -38,5 +39,6 @@ export async function GET(_req: Request, { params }: { params: Promise<{ turnoId
     { tipo: "rascunho", geradoEm: new Date() },
     nomeArquivoRdo(turno.obra.nome, turno.data, turno.periodo, "rascunho"),
     await obterNomeEmpresa(supabase),
+    await obterLogoEmpresa(supabase),
   );
 }

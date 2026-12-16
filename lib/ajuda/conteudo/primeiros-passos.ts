@@ -44,10 +44,11 @@ export const primeirosPassos: Capitulo = {
     },
     {
       id: "minha-empresa",
-      titulo: "Confira o nome da empresa",
+      titulo: "Confira o nome e o logo da empresa",
       texto: [
         "No menu lateral, \"Minha empresa\" mostra o nome que aparece no cabeçalho de todas as páginas do RDO. Para corrigir, digite o nome novo em \"Nome da empresa (aparece no RDO)\": salva sozinho.",
-        "RDOs já emitidos também saem com o nome novo quando você baixar de novo.",
+        "Para usar o logo da sua empresa no lugar do Frentia, clique em \"Enviar logo\" e escolha uma imagem PNG ou JPG de até 2 MB. O Frentia reduz a imagem sozinho, e o logo passa a sair no cabeçalho do RDO, do arquivo com os RDOs do mês e do Relatório da Obra. \"Trocar logo\" põe outro; \"Tirar logo\" volta ao do Frentia. Só o dono da empresa troca o logo.",
+        "RDOs já emitidos também saem com o nome e o logo novos quando você baixar de novo.",
         "Fez testes e quer começar de novo? Na mesma página, em \"Recomeçar do zero\", clique em \"Apagar todas as obras…\", digite APAGAR e confirme. Saem todas as obras e tudo o que está nelas (semanas, turnos, RDOs, quadro, Lookahead e fotos); a conta, o login e o nome da empresa ficam. Não dá para desfazer.",
       ],
       captura: {

@@ -61,7 +61,7 @@ export async function obterNomeEmpresa(c: SupabaseClient): Promise<string | null
 }
 
 /** Empresa de que o usuário logado é dono, conferida com o cliente dele (RLS de membros = só as próprias linhas). */
-async function empresaDoDono(c: SupabaseClient, erroSemVinculo: string): Promise<Resultado<string>> {
+export async function empresaDoDono(c: SupabaseClient, erroSemVinculo: string): Promise<Resultado<string>> {
   const { data: auth } = await c.auth.getUser();
   if (!auth.user) return falha("Sessão expirada. Entre de novo.");
   const { data: vinculo, error: ev } = await c

@@ -19,7 +19,13 @@ test("Minha empresa: troca o nome, salva sozinho e exige o nome", async ({ page 
 
   await page.getByRole("link", { name: "Minha empresa" }).click();
   await page.waitForURL("**/empresa");
-  await expect(page.getByText("Trocar o logo do Frentia pelo da sua empresa: disponível no plano pago (em breve)")).toBeVisible();
+  // 7.3: logo da empresa (conta nova = teste, então liberado).
+  await expect(page.getByText("Hoje os PDFs saem com o logo do Frentia.")).toBeVisible();
+  await page.getByLabel("Enviar logo").setInputFiles("public/frentia-logo-pdf.png");
+  await expect(page.getByText(/Logo salvo ✓/)).toBeVisible();
+  await expect(page.getByRole("img", { name: "Logo da empresa" })).toBeVisible();
+  await page.getByRole("button", { name: "Tirar logo" }).click();
+  await expect(page.getByText("Hoje os PDFs saem com o logo do Frentia.")).toBeVisible();
   const campo = page.getByLabel("Nome da empresa (aparece no RDO)");
   await campo.fill("Construtora Aurora");
   await expect(page.getByText("Salvo ✓")).toBeVisible();

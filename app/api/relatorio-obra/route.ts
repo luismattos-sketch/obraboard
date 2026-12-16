@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { renderToBuffer, type DocumentProps } from "@react-pdf/renderer";
 import { obterNomeEmpresa } from "@/lib/db/empresas";
 import { bytesFotos } from "@/lib/db/fotosParada";
+import { obterLogoEmpresa } from "@/lib/db/logoEmpresa";
 import { obterObra } from "@/lib/db/obras";
 import { listarResponsaveis } from "@/lib/db/responsaveis";
 import { turnosDoRelatorio } from "@/lib/db/relatorioObra";
@@ -36,29 +37,30 @@ export async function GET(req: Request) {
 
   const chave = chaveDoTexto(url.searchParams.get("tipo") ?? "", periodo);
   try {
-    const [turnos, responsaveis, empresaNome, texto] = await Promise.all([
+    const [turnos, responsaveis, empresaNome, logo, texto] = await Promise.all([
       turnosDoRelatorio(supabase, obra.id, periodo.de, periodo.ate),
       listarResponsaveis(supabase, obra.id),
       obterNomeEmpresa(supabase),
+      obterLogoEmpresa(supabase),
       // Sem o texto (erro de leitura), o relatório sai como antes.
       obterTextoRelatorio(supabase, obra.id, chave.de, chave.ate).catch(() => null),
     ]);
     const relatorio = montarRelatorio(turnos, responsaveis);
     const { fotos, fora } = fotosDoRelatorio(relatorio);
-    const cabecalho = { obraNome: obra.nome, cliente: obra.cliente, empresaNome, periodo: periodo.rotulo, geradoEm: new Date(), exemplo: obra.exemplo === true };
-    const render = (bytes: Record<string, Uint8Array>) =>
+    const cabecalho = { obraNome: obra.nome, cliente: obra.cliente, empresaNome, periodo: periodo.rotulo, geradoEm: new Date(), exemplo: obra.exemplo === true, logo };
+    const render = (bytes: Record<string, Uint8Array>, comLogo = true) =>
       renderToBuffer(
-        createElement(DocumentoRelatorioObra, { cabecalho, relatorio, fotos, fotosFora: fora, bytes, textoAbertura: texto?.texto }) as ReactElement<DocumentProps>,
+        createElement(DocumentoRelatorioObra, { cabecalho: comLogo ? cabecalho : { ...cabecalho, logo: null }, relatorio, fotos, fotosFora: fora, bytes, textoAbertura: texto?.texto }) as ReactElement<DocumentProps>,
       );
     const bytes = await bytesFotos(fotos.map((f) => f.caminho));
     let pdf: Buffer;
     try {
       pdf = await render(bytes);
     } catch (e) {
-      // Uma foto que não renderiza não pode impedir o relatório: sai sem as fotos.
-      if (Object.keys(bytes).length === 0) throw e;
-      console.error("relatorio-obra (fotos):", e instanceof Error ? e.message : e);
-      pdf = await render({});
+      // Uma foto (ou o logo da empresa) que não renderiza não pode impedir o relatório: sai sem elas.
+      if (Object.keys(bytes).length === 0 && !logo) throw e;
+      console.error("relatorio-obra (fotos/logo):", e instanceof Error ? e.message : e);
+      pdf = await render({}, false);
     }
     return new Response(new Uint8Array(pdf), {
       headers: {

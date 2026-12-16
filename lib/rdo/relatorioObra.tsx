@@ -4,7 +4,8 @@ import { textoHHExtra, textoMateriais } from "@/lib/dominio/extraApontamento";
 import { formatarData, formatarPercentual, numeroBR, ROTULO_PERIODO } from "@/lib/dominio/formato";
 import type { GrupoHH } from "@/lib/dominio/hhPerdido";
 import type { RelatorioObra } from "@/lib/dominio/relatorioObra";
-import { logoFrentia } from "./documento";
+import type { LogoPdf } from "@/lib/dominio/logo";
+import { LogoCabecalho } from "./documento";
 import { estilos as s } from "./estilos";
 import { dataHoraBrasilia, linhaExemplo, nomeCabecalho } from "./formatar";
 import { sanitizarProfundo } from "./texto";
@@ -21,6 +22,8 @@ export type CabecalhoRelatorio = {
   geradoEm: Date;
   /** 7.4: obra de exemplo (linha "dados fictícios" no cabeçalho). */
   exemplo?: boolean;
+  /** 7.3: logo da empresa; ausente = logo do Frentia. */
+  logo?: LogoPdf | null;
 };
 
 export type FotoRelatorio = { caminho: string; legenda: string };
@@ -71,7 +74,6 @@ export function DocumentoRelatorioObra(props: {
   const abertura = props.textoAbertura ? sanitizarProfundo(props.textoAbertura.trim()) : "";
   const r = sanitizarProfundo(props.relatorio);
   const fotos = sanitizarProfundo(props.fotos).filter((f) => props.bytes[f.caminho]);
-  const img = logoFrentia();
   const empresa = nomeCabecalho(cab.empresaNome);
   const exemplo = linhaExemplo(cab.exemplo);
   const externo = r.grupos.find((g) => g.grupo === "externa")?.hh ?? 0;
@@ -81,8 +83,7 @@ export function DocumentoRelatorioObra(props: {
     <Document title={`Relatório da Obra — ${cab.obraNome} — ${cab.periodo}`} author="Frentia" creator="Frentia">
       <Page size="A4" style={s.pagina}>
         <View style={s.cabecalhoFixo} fixed>
-          {/* eslint-disable-next-line jsx-a11y/alt-text -- Image do react-pdf não tem alt */}
-          {img ? <Image src={{ data: img, format: "png" }} style={s.logo} /> : <Text style={s.tituloFixo}>Frentia</Text>}
+          <LogoCabecalho logo={props.cabecalho.logo} />
           {empresa && <Text style={s.empresaFixo}>{empresa}</Text>}
           <Text style={s.tituloFixo}>{`Relatório da Obra · ${cab.obraNome}`}</Text>
         </View>

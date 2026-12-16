@@ -17,6 +17,8 @@ export const estilos = StyleSheet.create({
     borderBottomWidth: 1, borderBottomColor: COR.primaria, paddingBottom: 6,
   },
   logo: { height: 22, objectFit: "contain" },
+  /** 7.3: logo da empresa — mesma altura, largura limitada (logos largos ou quadrados). */
+  logoEmpresa: { height: 22, maxWidth: 150, objectFit: "contain" },
   tituloFixo: { fontSize: 9, fontFamily: "Helvetica-Bold", color: COR.primaria },
   empresaFixo: { width: "40%", marginHorizontal: 8, textAlign: "center", textOverflow: "ellipsis", maxLines: 1, fontSize: 9, fontFamily: "Helvetica-Bold", color: COR.primaria },
   rodape: {

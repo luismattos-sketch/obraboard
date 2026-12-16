@@ -3,6 +3,7 @@ import path from "node:path";
 import { Document, Font, Image, Page, Text, View } from "@react-pdf/renderer";
 import type { TurnoCompleto } from "@/lib/db/turnos";
 import { formatarData, ROTULO_PERIODO } from "@/lib/dominio/formato";
+import type { LogoPdf } from "@/lib/dominio/logo";
 import type { ResumoTurno } from "@/lib/dominio/resumo";
 import { ROTULO_STATUS_TURNO } from "@/lib/dominio/tipos";
 import { estilos as s } from "./estilos";
@@ -26,19 +27,27 @@ export function logoFrentia(): Buffer | null {
   return logo;
 }
 
+/** 7.3: o logo da empresa (quando há) no lugar do Frentia, no canto do cabeçalho fixo. */
+export function LogoCabecalho({ logo }: { logo?: LogoPdf | null }) {
+  // eslint-disable-next-line jsx-a11y/alt-text -- Image do react-pdf não tem alt
+  if (logo) return <Image src={logo} style={s.logoEmpresa} />;
+  const img = logoFrentia();
+  // eslint-disable-next-line jsx-a11y/alt-text -- Image do react-pdf não tem alt
+  return img ? <Image src={{ data: img, format: "png" }} style={s.logo} /> : <Text style={s.tituloFixo}>Frentia</Text>;
+}
+
 /** Marca-d'água: só a prévia leva "RASCUNHO"; a versão oficial sai limpa. */
 export function marcaDagua(emissao: Emissao): string | null {
   return emissao.tipo === "rascunho" ? "RASCUNHO" : null;
 }
 
 /** `fotos` (caminho → bytes): fotos das paradas no fim do PDF; ausente = lote, sem imagens. */
-export function DocumentoRdo(props: { turno: TurnoCompleto; resumo: ResumoTurno; emissao: Emissao; fotos?: Record<string, Uint8Array>; empresaNome?: string | null }) {
+export function DocumentoRdo(props: { turno: TurnoCompleto; resumo: ResumoTurno; emissao: Emissao; fotos?: Record<string, Uint8Array>; empresaNome?: string | null; logo?: LogoPdf | null }) {
   // Todo texto vindo do usuário passa pelo filtro WinAnsi (Helvetica não tem emoji etc.).
   const turno = sanitizarProfundo(props.turno);
   const resumo = sanitizarProfundo(props.resumo);
   const marca = marcaDagua(props.emissao);
   const { destaque, rodape } = linhasEmissao(props.emissao);
-  const img = logoFrentia();
   const empresa = nomeCabecalho(sanitizarProfundo(props.empresaNome ?? null));
   const exemplo = linhaExemplo(props.turno.obra.exemplo);
   const titulo = `RDO — ${turno.obra.nome} — ${formatarData(turno.data)} (${ROTULO_PERIODO[turno.periodo]})`;
@@ -50,8 +59,7 @@ export function DocumentoRdo(props: { turno: TurnoCompleto; resumo: ResumoTurno;
         )}
 
         <View style={s.cabecalhoFixo} fixed>
-          {/* eslint-disable-next-line jsx-a11y/alt-text -- Image do react-pdf não tem alt */}
-          {img ? <Image src={{ data: img, format: "png" }} style={s.logo} /> : <Text style={s.tituloFixo}>Frentia</Text>}
+          <LogoCabecalho logo={props.logo} />
           {empresa && <Text style={s.empresaFixo}>{empresa}</Text>}
           <Text style={s.tituloFixo}>{`RDO · ${turno.obra.nome} · ${formatarData(turno.data)}`}</Text>
         </View>

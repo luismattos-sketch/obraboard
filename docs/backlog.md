@@ -11,7 +11,7 @@ Legenda de origem: **P1/P2** planejador (manhã/tarde), **Ana**, **João**, **Ca
 
 Todo o código dos testes de campo (itens 1–25), dos épicos 4, 5 e 10 e dos débitos está no ar. Falta:
 
-**Código (épico 7, ordem sugerida):** ~~7.8~~ (no ar 2026-12-15) → ~~7.4~~ (no ar 2026-12-16) → 7.10 bloquear conta → 7.3 logo da empresa.
+**Código (épico 7, ordem sugerida):** ~~7.8~~ (no ar 2026-12-15) → ~~7.4~~ (no ar 2026-12-16) → ~~7.3~~ (no ar 2026-12-16) → 7.10 bloquear conta.
 
 **Fora do código:**
 - **Trocar a chave da API do Claude na Vercel antes de 31/12/2026** (a "frentia-producao" vence nesse dia; sem ela a IA para).
@@ -177,7 +177,7 @@ Ainda abertas (anotadas em novembro; conferir no app antes de corrigir):
 ## Cobrança — marca da empresa no RDO
 
 7.5. **Nome da empresa no RDO + "Minha empresa"** (plano gratuito) — nome centralizado no cabeçalho do PDF, entre o logo do Frentia e "RDO · obra · data"; página "Minha empresa" para corrigir o nome. Spec: docs/superpowers/specs/2026-11-26-nome-empresa-rdo-design.md. [Luis, 2026-11-26] **NO AR 2026-11-27** (merge 3278830, sem migration).
-7.3 (antigo 7.6). **Logo da empresa no lugar do Frentia** (todos os planos pagos e o teste) — envio do logo em "Minha empresa", limite de tamanho e redução automática (teto de 4,5 MB do PDF do mês). [Luis, 2026-11-26]
+7.3 (antigo 7.6). ✅ **No ar desde 2026-12-16** — **Logo da empresa no lugar do Frentia** (teste, assinatura e cortesia; só consulta volta ao Frentia) — "Enviar logo" em "Minha empresa" (só o dono), PNG/JPG até 2 MB reduzido no aparelho para até 480×120 px e 20 KB (o lote do mês leva o logo em cada RDO), bucket privado "logos", coluna empresas.logo_caminho (migration 20261220000000 dev e prod); RDO, capa do lote e Relatório da Obra. [Luis, 2026-11-26]
 
 ## Épico 7 — Cobrança por autoatendimento (spec docs/superpowers/specs/2026-12-02-cobranca-autoatendimento-design.md)
 

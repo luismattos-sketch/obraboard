@@ -3,6 +3,7 @@ import { renderToBuffer, type DocumentProps } from "@react-pdf/renderer";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { PDFDocument } from "pdf-lib";
 import { obterNomeEmpresa } from "@/lib/db/empresas";
+import { obterLogoEmpresa } from "@/lib/db/logoEmpresa";
 import { listarVersoes, obterVersoes } from "@/lib/db/rdo-versoes";
 import { normalizarMes, rotuloMes } from "@/lib/dominio/historico-rdo";
 import { LIMITE_LOTE, paginasIniciais, selecionarLote, type ItemLote } from "@/lib/dominio/lote-rdo";
@@ -14,7 +15,15 @@ import { emissaoDaVersao, lerFoto, type VersaoRdo } from "./versao";
 export type { CabecalhoLote } from "./capa-lote";
 
 async function capa(cabecalho: CabecalhoLote, lote: ItemLote[], paginas: number[]): Promise<Buffer> {
-  return renderToBuffer(createElement(CapaLote, { cabecalho, lote, paginas }) as ReactElement<DocumentProps>);
+  const render = (cab: CabecalhoLote) => renderToBuffer(createElement(CapaLote, { cabecalho: cab, lote, paginas }) as ReactElement<DocumentProps>);
+  if (!cabecalho.logo) return render(cabecalho);
+  try {
+    return await render(cabecalho);
+  } catch (e) {
+    // Logo da empresa que não desenha não impede o lote: a capa sai com o do Frentia.
+    console.error("capa do lote (logo):", e instanceof Error ? e.message : e);
+    return render({ ...cabecalho, logo: null });
+  }
 }
 
 /**
@@ -46,7 +55,7 @@ export async function montarLote(lote: ItemLote[], versoes: VersaoRdo[], cabecal
     // Em sequência, para não segurar dezenas de renderizações na memória ao mesmo tempo.
     const turno = lerFoto(v);
     if (cabecalho.exemplos?.includes(turno.obra_id)) turno.obra.exemplo = true;
-    const buf = await renderizarRdo(turno, emissaoDaVersao(v, item.anterior), cabecalho.empresaNome);
+    const buf = await renderizarRdo(turno, emissaoDaVersao(v, item.anterior), cabecalho.empresaNome, undefined, cabecalho.logo);
     rdos.push(await PDFDocument.load(buf));
   }
 
@@ -87,6 +96,7 @@ export async function respostaLote(c: SupabaseClient, mesBruto: string | null, o
       : null;
     const pdf = await montarLote(lote, await obterVersoes(c, lote.map((l) => l.atual.id)), {
       mes, obraNome, empresaNome: await obterNomeEmpresa(c), geradoEm: new Date(), exemplos: await idsObrasExemplo(c),
+      logo: await obterLogoEmpresa(c),
     });
     return new Response(new Uint8Array(pdf), {
       headers: {
