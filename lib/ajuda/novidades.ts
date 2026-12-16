@@ -4,7 +4,7 @@ import type { Novidade } from "./tipos";
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-16",
-    texto: "Quadro do check-in mais claro: cada responsável mostra \"Confirmado às ...\" ou \"Aguardando confirmação\" (com a equipe prevista), a equipe confirmada vem escrita por extenso, o quadro avisa quando falta gente para o previsto e as atividades ficam uma embaixo da outra.",
+    texto: "Quadro do check-in mais claro: cada atividade mostra um ✓ quando a equipe dela foi confirmada, ou \"aguardando\"; ao lado do responsável fica a equipe confirmada (ou a prevista, em cinza) e o que falta para o previsto; e as atividades ficam uma embaixo da outra.",
     href: "/ajuda/quadro-tv#visoes",
   },
   {

@@ -65,35 +65,19 @@ const listaEquipe = (l: { funcao: string; quantidade: number }[]) => {
   const itens = l.map((e) => pessoas(e.quantidade, e.funcao));
   return itens.length <= 1 ? itens.join("") : `${itens.slice(0, -1).join(", ")} e ${itens[itens.length - 1]}`;
 };
-/** "11:22" -> "11h22". */
-const horaH = (h: string) => h.replace(":", "h");
-
-/** Check-in: o encarregado já confirmou a equipe? Confirmado em verde (com a hora); senão, aguardando em laranja e o previsto em cinza. */
+/** Check-in, bloco do responsável: a equipe confirmada (ou a prevista, em cinza) e, discreto, o que falta para o previsto. */
 function Confirmacao({ faixa }: { faixa: FaixaQuadro }) {
   const previsto = faixa.previsto ?? [];
   if (faixa.efetivo.length === 0) {
-    if (!faixa.responsavel) return previsto.length > 0 ? <p className="text-sm text-texto-suave">{`Previsto: ${listaEquipe(previsto)}`}</p> : null;
-    return (
-      <>
-        <p className="self-start rounded-full bg-alerta-clara px-2.5 py-0.5 text-sm font-semibold text-alerta-escura xl:text-base">Aguardando confirmação</p>
-        {previsto.length > 0 && <p className="text-sm text-texto-suave xl:text-base">{`Previsto: ${listaEquipe(previsto)}`}</p>}
-      </>
-    );
+    return previsto.length > 0 ? <p className="text-sm text-texto-suave xl:text-base">{`Previsto: ${listaEquipe(previsto)}`}</p> : null;
   }
   const falta = faixa.falta ?? [];
   const nFalta = falta.reduce((s, x) => s + x.quantidade, 0);
   return (
     <>
-      {faixa.responsavel && (
-        <p className="self-start rounded-full bg-sucesso px-2.5 py-0.5 text-sm font-semibold text-white xl:text-base">
-          {faixa.confirmadoEm ? `✓ Confirmado às ${horaH(faixa.confirmadoEm)}` : "✓ Confirmado"}
-        </p>
-      )}
       <p className="text-sm text-texto xl:text-base">{`Equipe confirmada: ${listaEquipe(faixa.efetivo)}`}</p>
       {falta.length > 0 && (
-        <p className="rounded-cartao bg-alerta-clara px-2 py-1 text-sm font-semibold text-alerta-escura xl:text-base">
-          {`${nFalta === 1 ? "Falta" : "Faltam"} ${listaEquipe(falta)} para o previsto`}
-        </p>
+        <p className="text-sm text-alerta-escura xl:text-base">{`${nFalta === 1 ? "Falta" : "Faltam"} ${listaEquipe(falta)} para o previsto`}</p>
       )}
     </>
   );
@@ -186,6 +170,11 @@ function Faixa({
                     {visao === "checkin"
                       ? `${numeroBR(a.qtd_planejada)} ${un}`
                       : `${numeroBR(a.qtd_realizada ?? 0)} / ${numeroBR(a.qtd_planejada)} ${un}`}
+                    {visao === "checkin" && (a.confirmada ? (
+                      <span className="ml-1.5 text-sucesso" title="Equipe confirmada" aria-label="equipe confirmada">✓</span>
+                    ) : (
+                      <span className="block text-right text-xs font-normal text-texto-suave xl:text-sm">aguardando</span>
+                    ))}
                   </span>
                 </div>
                 {visao === "checkout" && (

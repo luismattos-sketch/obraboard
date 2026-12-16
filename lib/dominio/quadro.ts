@@ -56,9 +56,11 @@ export type EntradaQuadro = {
     meta_origem?: string | null;
     /** Observação do lançamento; ausente em fotos antigas. */
     observacao?: string | null;
+    /** O planejador confirmou a atividade com a equipe dela; ausente em fotos antigas. */
+    equipe_confirmada?: boolean;
   }[];
-  /** `em`: quando a linha foi gravada (as linhas são recriadas a cada salvamento); ausente em fotos antigas. */
-  efetivo: { funcao: string; quantidade: number; responsavel_id: string | null; em?: string | null }[];
+  /** pelo_planejador: false = o campo confirmou a equipe ("Confirmar equipe"); ausente em fotos antigas. */
+  efetivo: { funcao: string; quantidade: number; responsavel_id: string | null; pelo_planejador?: boolean }[];
   /** Ausente na foto do check-in antiga (= nenhuma). */
   ocorrencias?: Ocorrencia[];
   /** Equipes que tocaram "Terminei minha parte" (ausente = nenhuma). */
@@ -92,7 +94,8 @@ export type ResumoEquipe = {
 export type FaixaQuadro = {
   /** null = "Sem responsável". */
   responsavel: ResponsavelRef | null;
-  atividades: (EntradaQuadro["atividades"][number] & { situacao: StatusAtividade })[];
+  /** confirmada: a equipe da atividade está confirmada (pelo planejador, ou o campo confirmou a equipe toda). */
+  atividades: (EntradaQuadro["atividades"][number] & { situacao: StatusAtividade; confirmada?: boolean })[];
   efetivo: { funcao: string; quantidade: number }[];
   resumo: ResumoEquipe;
   /** Item 23: parada aberta "Aguardando outra equipe" — equipes que esta aguarda e que aguardam esta (ids, sem repetir). */
@@ -100,9 +103,7 @@ export type FaixaQuadro = {
   aguardadaPor?: (string | null)[];
   /** Check-in: equipe prevista somando as atividades da faixa. */
   previsto?: EquipePrevista[];
-  /** "HH:MM" (Brasília) da última confirmação do efetivo; null = não confirmado ou sem hora (foto antiga). */
-  confirmadoEm?: string | null;
-  /** Funções em que o efetivo confirmado (mais emprestados, menos cedidos) não cobre o previsto. */
+  /** Funções em que o efetivo (mais emprestados, menos cedidos) não cobre o previsto das atividades confirmadas. */
   falta?: EquipePrevista[];
 };
 /** Parada em aberto (faixa vermelha do topo): o que parou e por quê; equipe/funções no detalhe. `duracaoMin` só quando há "agora". */
@@ -157,11 +158,17 @@ export function resumoEquipe(
   };
 }
 
-const HORA_BRASILIA = new Intl.DateTimeFormat("en-GB", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
-/** Instante gravado no banco (ISO) -> "HH:MM" em Brasília; inválido = null. */
-export function horaBrasilia(iso: string): string | null {
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? null : HORA_BRASILIA.format(d);
+/**
+ * A equipe da atividade está confirmada? Pelo planejador (equipe_confirmada) ou pelo campo, que confirma a equipe
+ * toda do responsável ("Confirmar equipe"). Foto antiga (sem as marcas): confirmada se o responsável tem efetivo.
+ */
+export function atividadeConfirmada(
+  a: { equipe_confirmada?: boolean },
+  efetivoDoResponsavel: { pelo_planejador?: boolean }[],
+): boolean {
+  if (a.equipe_confirmada === true) return true;
+  if (efetivoDoResponsavel.some((x) => x.pelo_planejador === false)) return true;
+  return a.equipe_confirmada === undefined && efetivoDoResponsavel.length > 0;
 }
 
 /** O que falta para o previsto: efetivo + recebidos − cedidos, por função (grafias juntas). */
@@ -209,10 +216,11 @@ export function montarQuadro(e: EntradaQuadro, agora?: string): ModeloQuadro {
 
   const faixas = ordem.map((responsavel) => {
     const id = responsavel?.id ?? null;
+    const efetivoBruto = e.efetivo.filter((x) => x.responsavel_id === id);
     const atividades = e.atividades
       .filter((a) => a.responsavel_id === id)
       .sort((x, y) => x.ordem - y.ordem)
-      .map((a) => ({ ...a, situacao: statusAtividade(a.qtd_planejada, a.qtd_realizada) }));
+      .map((a) => ({ ...a, situacao: statusAtividade(a.qtd_planejada, a.qtd_realizada), confirmada: atividadeConfirmada(a, efetivoBruto) }));
     const efetivo = e.efetivo
       .filter((x) => x.responsavel_id === id)
       .map(({ funcao, quantidade }) => ({ funcao, quantidade }));
@@ -221,11 +229,10 @@ export function montarQuadro(e: EntradaQuadro, agora?: string): ModeloQuadro {
     const cedidos = hh.equipes.flatMap((x) =>
       x.recebidos.filter((r) => r.de === id).map(({ de: _de, ...r }) => ({ ...r, para: x.responsavel_id })),
     );
-    const previsto = equipePrevista(atividades.map((a) => ({ responsavel_id: id, equipe: a.equipe ?? [] }))).get(id) ?? [];
-    const recebidos = hhEquipe?.recebidos ?? [];
-    const falta = efetivo.length > 0 ? faltaNaEquipe(previsto, efetivo, recebidos, cedidos) : [];
-    const horas = e.efetivo.filter((x) => x.responsavel_id === id && x.em).map((x) => x.em as string).sort();
-    const confirmadoEm = horas.length > 0 ? horaBrasilia(horas[horas.length - 1]) : null;
+    const previstoDe = (l: typeof atividades) => equipePrevista(l.map((a) => ({ responsavel_id: id, equipe: a.equipe ?? [] }))).get(id) ?? [];
+    const previsto = previstoDe(atividades);
+    // A diferença só olha as atividades confirmadas: as que aguardam confirmação já aparecem como "aguardando".
+    const falta = efetivo.length > 0 ? faltaNaEquipe(previstoDe(atividades.filter((a) => a.confirmada)), efetivo, hhEquipe?.recebidos ?? [], cedidos) : [];
     const t = (e.terminados ?? []).find((x) => x.responsavel_id === id);
     const i = (e.iniciados ?? []).find((x) => x.responsavel_id === id);
     const esperas = paradasAbertas(e.ocorrencias ?? []).filter((o) => o.aguardando_responsavel_id);
@@ -236,7 +243,6 @@ export function montarQuadro(e: EntradaQuadro, agora?: string): ModeloQuadro {
       aguarda: [...new Set(esperas.filter((o) => o.responsavel_id === id).map((o) => o.aguardando_responsavel_id!))],
       aguardadaPor: id === null ? [] : [...new Set(esperas.filter((o) => o.aguardando_responsavel_id === id).map((o) => o.responsavel_id))],
       previsto,
-      confirmadoEm,
       falta,
       resumo: { ...resumo, cedidos, terminouEm: t ? horaCurta(t.terminou_em) : null, iniciouEm: i ? horaCurta(i.iniciou_em) : null },
     };

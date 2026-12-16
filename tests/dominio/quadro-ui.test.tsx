@@ -174,40 +174,58 @@ describe("Quadro: resumo do clima", () => {
 
 describe("Quadro: confirmação da equipe no check-in", () => {
   const entrada = (): EntradaQuadro => ({
-    ...base("planejado"),
+    ...base("em_campo"),
     responsaveis: [{ id: "a", nome: "Alberto", ativo: true }, { id: "l", nome: "Luis", ativo: true }],
     atividades: [
       { id: "1", ordem: 0, descricao: "Passagem de cabos elétricos", local: null, unidade: "m", qtd_planejada: 20, qtd_realizada: null, causa: null,
-        programada: true, responsavel_id: "a", equipe: [{ funcao: "Eletricista", quantidade: 4 }] },
+        programada: true, responsavel_id: "a", equipe: [{ funcao: "Eletricista", quantidade: 4 }], equipe_confirmada: false },
       { id: "2", ordem: 1, descricao: "Demolição das paredes", local: null, unidade: "unidades", qtd_planejada: 4, qtd_realizada: null, causa: null,
-        programada: true, responsavel_id: "l", equipe: [{ funcao: "Pedreiro", quantidade: 4 }, { funcao: "Servente", quantidade: 2 }] },
+        programada: true, responsavel_id: "l", equipe: [{ funcao: "Pedreiro", quantidade: 4 }, { funcao: "Servente", quantidade: 2 }], equipe_confirmada: true },
       { id: "3", ordem: 2, descricao: "Limpeza", local: null, unidade: "serviço", qtd_planejada: 1, qtd_realizada: null, causa: null,
-        programada: true, responsavel_id: "l", equipe: [{ funcao: "servente", quantidade: 2 }] },
+        programada: true, responsavel_id: "l", equipe: [{ funcao: "servente", quantidade: 2 }], equipe_confirmada: false },
     ],
     efetivo: [
-      { funcao: "Pedreiro", quantidade: 4, responsavel_id: "l", em: "2026-12-16T14:22:05Z" },
-      { funcao: "Servente", quantidade: 2, responsavel_id: "l", em: "2026-12-16T14:22:05Z" },
+      { funcao: "Pedreiro", quantidade: 4, responsavel_id: "l", pelo_planejador: true },
+      { funcao: "Servente", quantidade: 2, responsavel_id: "l", pelo_planejador: true },
     ],
   });
-  const h = () => renderToStaticMarkup(<Quadro modelo={montarQuadro(entrada())} visao="checkin" />);
+  const render = (e: EntradaQuadro) => renderToStaticMarkup(<Quadro modelo={montarQuadro(e)} visao="checkin" />);
+  /** Trecho do HTML de uma atividade (da descrição até a próxima). */
+  const trecho = (h: string, de: string, ate?: string) => h.slice(h.indexOf(de), ate ? h.indexOf(ate) : undefined);
 
-  it("quem não confirmou: aguardando, com o previsto; sem 'Efetivo não informado'", () => {
-    expect(h()).toContain("Aguardando confirmação");
-    expect(h()).toContain("Previsto: 4 Eletricistas");
-    expect(h()).not.toContain("Efetivo não informado");
+  it("check por atividade: Demolição confirmada, Limpeza aguardando", () => {
+    const h = render(entrada());
+    expect(trecho(h, "Demolição das paredes", "Limpeza")).toContain("equipe confirmada");
+    expect(trecho(h, "Limpeza")).toContain("aguardando");
+    expect(trecho(h, "Limpeza")).not.toContain("equipe confirmada");
+    expect(trecho(h, "Passagem de cabos", "Demolição")).toContain("aguardando");
   });
-  it("quem confirmou: hora em Brasília, equipe confirmada e o que falta", () => {
-    expect(h()).toContain("✓ Confirmado às 11h22");
-    expect(h()).toContain("Equipe confirmada: 4 Pedreiros e 2 Serventes");
-    expect(h()).toContain("Faltam 2 Serventes para o previsto");
+  it("bloco do responsável discreto: sem selo, previsto em cinza, equipe confirmada em texto", () => {
+    const h = render(entrada());
+    expect(h).not.toContain("Confirmado às");
+    expect(h).not.toContain("Aguardando confirmação");
+    expect(h).not.toContain("Efetivo não informado");
+    expect(h).toContain("Previsto: 4 Eletricistas");
+    expect(h).toContain("Equipe confirmada: 4 Pedreiros e 2 Serventes");
+  });
+  it("a falta só conta as atividades confirmadas", () => {
+    expect(render(entrada())).not.toContain("para o previsto");
+    const e = entrada();
+    e.efetivo = [{ funcao: "Pedreiro", quantidade: 3, responsavel_id: "l", pelo_planejador: false }, { funcao: "Servente", quantidade: 2, responsavel_id: "l", pelo_planejador: false }];
+    // O campo confirmou a equipe toda: as duas atividades contam, e faltam 1 pedreiro e 2 serventes.
+    const h = render(e);
+    expect(trecho(h, "Limpeza")).toContain("equipe confirmada");
+    expect(h).toContain("Faltam 1 Pedreiro e 2 Serventes para o previsto");
   });
   it("atividades uma embaixo da outra (sem duas colunas)", () => {
-    expect(h()).not.toContain("lg:grid-cols-2");
+    expect(render(entrada())).not.toContain("lg:grid-cols-2");
   });
-  it("foto antiga sem hora: só 'Confirmado'", () => {
+  it("foto antiga sem as marcas: confirmada se o responsável tem efetivo", () => {
     const e = entrada();
+    e.atividades = e.atividades.map((a) => { const b = { ...a }; delete b.equipe_confirmada; return b; });
     e.efetivo = e.efetivo.map((x) => ({ funcao: x.funcao, quantidade: x.quantidade, responsavel_id: x.responsavel_id }));
-    const t = renderToStaticMarkup(<Quadro modelo={montarQuadro(e)} visao="checkin" />);
-    expect(t).toContain("✓ Confirmado<");
+    const h = render(e);
+    expect(trecho(h, "Limpeza")).toContain("equipe confirmada");
+    expect(trecho(h, "Passagem de cabos", "Demolição")).toContain("aguardando");
   });
 });
