@@ -25,8 +25,11 @@ type Efeito = { assinatura_obras: 1 | 3 | 5 | null; assinatura_ate: string | nul
 const NADA: Efeito = { assinatura_obras: null, assinatura_ate: null };
 
 /** O que uma assinatura libera na empresa (empresas.assinatura_obras / assinatura_ate). */
-export function efeitoNaEmpresa(a: { status: string; pagoAte: string | null; plano: string }, _agora: Date): Efeito {
-  const plano = planoPorId(a.plano);
+type AssinaturaEfeito = { status: string; pagoAte: string | null; plano: string; planoPago?: string | null };
+
+/** Cancelada vale o plano pago (7.8: quem subiu e cancelou sem pagar a diferença fica com o que pagou). */
+export function efeitoNaEmpresa(a: AssinaturaEfeito, _agora: Date): Efeito {
+  const plano = planoPorId(a.status === "cancelled" ? (a.planoPago ?? a.plano) : a.plano);
   if (!plano || !a.pagoAte) return NADA;
   const fim = Date.parse(a.pagoAte);
   if (a.status === "authorized") return { assinatura_obras: plano.obras, assinatura_ate: new Date(fim + CARENCIA_DIAS * DIA_MS).toISOString() };
@@ -35,7 +38,7 @@ export function efeitoNaEmpresa(a: { status: string; pagoAte: string | null; pla
 }
 
 /** Entre as assinaturas da empresa, vale a que dá acesso por mais tempo. */
-export function melhorEfeito(lista: { status: string; pagoAte: string | null; plano: string }[], agora: Date): Efeito {
+export function melhorEfeito(lista: AssinaturaEfeito[], agora: Date): Efeito {
   return lista
     .map((a) => efeitoNaEmpresa(a, agora))
     .filter((e) => e.assinatura_ate !== null)
