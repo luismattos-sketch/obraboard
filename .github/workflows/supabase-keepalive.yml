@@ -1,0 +1,48 @@
+name: Keep-alive Supabase
+
+# Consulta leve diária ao banco do Supabase para o projeto não pausar por inatividade
+# (o plano gratuito pausa após ~7 dias sem atividade).
+# Secrets necessários em Settings > Secrets and variables > Actions:
+#   SUPABASE_URL              -> mesmo valor de NEXT_PUBLIC_SUPABASE_URL
+#   SUPABASE_PUBLISHABLE_KEY  -> mesmo valor de NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+
+on:
+  schedule:
+    - cron: "17 12 * * *"   # todo dia às 09:17 de Brasília (12:17 UTC)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verificar secrets
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_PUBLISHABLE_KEY" ]; then
+            echo "::error::Secrets SUPABASE_URL e/ou SUPABASE_PUBLISHABLE_KEY não configurados."
+            exit 1
+          fi
+
+      - name: Consultar o banco
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          # Leitura de uma linha de uma tabela pequena; a RLS limita o que é retornado.
+          STATUS=$(curl -sS -o /tmp/resposta.json -w "%{http_code}" \
+            --get "$SUPABASE_URL/rest/v1/empresas" \
+            --data-urlencode "select=id" \
+            --data-urlencode "limit=1" \
+            -H "apikey: $SUPABASE_PUBLISHABLE_KEY" \
+            -H "Authorization: Bearer $SUPABASE_PUBLISHABLE_KEY")
+          echo "HTTP $STATUS"
+          cat /tmp/resposta.json; echo
+          if [ "$STATUS" != "200" ]; then
+            echo "::error::Supabase respondeu HTTP $STATUS"
+            exit 1
+          fi
