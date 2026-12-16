@@ -4,14 +4,15 @@ import { ERRO_LIMITE_OBRAS, erroBanco } from "./mensagens";
 import { falha, ok, type Resultado } from "./resultado";
 import { criarClienteAdmin } from "@/lib/supabase/admin";
 
-export type ObraSituacao = { id: string; nome: string; ativa: boolean; encerrada: boolean };
-export type ContaComObras = SituacaoConta & { ativas: number; obras: ObraSituacao[] };
+export type ObraSituacao = { id: string; nome: string; ativa: boolean; encerrada: boolean; exemplo: boolean };
+/** `ativas` não conta a obra de exemplo (7.4); `exemploPendente` = conta nova que ainda não ganhou a obra de exemplo. */
+export type ContaComObras = SituacaoConta & { ativas: number; obras: ObraSituacao[]; exemploPendente: boolean };
 
 /** 7.1: situação da conta do usuário logado e de cada obra (ativa = aceita lançamentos). */
 export async function obterSituacaoConta(c: SupabaseClient): Promise<ContaComObras | null> {
   const { data: emp, error: ee } = await c
     .from("empresas")
-    .select("id, teste_ate, assinatura_obras, assinatura_ate, cortesia")
+    .select("id, teste_ate, assinatura_obras, assinatura_ate, cortesia, exemplo_gerado_em")
     .limit(1);
   if (ee || !emp?.[0]) {
     if (ee) console.error("obterSituacaoConta:", ee.message);
@@ -19,7 +20,7 @@ export async function obterSituacaoConta(c: SupabaseClient): Promise<ContaComObr
   }
   const { data: obras, error: eo } = await c
     .from("obras")
-    .select("id, nome, encerrada_em")
+    .select("id, nome, encerrada_em, exemplo")
     .eq("empresa_id", emp[0].id)
     .order("created_at");
   if (eo) {
@@ -29,10 +30,15 @@ export async function obterSituacaoConta(c: SupabaseClient): Promise<ContaComObr
   const lista = await Promise.all(
     (obras ?? []).map(async (o) => {
       const { data } = await c.rpc("obra_ativa", { p_obra: o.id });
-      return { id: o.id as string, nome: o.nome as string, ativa: data === true, encerrada: o.encerrada_em !== null };
+      return { id: o.id as string, nome: o.nome as string, ativa: data === true, encerrada: o.encerrada_em !== null, exemplo: o.exemplo === true };
     }),
   );
-  return { ...situacaoConta(emp[0] as DadosConta, new Date()), ativas: lista.filter((o) => o.ativa).length, obras: lista };
+  return {
+    ...situacaoConta(emp[0] as DadosConta, new Date()),
+    ativas: lista.filter((o) => o.ativa && !o.exemplo).length,
+    obras: lista,
+    exemploPendente: emp[0].exemplo_gerado_em === null,
+  };
 }
 
 async function atualizarObra(c: SupabaseClient, obraId: string, campos: Record<string, unknown>): Promise<Resultado> {

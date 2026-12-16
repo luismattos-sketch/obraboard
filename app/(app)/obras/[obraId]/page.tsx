@@ -18,6 +18,7 @@ import { IntervaloObra } from "./IntervaloObra";
 import { WhatsappObra } from "./WhatsappObra";
 import { CidadeObra } from "./CidadeObra";
 import { CienciaExtras } from "./CienciaExtras";
+import { ApagarExemplo } from "./ApagarExemplo";
 import { semanasDeCiencia } from "@/lib/db/ciencia";
 import { hojeSaoPaulo } from "@/lib/dominio/entrada";
 import { RoteiroSemana } from "@/components/obra/RoteiroSemana";
@@ -70,6 +71,7 @@ export default async function ObraPage({ params }: { params: Promise<{ obraId: s
         <div>
           <div className="flex items-start justify-between gap-2">
             <h1 className="text-titulo font-semibold text-primaria">{obra.nome}</h1>
+            {obra.exemplo && <Selo tom="neutro">Exemplo</Selo>}
             <BotaoAjuda tela="obras" />
           </div>
           {obra.cliente && <p className="text-sm text-texto-suave">{obra.cliente}</p>}
@@ -137,6 +139,7 @@ export default async function ObraPage({ params }: { params: Promise<{ obraId: s
         inicial={obra.local_nome && obra.latitude != null && obra.longitude != null ? { nome: obra.local_nome, latitude: obra.latitude, longitude: obra.longitude } : null}
       />
       <WhatsappObra obraId={obra.id} inicial={obra.whatsapp_planejador ?? null} />
+      {obra.exemplo && <ApagarExemplo obraId={obra.id} />}
     </div>
   );
 }

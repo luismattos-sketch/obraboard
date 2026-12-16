@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { falha, type Resultado } from "@/lib/db/resultado";
 import { criarObra, errosObra } from "@/lib/db/obras";
 import { encerrarObra, manterObraAtiva, reabrirObra } from "@/lib/db/conta";
+import { apagarObraExemplo, gerarObraExemplo } from "@/lib/db/obraExemplo";
 import { validarCidade } from "@/lib/db/validacao";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 
@@ -37,3 +38,17 @@ async function situacaoObra(f: typeof encerrarObra, obraId: string): Promise<Res
 export const encerrarObraAcao = async (obraId: string) => situacaoObra(encerrarObra, obraId);
 export const reabrirObraAcao = async (obraId: string) => situacaoObra(reabrirObra, obraId);
 export const manterObraAtivaAcao = async (obraId: string) => situacaoObra(manterObraAtiva, obraId);
+
+// 7.4 Obra de exemplo: gerada na primeira entrada em /obras; apagar leva de volta à lista.
+export async function gerarExemploAcao(): Promise<Resultado<{ obraId: string } | null>> {
+  const r = await gerarObraExemplo(await criarClienteServidor());
+  revalidatePath("/obras", "layout");
+  return r;
+}
+
+export async function apagarExemploAcao(obraId: string): Promise<Resultado<undefined>> {
+  const r = await apagarObraExemplo(await criarClienteServidor(), obraId);
+  if (!r.ok) return r;
+  revalidatePath("/obras", "layout");
+  redirect("/obras");
+}

@@ -7,11 +7,19 @@ import { obterSituacaoConta } from "@/lib/db/conta";
 import { listarObras } from "@/lib/db/obras";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import { AcoesSituacaoObra } from "./AcoesSituacaoObra";
+import { PreparandoExemplo } from "./PreparandoExemplo";
+
+// 7.4: a primeira entrada monta a obra de exemplo pela server action desta página (alguns segundos).
+export const maxDuration = 300;
 
 export default async function ObrasPage() {
   const supabase = await criarClienteServidor();
-  const [obras, conta] = await Promise.all([listarObras(supabase), obterSituacaoConta(supabase)]);
+  const [todas, conta] = await Promise.all([listarObras(supabase), obterSituacaoConta(supabase)]);
+  const preparando = conta?.exemploPendente === true;
+  // A obra de exemplo vem sempre primeiro.
+  const obras = [...todas.filter((o) => o.exemplo), ...todas.filter((o) => !o.exemplo)];
 
+  if (preparando && obras.length === 0) return <PreparandoExemplo />;
   if (obras.length === 0) {
     return (
       <Cartao className="mx-auto flex w-full max-w-lg flex-col items-start gap-3">
@@ -33,6 +41,7 @@ export default async function ObrasPage() {
         <h1 className="text-titulo font-semibold text-primaria">Obras</h1>
         <BotaoAjuda tela="obras" />
       </div>
+      {preparando && <PreparandoExemplo />}
       <ul className="grid gap-3 sm:grid-cols-2">
         {obras.map((o) => {
           const s = situacao.get(o.id);
@@ -43,14 +52,21 @@ export default async function ObrasPage() {
                   <Link href={`/obras/${o.id}`} className="rounded-botao focus-visible:outline-2 focus-visible:outline-operacional">
                     <h2 className="text-lg font-semibold text-primaria underline-offset-2 hover:underline">{o.nome}</h2>
                   </Link>
-                  {s && (
-                    <Selo tom={s.encerrada ? "neutro" : s.ativa ? "sucesso" : "alerta"}>
-                      {s.encerrada ? "Encerrada" : s.ativa ? "Ativa" : "Pausada"}
-                    </Selo>
-                  )}
+                  <div className="flex shrink-0 gap-1">
+                    {o.exemplo && <Selo tom="neutro">Exemplo</Selo>}
+                    {s && (
+                      <Selo tom={s.encerrada ? "neutro" : s.ativa ? "sucesso" : "alerta"}>
+                        {s.encerrada ? "Encerrada" : s.ativa ? "Ativa" : "Pausada"}
+                      </Selo>
+                    )}
+                  </div>
                 </div>
                 {o.cliente && <p className="text-sm text-texto-suave">{o.cliente}</p>}
-                {s && <AcoesSituacaoObra obra={s} />}
+                {o.exemplo ? (
+                  <p className="mt-2 text-sm text-texto-suave">Dados fictícios para conhecer o Frentia. Não conta no limite de obras.</p>
+                ) : (
+                  s && <AcoesSituacaoObra obra={s} />
+                )}
               </Cartao>
             </li>
           );
