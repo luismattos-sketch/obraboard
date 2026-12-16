@@ -1,10 +1,17 @@
 name: Keep-alive Supabase
 
-# Consulta leve diária ao banco do Supabase para o projeto não pausar por inatividade
+# Chamada leve diária a cada banco do Supabase para os projetos não pausarem por inatividade
 # (o plano gratuito pausa após ~7 dias sem atividade).
-# Secrets necessários em Settings > Secrets and variables > Actions:
-#   SUPABASE_URL              -> mesmo valor de NEXT_PUBLIC_SUPABASE_URL
-#   SUPABASE_PUBLISHABLE_KEY  -> mesmo valor de NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+#
+# A chamada usa a função pública dias_validos(), que a chave publicável pode executar.
+# Ela roda uma consulta de verdade no Postgres sem ler nenhuma tabela.
+# (Ler a tabela empresas não serve: a role anon não tem SELECT nela e a resposta é 401.)
+#
+# Secrets em Settings > Secrets and variables > Actions:
+#   SUPABASE_URL                  -> produção (mesmo valor de NEXT_PUBLIC_SUPABASE_URL na Vercel)
+#   SUPABASE_PUBLISHABLE_KEY      -> produção (mesmo valor de NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY)
+#   SUPABASE_DEV_URL              -> opcional, banco de testes
+#   SUPABASE_DEV_PUBLISHABLE_KEY  -> opcional, banco de testes
 
 on:
   schedule:
@@ -17,32 +24,44 @@ permissions:
 jobs:
   ping:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - banco: producao
+            obrigatorio: true
+            url_secret: SUPABASE_URL
+            key_secret: SUPABASE_PUBLISHABLE_KEY
+          - banco: testes
+            obrigatorio: false
+            url_secret: SUPABASE_DEV_URL
+            key_secret: SUPABASE_DEV_PUBLISHABLE_KEY
+    name: ping (${{ matrix.banco }})
     steps:
-      - name: Verificar secrets
-        env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
-        run: |
-          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_PUBLISHABLE_KEY" ]; then
-            echo "::error::Secrets SUPABASE_URL e/ou SUPABASE_PUBLISHABLE_KEY não configurados."
-            exit 1
-          fi
-
       - name: Consultar o banco
         env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+          SUPABASE_URL: ${{ secrets[matrix.url_secret] }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets[matrix.key_secret] }}
+          OBRIGATORIO: ${{ matrix.obrigatorio }}
         run: |
-          # Leitura de uma linha de uma tabela pequena; a RLS limita o que é retornado.
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_PUBLISHABLE_KEY" ]; then
+            if [ "$OBRIGATORIO" = "true" ]; then
+              echo "::error::Secrets ${{ matrix.url_secret }} e/ou ${{ matrix.key_secret }} não configurados."
+              exit 1
+            fi
+            echo "::notice::Banco de ${{ matrix.banco }} sem secrets; pulando."
+            exit 0
+          fi
+
           STATUS=$(curl -sS -o /tmp/resposta.json -w "%{http_code}" \
-            --get "$SUPABASE_URL/rest/v1/empresas" \
-            --data-urlencode "select=id" \
-            --data-urlencode "limit=1" \
+            -X POST "${SUPABASE_URL%/}/rest/v1/rpc/dias_validos" \
             -H "apikey: $SUPABASE_PUBLISHABLE_KEY" \
-            -H "Authorization: Bearer $SUPABASE_PUBLISHABLE_KEY")
+            -H "Authorization: Bearer $SUPABASE_PUBLISHABLE_KEY" \
+            -H "Content-Type: application/json" \
+            --data '{"p":[1]}')
           echo "HTTP $STATUS"
           cat /tmp/resposta.json; echo
           if [ "$STATUS" != "200" ]; then
-            echo "::error::Supabase respondeu HTTP $STATUS"
+            echo "::error::Supabase (${{ matrix.banco }}) respondeu HTTP $STATUS"
             exit 1
           fi
