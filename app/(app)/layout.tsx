@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { MenuLateral } from "@/components/navegacao/MenuLateral";
 import { FaixaConta } from "@/components/conta/FaixaConta";
+import { Assistente } from "@/components/assistente/Assistente";
+import { COOKIE_ASSISTENTE, lerEstadoAssistente } from "@/lib/dominio/assistente";
 import { obterSituacaoConta } from "@/lib/db/conta";
 import { ehAdmin } from "@/lib/dominio/admin";
 import { listarObras, obrasComSemanaEncerrada } from "@/lib/db/obras";
@@ -31,6 +33,7 @@ export default async function LayoutApp({ children }: { children: ReactNode }) {
     >
       <FaixaConta situacao={conta} />
       {children}
+      <Assistente inicial={lerEstadoAssistente(cookieStore.get(COOKIE_ASSISTENTE)?.value)} />
     </MenuLateral>
   );
 }

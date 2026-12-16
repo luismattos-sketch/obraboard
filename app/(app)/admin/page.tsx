@@ -2,6 +2,7 @@ import { Aviso } from "@/components/ui/Aviso";
 import { exigirAdmin, listarContasAdmin } from "@/lib/db/admin";
 import { resumoContas, type ContaAdmin } from "@/lib/dominio/admin";
 import { ContasAdmin } from "./ContasAdmin";
+import { LembretesEmailAdmin } from "./LembretesEmail";
 
 export const metadata = { title: "Administração", robots: { index: false } };
 
@@ -24,6 +25,7 @@ export default async function AdminPage() {
         <>
           <Resumo r={resumoContas(contas, agora)} total={contas.length} />
           <ContasAdmin contas={contas} agoraIso={agora.toISOString()} />
+          <LembretesEmailAdmin />
         </>
       )}
     </div>

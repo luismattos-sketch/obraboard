@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Aviso } from "@/components/ui/Aviso";
 import { Botao } from "@/components/ui/Botao";
 import { Campo } from "@/components/ui/Campo";
@@ -16,6 +16,18 @@ export function Responsaveis({ obraId, responsaveis }: { obraId: string; respons
   const [edicao, setEdicao] = useState<Edicao | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
+  const caixa = useRef<HTMLDetailsElement>(null);
+  // O assistente leva para /obras/{id}#responsaveis: abre a seção e rola até ela.
+  useEffect(() => {
+    const abrir = () => {
+      if (window.location.hash !== "#responsaveis" || !caixa.current) return;
+      caixa.current.open = true;
+      caixa.current.scrollIntoView({ block: "start" });
+    };
+    abrir();
+    window.addEventListener("hashchange", abrir);
+    return () => window.removeEventListener("hashchange", abrir);
+  }, []);
 
   async function executar(f: () => Promise<{ ok: boolean; erro?: string }>, aoTerminar?: () => void) {
     setOcupado(true);
@@ -42,7 +54,7 @@ export function Responsaveis({ obraId, responsaveis }: { obraId: string; respons
   }
 
   return (
-    <details className="rounded-cartao border border-borda bg-superficie p-4">
+    <details ref={caixa} id="responsaveis" className="scroll-mt-4 rounded-cartao border border-borda bg-superficie p-4">
       <summary className="cursor-pointer text-lg font-semibold text-primaria">
         Responsáveis ({responsaveis.filter((r) => r.ativo).length})
       </summary>

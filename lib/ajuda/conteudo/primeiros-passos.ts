@@ -32,6 +32,16 @@ export const primeirosPassos: Capitulo = {
       },
     },
     {
+      id: "assistente",
+      titulo: "Peça ajuda ao assistente: \"O que fazer agora?\"",
+      texto: [
+        "Em qualquer tela, o botão \"O que fazer agora?\", no canto de baixo, abre o assistente. Ele pergunta \"O que você quer fazer agora?\" e oferece quatro caminhos: \"Tirar o RDO de hoje\", \"Importar o cronograma\", \"Planejar a semana\" e \"Fechar a semana e ver o resultado\". O selo \"Sugerido agora\" marca o que faz mais sentido para o dia.",
+        "Escolha um caminho e o assistente mostra os passos, com o passo da vez em destaque e um botão que leva direto à tela certa. Os passos ficam marcados sozinhos conforme você faz cada coisa no app (ou o campo faz pelo link).",
+        "Enquanto você segue o caminho, uma faixa no pé da tela mostra o passo da vez. Toque nela para ver todos os passos, em \"Ir\" para abrir a tela do passo, ou no X para fechar. O botão \"O que fazer agora?\" reabre de onde você parou.",
+      ],
+      dica: "O assistente segue a obra aberta na tela. Fora de uma obra, ele usa a obra mais recente.",
+    },
+    {
       id: "minha-empresa",
       titulo: "Confira o nome da empresa",
       texto: [

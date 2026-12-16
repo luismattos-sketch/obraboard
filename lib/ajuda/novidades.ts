@@ -4,6 +4,11 @@ import type { Novidade } from "./tipos";
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-16",
+    texto: "Assistente \"O que fazer agora?\": em qualquer tela, ele pergunta o que você quer fazer (tirar o RDO de hoje, importar o cronograma, planejar a semana ou fechar a semana) e leva passo a passo, marcando sozinho o que já foi feito. No celular, o passo da vez fica numa faixa de um toque no pé da tela.",
+    href: "/ajuda/primeiros-passos#assistente",
+  },
+  {
+    data: "2026-12-16",
     texto: "Primeiro uso mais simples: a obra de exemplo abre com \"Comece por aqui (5 minutos)\"; obra nova sem turnos mostra \"Seu primeiro RDO em 3 passos\", sem precisar programar a semana; e as telas falam a língua do campo: \"Plano da semana\", \"Próximas semanas (Lookahead)\", \"Resultado da semana (PPC)\" e \"Mandar o link para o campo\". Até a obra encerrar a primeira semana, o menu mostra só o dia a dia.",
     href: "/ajuda/primeiros-passos#primeiro-rdo",
   },
