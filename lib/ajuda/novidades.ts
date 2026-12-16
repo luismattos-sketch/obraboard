@@ -3,6 +3,11 @@ import type { Novidade } from "./tipos";
 
 export const NOVIDADES: Novidade[] = [
   {
+    data: "2026-12-16",
+    texto: "Obra de exemplo: toda conta nova já vem com a \"Ampliação do Galpão 3\", com duas semanas de dados fictícios para ver PPC, RDOs e quadro funcionando e o turno de hoje liberado para treinar o check-in. Não conta no limite de obras e pode ser apagada pelo botão \"Apagar obra de exemplo\".",
+    href: "/ajuda/primeiros-passos#obra-exemplo",
+  },
+  {
     data: "2026-12-15",
     texto: "Troca de plano: subir vale na hora e a diferença dos dias que faltam entra na próxima cobrança; descer passa a valer na próxima cobrança. A página Assinatura mostra quanto vem na próxima cobrança e pede confirmação antes de trocar.",
     href: "/ajuda/primeiros-passos#assinatura",

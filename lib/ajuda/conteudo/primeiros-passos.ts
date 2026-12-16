@@ -16,6 +16,21 @@ export const primeirosPassos: Capitulo = {
       dica: "Quem tem login é o planejador. Os responsáveis de campo não precisam de conta: eles usam o link do turno.",
     },
     {
+      id: "obra-exemplo",
+      titulo: "Conheça a obra de exemplo",
+      texto: [
+        "Na primeira vez que você entra, o Frentia prepara a \"Ampliação do Galpão 3\", uma obra com dados fictícios e o selo \"Exemplo\". Ela já tem duas semanas encerradas e a semana atual em andamento: abra a Análise (PPC), os RDOs, o Lookahead e o quadro para ver como ficam com números.",
+        "O turno de hoje da obra de exemplo está liberado para campo e sem lançamentos: use-o para treinar o check-in e o link do responsável no celular.",
+        "Ela não conta no limite de obras. Durante o teste grátis dá para lançar nela; depois de assinar, fica só para consulta. A IA não funciona na obra de exemplo, e os PDFs dela saem com a linha \"OBRA DE EXEMPLO — dados fictícios\".",
+        "Quando não precisar mais, abra a obra e clique em \"Apagar obra de exemplo\", no fim da página. Ela não volta depois de apagada.",
+      ],
+      captura: {
+        alt: "Lista de obras com a obra de exemplo e o selo Exemplo",
+        alvo: { papel: "heading", nome: "Ampliação do Galpão 3" },
+        dispositivo: "computador",
+      },
+    },
+    {
       id: "minha-empresa",
       titulo: "Confira o nome da empresa",
       texto: [
@@ -33,7 +48,7 @@ export const primeirosPassos: Capitulo = {
       id: "criar-obra",
       titulo: "Crie a obra",
       texto: [
-        "Na primeira vez, clique em \"Nova obra\" na tela inicial. Depois, a opção \"Nova obra\" fica no seletor de obra do menu lateral. Preencha o \"Nome da obra\", digite a cidade em \"Cidade (para o clima)\" e escolha-a na lista (é por ela que o RDO registra o clima) e, se quiser, informe o cliente e o endereço.",
+        "Clique em \"Nova obra\" no seletor de obra do menu lateral (se ainda não houver nenhuma obra, o botão aparece na tela inicial). Preencha o \"Nome da obra\", digite a cidade em \"Cidade (para o clima)\" e escolha-a na lista (é por ela que o RDO registra o clima) e, se quiser, informe o cliente e o endereço.",
         "Clique em \"Criar obra\". A obra abre e passa a aparecer no menu lateral, com as etapas Programação, Turnos, RDOs e Análise (PPC).",
       ],
       captura: {
