@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { cancelarAssinatura, iniciarAssinatura, trocarPlano } from "@/lib/db/assinaturas";
 import type { Resultado } from "@/lib/db/resultado";
 import { urlDeVolta, type Ciclo } from "@/lib/dominio/cobranca";
+import type { Troca } from "@/lib/dominio/troca-plano";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 
 async function origem(): Promise<string> {
@@ -24,7 +25,7 @@ export async function assinarAcao(_: Resultado<undefined> | null, form: FormData
   redirect(r.dados.initPoint);
 }
 
-export async function trocarPlanoAcao(plano: string): Promise<Resultado<undefined>> {
+export async function trocarPlanoAcao(plano: string): Promise<Resultado<{ tipo: Troca["tipo"] }>> {
   const r = await trocarPlano(await criarClienteServidor(), plano);
   revalidatePath("/", "layout");
   return r;

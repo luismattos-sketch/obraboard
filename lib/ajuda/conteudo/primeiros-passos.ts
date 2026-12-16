@@ -90,7 +90,7 @@ export const primeirosPassos: Capitulo = {
       texto: [
         "Na faixa do topo, clique em \"Assinar\" (ou, em \"Minha empresa\", em \"Ver assinatura\"). Escolha o plano (1, até 3 ou até 5 obras) e a cobrança: mensal ou anual, com 2 meses grátis.",
         "Confira o \"E-mail da sua conta Mercado Pago\" e clique em \"Assinar com Mercado Pago\". O pagamento é feito no cartão, na página do Mercado Pago, entrando com essa mesma conta. Ao voltar, a assinatura aparece como \"Ativa\" e as obras do plano ficam liberadas.",
-        "No plano mensal, \"Trocar plano\" vale na hora e o novo valor entra na próxima cobrança. \"Cancelar assinatura\" mantém tudo funcionando até o fim do período pago; depois, as obras ficam só para consulta.",
+        "No plano mensal, em \"Trocar plano\", subir de plano vale na hora: a diferença dos dias que faltam entra na próxima cobrança. Descer vale a partir da próxima cobrança; até lá você continua com o plano maior (\"Desistir da mudança\" desfaz). Antes de gravar, a tela mostra quanto será cobrado. \"Cancelar assinatura\" mantém tudo funcionando até o fim do período pago; depois, as obras ficam só para consulta.",
         "Se uma cobrança for recusada, a faixa avisa e você tem 7 dias para atualizar o cartão no Mercado Pago antes de as obras ficarem só para consulta.",
       ],
       dica: "Nos primeiros clientes vale o preço de fundador, garantido por 12 meses. Desistiu logo após a primeira cobrança? Até 7 dias, devolvemos o valor: fale com a gente pelo WhatsApp.",

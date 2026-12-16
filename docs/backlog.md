@@ -11,7 +11,7 @@ Legenda de origem: **P1/P2** planejador (manhã/tarde), **Ana**, **João**, **Ca
 
 Todo o código dos testes de campo (itens 1–25), dos épicos 4, 5 e 10 e dos débitos está no ar. Falta:
 
-**Código (épico 7, ordem sugerida):** 7.8 troca de plano sem brecha → 7.4 obra de exemplo → 7.10 bloquear conta → 7.3 logo da empresa.
+**Código (épico 7, ordem sugerida):** ~~7.8~~ (no ar 2026-12-15) → 7.4 obra de exemplo → 7.10 bloquear conta → 7.3 logo da empresa.
 
 **Fora do código:**
 - **Trocar a chave da API do Claude na Vercel antes de 31/12/2026** (a "frentia-producao" vence nesse dia; sem ela a IA para).
@@ -185,7 +185,7 @@ Planos: teste 30 dias (até 3 obras, sem cartão) → 1 obra R$ 149 / até 3 R$ 
 
 7.1. ✅ **No ar desde 2026-12-02** (merge 77a8202) — **Situação da conta** — teste de 30 dias, limite de obras ativas, obra pausada/encerrada só consulta (trava no banco), "Encerrar obra", cortesia, IA 3/dia. Plano: docs/superpowers/plans/2026-12-02-situacao-da-conta.md. [Luis, 2026-12-02]
 7.2. ✅ **No ar desde 2026-12-03 (credenciais de teste; cobrança real após PF×PJ)** — **Assinatura Mercado Pago** — checkout do MP, fundador, anual, webhook + checagem periódica, carência de 7 dias, troca/cancelamento. Antes: decidir conta PF × PJ com contador; credenciais sandbox.
-7.8. **Troca de plano sem brecha** — hoje a troca no mensal vale na hora sem pró-rata: dá para subir para 5 obras logo após pagar 1 e descer antes da próxima cobrança. Opções: troca só pelo WhatsApp (tirar o botão) ou toda troca valer só na próxima cobrança. [revisão 7.2, 2026-12-03]
+7.8. ✅ **No ar desde 2026-12-15** — **Troca de plano sem brecha** — subir vale na hora com a diferença proporcional na próxima cobrança; descer agendado; cancelada vale o plano pago (migration 20261217000000). Era: hoje a troca no mensal vale na hora sem pró-rata: dá para subir para 5 obras logo após pagar 1 e descer antes da próxima cobrança. Opções: troca só pelo WhatsApp (tirar o botão) ou toda troca valer só na próxima cobrança. [revisão 7.2, 2026-12-03]
 7.9. ✅ **No ar desde 2026-12-03** (merge 81cb9a7) — **Painel de administração** (/admin, só ADMIN_EMAILS) — contas com empresa, e-mail, cadastro, situação, último uso, obras; dar/tirar cortesia; +7/+30 dias de teste. Spec docs/superpowers/specs/2026-12-02-painel-admin-design.md. [Luis, 2026-12-02]
 7.10. **Bloquear conta** (no painel de administração) — decidir o que bloqueia: entrada no app e/ou links públicos (campo, TV, ciência do fiscal). Hoje o mais perto é o "só consulta". [Luis, 2026-12-02]
 7.4. **Obra de exemplo** em toda conta nova (não conta no limite).

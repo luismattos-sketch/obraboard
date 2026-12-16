@@ -2,7 +2,8 @@ import { BotaoAjuda } from "@/components/ajuda/BotaoAjuda";
 import { Aviso } from "@/components/ui/Aviso";
 import { Cartao } from "@/components/ui/Cartao";
 import { obterAssinaturaAtual, ofertaFundadorLigada, sincronizarAssinatura } from "@/lib/db/assinaturas";
-import { planoPorId } from "@/lib/dominio/cobranca";
+import { planoPorId, valorAssinatura } from "@/lib/dominio/cobranca";
+import { fundadorAtivo } from "@/lib/dominio/troca-plano";
 import { formatarReais } from "@/lib/dominio/planos";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import { FormAssinar } from "./FormAssinar";
@@ -29,7 +30,10 @@ export default async function AssinaturaPage({ searchParams }: { searchParams: P
     await sincronizarAssinatura(atual.mp_id);
     atual = await obterAssinaturaAtual(supabase);
   }
-  const [{ data: auth }, fundador] = await Promise.all([supabase.auth.getUser(), ofertaFundadorLigada(supabase)]);
+  const [{ data: auth }, ofertaFundador] = await Promise.all([supabase.auth.getUser(), ofertaFundadorLigada(supabase)]);
+  // Preço de fundador desta assinatura (não a oferta para quem ainda vai assinar).
+  const fundador = !!atual && fundadorAtivo(atual.fundador_ate, new Date());
+  const planoCobrado = atual ? planoPorId(atual.plano_proximo ?? atual.plano) : undefined;
   const viva = atual && ["authorized", "paused"].includes(atual.status);
   const s = atual ? situacao(atual.status, atual.proximo_pagamento) : null;
 
@@ -51,17 +55,23 @@ export default async function AssinaturaPage({ searchParams }: { searchParams: P
               : ""}
           </Aviso>
           {atual.status === "authorized" && atual.proximo_pagamento && (
-            <p className="text-sm text-texto-suave">Próxima cobrança: {data(atual.proximo_pagamento)}</p>
+            <div className="text-sm text-texto-suave">
+              <p>Próxima cobrança: {data(atual.proximo_pagamento)} — {formatarReais(atual.valor)}</p>
+              {atual.ciclo === "mensal" && atual.ajuste > 0 && planoCobrado && (
+                <p>({formatarReais(valorAssinatura(planoCobrado, "mensal", fundador))} do plano {planoCobrado.nome} + {formatarReais(atual.ajuste)} da diferença deste mês)</p>
+              )}
+            </div>
           )}
           {atual.status !== "cancelled" && (
-            <GerenciarAssinatura plano={atual.plano} ciclo={atual.ciclo} ativa={atual.status === "authorized"}
+            <GerenciarAssinatura estado={atual} ciclo={atual.ciclo} ativa={atual.status === "authorized"} fundador={fundador}
+              proximoPagamento={atual.proximo_pagamento} dataProxima={data(atual.proximo_pagamento)}
               validaAte={atual.status === "authorized" ? data(atual.proximo_pagamento) : null} />
           )}
         </Cartao>
       )}
       {!viva && (
         <Cartao>
-          <FormAssinar emailInicial={auth.user?.email ?? ""} fundador={fundador} />
+          <FormAssinar emailInicial={auth.user?.email ?? ""} fundador={ofertaFundador} />
         </Cartao>
       )}
     </div>

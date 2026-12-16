@@ -24,6 +24,14 @@ describe("assinatura (7.2)", () => {
     expect(efeitoNaEmpresa({ status: "cancelled", pagoAte: "2026-12-10T00:00:00.000Z", plano: "obra1" }, AGORA))
       .toEqual({ assinatura_obras: 1, assinatura_ate: "2026-12-10T00:00:00.000Z" });
   });
+  it("cancelada depois de subir sem pagar a diferença: vale o plano pago (7.8)", () => {
+    expect(efeitoNaEmpresa({ status: "cancelled", pagoAte: "2026-12-10T00:00:00.000Z", plano: "obras5", planoPago: "obra1" }, AGORA))
+      .toEqual({ assinatura_obras: 1, assinatura_ate: "2026-12-10T00:00:00.000Z" });
+    expect(melhorEfeito([{ status: "cancelled", pagoAte: "2027-01-31T00:00:00.000Z", plano: "obras5", planoPago: "obras3" }], AGORA).assinatura_obras).toBe(3);
+  });
+  it("autorizada depois de subir: vale o plano novo na hora (7.8)", () => {
+    expect(efeitoNaEmpresa({ status: "authorized", pagoAte: "2026-12-10T00:00:00.000Z", plano: "obras5", planoPago: "obra1" }, AGORA).assinatura_obras).toBe(5);
+  });
   it("sem pagamento nenhum não libera, mesmo autorizada ou pendente", () => {
     expect(efeitoNaEmpresa({ status: "pending", pagoAte: null, plano: "obras5" }, AGORA)).toEqual({ assinatura_obras: null, assinatura_ate: null });
     expect(efeitoNaEmpresa({ status: "authorized", pagoAte: null, plano: "obras5" }, AGORA)).toEqual({ assinatura_obras: null, assinatura_ate: null });

@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { sincronizarAssinatura } from "@/lib/db/assinaturas";
-import { atualizarPreapproval, criarPreapproval } from "@/lib/mp/cliente";
+import { atualizarPreapproval, criarPreapproval, obterPreapproval } from "@/lib/mp/cliente";
 import { criarClienteAdmin } from "@/lib/supabase/admin";
 import { criarUsuarioTeste, ligado, removerUsuarioTeste, type UsuarioTeste } from "./ajuda";
 
@@ -34,6 +34,13 @@ describe.skipIf(!ligado || !process.env.MP_ACCESS_TOKEN)("sincronização com o 
       const { data: a } = await admin().from("assinaturas").select("status").eq("mp_id", mpId).single();
       expect(a?.status).toBe("pending");
     }
+  });
+
+  it("valor da assinatura muda duas vezes seguidas (7.8)", { timeout: 60_000 }, async () => {
+    await atualizarPreapproval(mpId, { valor: 349.5 });
+    expect((await obterPreapproval(mpId)).auto_recurring.transaction_amount).toBe(349.5);
+    await atualizarPreapproval(mpId, { valor: 249 });
+    expect((await obterPreapproval(mpId)).auto_recurring.transaction_amount).toBe(249);
   });
 
   it("cancelada no Mercado Pago fica cancelada no banco", { timeout: 60_000 }, async () => {
