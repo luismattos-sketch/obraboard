@@ -335,3 +335,18 @@ describe("faltaNaEquipe", () => {
     expect(faltaNaEquipe(previsto, [{ funcao: "Pedreiro", quantidade: 5 }, { funcao: "Servente", quantidade: 4 }], [], [{ funcao: "Pedreiro", quantidade: 2 }])).toEqual([{ funcao: "Pedreiro", quantidade: 1 }]);
   });
 });
+
+describe("montarQuadro com mesma equipe, em sequência", () => {
+  it("o previsto do responsável conta a equipe uma vez só", () => {
+    const pedreiros = [{ funcao: "Pedreiro", quantidade: 2 }];
+    const m = montarQuadro(
+      entrada({
+        atividades: [
+          at("j", 1, null, { id: "dem", equipe: pedreiros, grupo_equipe: "dem" }),
+          at("j", 1, null, { id: "limp", equipe: pedreiros, mesma_equipe_de: "dem", grupo_equipe: "dem" }),
+        ],
+      }),
+    );
+    expect(m.faixas.find((f) => f.responsavel?.id === "j")?.previsto).toEqual(pedreiros);
+  });
+});

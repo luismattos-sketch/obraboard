@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { pessoas } from "@/lib/dominio/plural";
-import { textoEquipe } from "@/lib/dominio/equipePrevista";
+import { textoEquipeDaAtividade } from "@/lib/dominio/equipePrevista";
 import { formatarPercentual, numeroBR, ROTULO_PERIODO } from "@/lib/dominio/formato";
 import { ordenarPorAjuda, type FaixaQuadro, type ModeloQuadro, type ResumoEquipe, type Visao } from "@/lib/dominio/quadro";
 import { CAUSAS, GRUPO_CAUSA, type StatusAtividade } from "@/lib/dominio/tipos";
@@ -160,7 +160,11 @@ function Faixa({
                     {mostrarExtra && !a.programada && (
                       <span className="ml-1.5 align-middle text-[10px] font-bold text-destaque xl:text-xs">EXTRA</span>
                     )}
-                    {textoEquipe(a.equipe) && <span className="block text-xs text-texto-suave xl:text-sm">{textoEquipe(a.equipe)}</span>}
+                    {textoEquipeDaAtividade({ equipe: a.equipe ?? [], mesma_equipe_de: a.mesma_equipe_de }, faixa.atividades) && (
+                      <span className="block text-xs text-texto-suave xl:text-sm">
+                        {textoEquipeDaAtividade({ equipe: a.equipe ?? [], mesma_equipe_de: a.mesma_equipe_de }, faixa.atividades)}
+                      </span>
+                    )}
                     {a.meta_origem && <span className="block text-xs text-texto-suave xl:text-sm">{`Meta ${a.meta_origem}`}</span>}
                   </span>
                   {visao === "checkout" && (a.qtd_realizada ?? 0) > a.qtd_planejada && (

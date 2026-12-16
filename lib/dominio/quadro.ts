@@ -58,6 +58,10 @@ export type EntradaQuadro = {
     observacao?: string | null;
     /** O planejador confirmou a atividade com a equipe dela; ausente em fotos antigas. */
     equipe_confirmada?: boolean;
+    /** "Mesma equipe, em sequência" de outra atividade (equipe já resolvida = a da origem); ausente em fotos antigas. */
+    mesma_equipe_de?: string | null;
+    /** Grupo de equipe: o mesmo grupo conta pelo maior número de cada função, não pela soma. */
+    grupo_equipe?: string;
   }[];
   /** pelo_planejador: false = o campo confirmou a equipe ("Confirmar equipe"); ausente em fotos antigas. */
   efetivo: { funcao: string; quantidade: number; responsavel_id: string | null; pelo_planejador?: boolean }[];
@@ -229,7 +233,7 @@ export function montarQuadro(e: EntradaQuadro, agora?: string): ModeloQuadro {
     const cedidos = hh.equipes.flatMap((x) =>
       x.recebidos.filter((r) => r.de === id).map(({ de: _de, ...r }) => ({ ...r, para: x.responsavel_id })),
     );
-    const previstoDe = (l: typeof atividades) => equipePrevista(l.map((a) => ({ responsavel_id: id, equipe: a.equipe ?? [] }))).get(id) ?? [];
+    const previstoDe = (l: typeof atividades) => equipePrevista(l.map((a) => ({ id: a.id, grupo_equipe: a.grupo_equipe, responsavel_id: id, equipe: a.equipe ?? [] }))).get(id) ?? [];
     const previsto = previstoDe(atividades);
     // A diferença só olha as atividades confirmadas: as que aguardam confirmação já aparecem como "aguardando".
     const falta = efetivo.length > 0 ? faltaNaEquipe(previstoDe(atividades.filter((a) => a.confirmada)), efetivo, hhEquipe?.recebidos ?? [], cedidos) : [];

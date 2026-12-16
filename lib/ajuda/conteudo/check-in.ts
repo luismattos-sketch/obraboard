@@ -31,6 +31,7 @@ export const checkIn: Capitulo = {
       titulo: "Adicione uma atividade",
       texto: [
         "Para uma atividade que não está na programação, use \"Adicionar atividade\": \"Descrição\", \"Local (opcional)\", \"Quantidade\" planejada e \"Unidade\". Escolha o \"Responsável\" (obrigatório) e, se quiser, a \"Equipe prevista\" (função e quantidade).",
+        "Atividades feitas uma depois da outra pela mesma turma (por exemplo, \"Demolição\" e depois \"Limpeza\")? Marque \"Mesma equipe de Demolição, em sequência\" em vez de digitar a equipe de novo. Com mais de uma atividade do mesmo responsável, a opção vira \"Mesma equipe de outra atividade, em sequência\" e você escolhe qual. Vale também em \"Editar\".",
         "Numa semana programada, atividade adicionada à mão aparece com o selo \"Avulsa\" e não entra no PPC.",
       ],
     },
@@ -40,7 +41,7 @@ export const checkIn: Capitulo = {
       texto: [
         "O check-in é o combinado do turno: quais atividades cada responsável vai fazer e com quantas pessoas. As atividades aparecem agrupadas por responsável; troque no menu \"Responsável\" de cada uma se precisar.",
         "Precisa mudar a equipe de uma atividade? Clique em \"Editar\": além da descrição e da quantidade, dá para ajustar a \"Equipe\" (função e quantidade de pessoas) e clicar em \"Salvar\".",
-        "Com tudo certo, clique em \"Confirmar\", ao lado de \"Remover\". A atividade ganha o selo \"Confirmada\" e a equipe dela entra no efetivo do responsável: duas atividades do mesmo responsável somam as pessoas. Se editar uma atividade já confirmada, confirme de novo.",
+        "Com tudo certo, clique em \"Confirmar\", ao lado de \"Remover\". A atividade ganha o selo \"Confirmada\" e a equipe dela entra no efetivo do responsável: duas atividades do mesmo responsável somam as pessoas, a não ser que uma esteja marcada como \"Mesma equipe de ..., em sequência\": aí as mesmas pessoas contam uma vez só (vale o maior número de cada função). Isso vale no quadro, no aviso do que falta, no efetivo do campo e no RDO. Se editar uma atividade já confirmada, confirme de novo.",
         "O efetivo conta o horário do turno descontando o \"Intervalo de refeição\" para calcular os homens-hora (HH).",
         "Cada equipe conta HH do seu \"Iniciar turno\" até o seu \"Terminei minha parte\". Equipe que não tocou um deles, ou tocou fora do horário do turno (por exemplo, depois que o planejador corrigiu o horário), usa o início ou o fim do turno. Gente emprestada conta pelo horário da equipe que recebeu.",
       ],

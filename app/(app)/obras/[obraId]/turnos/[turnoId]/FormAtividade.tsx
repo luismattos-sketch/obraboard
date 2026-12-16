@@ -7,6 +7,8 @@ import { Aviso } from "@/components/ui/Aviso";
 import { Botao } from "@/components/ui/Botao";
 import { Campo } from "@/components/ui/Campo";
 import type { Atividade } from "@/lib/db/atividades";
+import { opcoesMesmaEquipe } from "@/lib/dominio/equipePrevista";
+import { pessoas } from "@/lib/dominio/plural";
 import type { ResponsavelRef } from "@/lib/dominio/quadro";
 import { adicionarAtividadeAcao, type EstadoAcao } from "./acoes";
 
@@ -25,9 +27,11 @@ type Props = {
   aoEscolherResponsavel?: (id: string | null) => void;
   /** Edição no turno planejado: a equipe da atividade também é editável. */
   editarEquipe?: boolean;
+  /** Atividades do turno: "Mesma equipe de ..., em sequência" reaproveita a equipe de uma delas. */
+  outras?: Atividade[];
 };
 
-export function FormAtividade({ turnoId, atividade, acao, aoCancelar, obraId, responsaveis, sugestoesFuncao = [], responsavelInicial = null, aoEscolherResponsavel, editarEquipe = false }: Props) {
+export function FormAtividade({ turnoId, atividade, acao, aoCancelar, obraId, responsaveis, sugestoesFuncao = [], responsavelInicial = null, aoEscolherResponsavel, editarEquipe = false, outras = [] }: Props) {
   const [responsavel, setResponsavelLocal] = useState<string | null>(responsavelInicial);
   const setResponsavel = (id: string | null) => {
     setResponsavelLocal(id);
@@ -38,6 +42,9 @@ export function FormAtividade({ turnoId, atividade, acao, aoCancelar, obraId, re
       ? atividade.equipe.map((e) => ({ funcao: e.funcao, quantidade: String(e.quantidade) }))
       : [LINHA_VAZIA],
   );
+  const [mesma, setMesma] = useState<string | null>(atividade?.mesma_equipe_de ?? null);
+  const opcoes = opcoesMesmaEquipe(outras, atividade ? atividade.responsavel_id : responsavel, atividade?.id);
+  const ligada = mesma && opcoes.some((o) => o.id === mesma) ? mesma : null;
   // Primeiro uso: quem não sabe a meta preenche "1 serviço" com um toque (remonta só quantidade e unidade).
   const [semMeta, setSemMeta] = useState<{ n: number; envio: number } | null>(null);
   const comEquipe = !atividade && obraId !== undefined && responsaveis !== undefined;
@@ -76,13 +83,15 @@ export function FormAtividade({ turnoId, atividade, acao, aoCancelar, obraId, re
           <input type="hidden" name="responsavel_id" value={responsavel ?? ""} />
           <MenuResponsavel obraId={obraId} responsaveis={responsaveis} valor={responsavel} aoMudar={setResponsavel} />
           {campos?.responsavel_id && <p className="-mt-2 text-sm text-perigo">{campos.responsavel_id}</p>}
-          <EditorEquipe linhas={equipe} aoMudar={setEquipe} sugestoes={sugestoesFuncao} erro={campos?.equipe} />
+          <MesmaEquipe opcoes={opcoes} ligada={ligada} aoMudar={setMesma} erro={campos?.mesma_equipe_de} />
+          {!ligada && <EditorEquipe linhas={equipe} aoMudar={setEquipe} sugestoes={sugestoesFuncao} erro={campos?.equipe} />}
         </>
       )}
       {atividade && editarEquipe && (
         <>
           <input type="hidden" name="com_equipe" value="1" />
-          <EditorEquipe linhas={equipe} aoMudar={setEquipe} sugestoes={sugestoesFuncao} erro={campos?.equipe} legenda="Equipe" />
+          <MesmaEquipe opcoes={opcoes} ligada={ligada} aoMudar={setMesma} erro={campos?.mesma_equipe_de} />
+          {!ligada && <EditorEquipe linhas={equipe} aoMudar={setEquipe} sugestoes={sugestoesFuncao} erro={campos?.equipe} legenda="Equipe" />}
         </>
       )}
       {erro && <Aviso tom="perigo">{erro}</Aviso>}
@@ -93,5 +102,53 @@ export function FormAtividade({ turnoId, atividade, acao, aoCancelar, obraId, re
         )}
       </div>
     </form>
+  );
+}
+
+/** "Mesma equipe de ..., em sequência": a atividade usa as mesmas pessoas de outra do mesmo responsável. */
+export function MesmaEquipe({
+  opcoes,
+  ligada,
+  aoMudar,
+  erro,
+}: {
+  opcoes: Atividade[];
+  ligada: string | null;
+  aoMudar: (id: string | null) => void;
+  erro?: string;
+}) {
+  if (opcoes.length === 0) return null;
+  const origem = opcoes.find((o) => o.id === ligada);
+  const rotulo = opcoes.length === 1 ? `Mesma equipe de ${opcoes[0].descricao}, em sequência` : "Mesma equipe de outra atividade, em sequência";
+  return (
+    <div className="flex flex-col gap-2">
+      <label className="flex min-h-12 items-center gap-2 text-texto">
+        <input type="checkbox" className="h-5 w-5" checked={ligada !== null} onChange={(e) => aoMudar(e.target.checked ? opcoes[0].id : null)} />
+        {rotulo}
+      </label>
+      {ligada && <input type="hidden" name="mesma_equipe_de" value={ligada} />}
+      {ligada && opcoes.length > 1 && (
+        <label className="flex flex-col gap-1 text-sm text-texto-suave">
+          Mesma equipe de
+          <select
+            className="min-h-12 rounded-botao border border-borda bg-superficie px-3 text-base text-texto"
+            value={ligada}
+            onChange={(e) => aoMudar(e.target.value)}
+          >
+            {opcoes.map((o) => (
+              <option key={o.id} value={o.id}>{o.descricao}</option>
+            ))}
+          </select>
+        </label>
+      )}
+      {origem && (
+        <p className="text-sm text-texto-suave">
+          {origem.equipe.length > 0
+            ? `As mesmas pessoas (${origem.equipe.map((e) => pessoas(e.quantidade, e.funcao)).join(" + ")}): no efetivo, contam uma vez só.`
+            : "As mesmas pessoas: no efetivo, contam uma vez só."}
+        </p>
+      )}
+      {erro && <p className="text-sm text-perigo">{erro}</p>}
+    </div>
   );
 }

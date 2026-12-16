@@ -4,6 +4,11 @@ import type { Novidade } from "./tipos";
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-16",
+    texto: "Mesma equipe, em sequência: ao preparar o turno, marque \"Mesma equipe de Demolição, em sequência\" numa atividade que a mesma turma faz depois da outra. As pessoas contam uma vez só no efetivo, no quadro e no RDO, em vez de somar.",
+    href: "/ajuda/check-in#adicionar-atividade",
+  },
+  {
+    data: "2026-12-16",
     texto: "Parada da equipe toda num aviso só: no celular, \"4 Pedreiros e 2 Serventes parados\" aparece num cartão só, com um \"Voltamos a trabalhar\" e um \"Avisar no WhatsApp\" para todos.",
     href: "/ajuda/campo#parada",
   },

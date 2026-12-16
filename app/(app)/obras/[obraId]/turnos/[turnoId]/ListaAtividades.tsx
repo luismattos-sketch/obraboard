@@ -68,6 +68,7 @@ export function ListaAtividades({
                     responsaveis={responsaveis}
                     planejado={planejado}
                     sugestoesFuncao={sugestoesFuncao}
+                    todas={atividades}
                   />
                 </Fragment>
               );
@@ -100,7 +101,7 @@ export function ListaAtividades({
 
       <Cartao>
         <h2 className="mb-3 text-lg font-semibold text-primaria">Adicionar atividade</h2>
-        <FormAtividade key={atividades.length} turnoId={turnoId} obraId={obraId} responsaveis={responsaveis} sugestoesFuncao={sugestoesFuncao} responsavelInicial={ultimoResponsavel} aoEscolherResponsavel={setUltimoResponsavel} />
+        <FormAtividade key={atividades.length} turnoId={turnoId} obraId={obraId} responsaveis={responsaveis} sugestoesFuncao={sugestoesFuncao} responsavelInicial={ultimoResponsavel} aoEscolherResponsavel={setUltimoResponsavel} outras={atividades} />
       </Cartao>
     </div>
   );

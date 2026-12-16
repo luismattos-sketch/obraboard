@@ -8,7 +8,7 @@ import { compararTurnos, transicaoTurno, type AcaoTurno } from "@/lib/dominio/re
 import { gerarToken, hashToken } from "@/lib/dominio/token";
 import type { Periodo, StatusTurno, TipoAtividade } from "@/lib/dominio/tipos";
 import { lerIniciados, lerOcorrencias, lerTerminados, type Iniciado, type Ocorrencia, type Terminado } from "@/lib/dominio/efetivoHH";
-import { normalizarAtividade, type Atividade } from "./atividades";
+import { normalizarAtividades, type Atividade } from "./atividades";
 import type { Obra } from "./obras";
 import type { ClimaTurno } from "@/lib/clima/tipos";
 import { gravarClimaTurno, lerClimaTurno } from "./clima";
@@ -201,7 +201,7 @@ export async function obterTurnoCompleto(c: SupabaseClient, turnoId: string): Pr
     turno_equipes_terminadas: Terminado[] | null;
     turno_equipes_iniciadas: Iniciado[] | null;
   };
-  const atividades = (t.atividades ?? []).map(normalizarAtividade).sort((a, b) => a.ordem - b.ordem);
+  const atividades = normalizarAtividades(t.atividades ?? []).sort((a, b) => a.ordem - b.ordem);
   const { data: resp, error: er } = await c.from("responsaveis").select("id, nome").eq("obra_id", t.obra_id);
   if (er) {
     console.error("obterTurnoCompleto (responsáveis):", er.message);

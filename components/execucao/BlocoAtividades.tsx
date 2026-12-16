@@ -1,6 +1,6 @@
 "use client";
 
-import { textoEquipe } from "@/lib/dominio/equipePrevista";
+import { textoEquipeDaAtividade } from "@/lib/dominio/equipePrevista";
 import { textoHHExtra, textoMateriais } from "@/lib/dominio/extraApontamento";
 import { qtdComUnidade } from "@/lib/dominio/plural";
 import { Fragment, useCallback, useContext, useRef, useState } from "react";
@@ -96,6 +96,7 @@ export function BlocoAtividades({ atividades, somenteLeitura, salvar, onMudar, e
             salvar={salvar}
             onMudar={onMudar}
             autor={autorDe?.(a) ?? null}
+            textoEquipe={textoEquipeDaAtividade(a, atividades)}
             remover={!somenteLeitura && remover && podeRemover?.(a) ? () => remover(a) : undefined}
           />
         </Sincronizar>
@@ -112,9 +113,12 @@ function ItemExecucao({
   salvar,
   onMudar,
   autor,
+  textoEquipe,
   remover,
 }: {
   atividade: Atividade;
+  /** "Equipe prevista: ..." ou "Mesma equipe de ..., em sequência". */
+  textoEquipe?: string | null;
   somenteLeitura?: boolean;
   erro?: string;
   salvar: Props["salvar"];
@@ -246,7 +250,7 @@ function ItemExecucao({
               {!extra && a.meta_origem ? ` · ${a.meta_origem}` : ""}
             </p>
           )}
-          {textoEquipe(a.equipe) && <p className="text-sm text-texto-suave">{textoEquipe(a.equipe)}</p>}
+          {textoEquipe && <p className="text-sm text-texto-suave">{textoEquipe}</p>}
           {extra && a.solicitado_por && <p className="text-sm text-texto-suave">Pedido por: {a.solicitado_por}</p>}
           {extra && textoHHExtra(a) && <p className="text-sm text-texto-suave">{textoHHExtra(a)}</p>}
           {extra && textoMateriais(a.materiais) && <p className="text-sm text-texto-suave">Material: {textoMateriais(a.materiais)}</p>}

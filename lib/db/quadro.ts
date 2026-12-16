@@ -6,7 +6,8 @@ import { gerarToken, hashToken } from "@/lib/dominio/token";
 import type { Causa, Periodo, StatusTurno, TipoAtividade } from "@/lib/dominio/tipos";
 import type { climaParaTela } from "@/lib/clima/tela";
 import { criarClienteAdmin } from "@/lib/supabase/admin";
-import { equipeDaLinha } from "./atividades";
+import { equipeDaLinha, mesmaEquipeDaLinha } from "./atividades";
+import { resolverMesmaEquipe } from "@/lib/dominio/equipePrevista";
 import { lerClimaTurno } from "./clima";
 import { falha, ok, type Resultado } from "./resultado";
 
@@ -42,7 +43,7 @@ export async function entradaDoTurno(c: SupabaseClient, turnoId: string): Promis
     turno_equipes_iniciadas?: unknown;
   };
 
-  const atividades: EntradaQuadro["atividades"] = (t.atividades ?? []).map((a) => ({
+  const atividades: EntradaQuadro["atividades"] = resolverMesmaEquipe((t.atividades ?? []).map((a) => ({
     id: a.id as string,
     ordem: Number(a.ordem),
     descricao: a.descricao as string,
@@ -58,7 +59,8 @@ export async function entradaDoTurno(c: SupabaseClient, turnoId: string): Promis
     meta_origem: (a.meta_origem as string | null) ?? null,
     observacao: (a.observacao as string | null) ?? null,
     equipe_confirmada: a.equipe_confirmada === true,
-  }));
+    mesma_equipe_de: mesmaEquipeDaLinha(a),
+  })));
   const efetivo: EntradaQuadro["efetivo"] = [...(t.efetivo ?? [])]
     .sort((x, y) => String(x.created_at).localeCompare(String(y.created_at)) || String(x.id).localeCompare(String(y.id)))
     .map((e) => ({

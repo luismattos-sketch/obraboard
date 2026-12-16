@@ -1,4 +1,4 @@
-import { normalizarAtividade } from "@/lib/db/atividades";
+import { normalizarAtividades } from "@/lib/db/atividades";
 import type { Efetivo, TurnoCompleto } from "@/lib/db/turnos";
 import { lerOcorrencias, lerTerminados } from "@/lib/dominio/efetivoHH";
 import { lerClimaTurno } from "@/lib/db/clima";
@@ -63,8 +63,7 @@ export function lerFoto(v: Pick<VersaoRdo, "formato" | "dados">): TurnoCompleto 
     status: "fechado",
     token_hash: null,
     obra: { ...f.obra, created_at: "" },
-    atividades: (f.atividades ?? [])
-      .map((a) => normalizarAtividade({ ...a, turno_id: turnoId }))
+    atividades: normalizarAtividades((f.atividades ?? []).map((a) => ({ ...a, turno_id: turnoId })))
       .sort((a, b) => a.ordem - b.ordem),
     efetivo: (f.efetivo ?? []).map((e) => ({ ...e, turno_id: turnoId })),
     clima_turno: lerClimaTurno(f.clima_turno),

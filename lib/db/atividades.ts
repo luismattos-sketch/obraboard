@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { saldoPendente, statusAtividade } from "@/lib/dominio/calculos";
 import { compararTurnos } from "@/lib/dominio/regras";
-import { equipePrevista, validarEquipe } from "@/lib/dominio/equipePrevista";
+import { equipePrevista, ligacaoFariaLaco, resolverMesmaEquipe, validarEquipe } from "@/lib/dominio/equipePrevista";
 import { lerMateriais, type Material } from "@/lib/dominio/extraApontamento";
 import type { EquipePrevista } from "@/lib/dominio/programacao";
 import type { AtividadeExec, Causa, TipoAtividade } from "@/lib/dominio/tipos";
@@ -43,12 +43,33 @@ export type Atividade = AtividadeExec & {
   equipe: EquipePrevista[];
   /** Turno planejado: o planejador confirmou a atividade e a equipe (entra no efetivo do responsável). */
   equipe_confirmada?: boolean;
+  /** "Mesma equipe, em sequência": reaproveita a equipe desta atividade (do mesmo responsável). */
+  mesma_equipe_de?: string | null;
+  /** Grupo de equipe no turno (resolverMesmaEquipe): o mesmo grupo conta pelo maior número de cada função. */
+  grupo_equipe?: string;
 };
 
 const linhasEquipe = (v: unknown): EquipePrevista[] =>
   (Array.isArray(v) ? v : [])
     .map((e: Record<string, unknown>) => ({ funcao: String(e?.funcao ?? ""), quantidade: Number(e?.quantidade) }))
     .filter((e) => e.funcao && e.quantidade > 0);
+
+/**
+ * A ligação "mesma equipe" fica na própria coluna equipe, como um item a mais: {"mesma_equipe_de": "<id>"}
+ * (sem função, então não entra na equipe). As linhas guardam a equipe da origem na hora da ligação, para o caso
+ * de a origem ser apagada ou mudar de responsável.
+ */
+export function mesmaEquipeDaLinha(r: Record<string, unknown>): string | null {
+  const marca = (Array.isArray(r.equipe) ? r.equipe : []).find(
+    (e: Record<string, unknown>) => e && typeof e === "object" && typeof e.mesma_equipe_de === "string",
+  ) as { mesma_equipe_de: string } | undefined;
+  return marca?.mesma_equipe_de ?? null;
+}
+
+/** Equipe gravada com a ligação (linhas + a marca). */
+export function equipeComLigacao(equipe: EquipePrevista[], mesmaEquipeDe: string | null): unknown[] {
+  return mesmaEquipeDe ? [...equipe, { mesma_equipe_de: mesmaEquipeDe }] : equipe;
+}
 
 export function equipeDaLinha(r: Record<string, unknown>): EquipePrevista[] {
   const propria = linhasEquipe(r.equipe);
@@ -111,7 +132,37 @@ export function normalizarAtividade(r: Record<string, unknown>): Atividade {
     meta_origem: (r.meta_origem as string | null) ?? null,
     equipe: equipeDaLinha(r),
     equipe_confirmada: r.equipe_confirmada === true,
+    mesma_equipe_de: mesmaEquipeDaLinha(r),
   };
+}
+
+/** Atividades do turno com a ligação "mesma equipe" resolvida (a ligada leva a equipe da origem). */
+export function normalizarAtividades(linhas: Record<string, unknown>[]): Atividade[] {
+  return resolverMesmaEquipe(linhas.map(normalizarAtividade));
+}
+
+const ERRO_MESMA_EQUIPE = "Escolha uma atividade do mesmo responsável neste turno";
+
+/** Confere a origem da "mesma equipe" (mesmo turno e responsável) e devolve a equipe dela para guardar junto. */
+async function equipeDaOrigem(
+  c: SupabaseClient,
+  turnoId: string,
+  responsavelId: string | null,
+  origemId: string,
+  propriaId?: string,
+): Promise<Resultado<EquipePrevista[]>> {
+  const { data, error } = await c.from("atividades").select(COLUNAS).eq("turno_id", turnoId);
+  if (error) {
+    console.error("equipeDaOrigem:", error.message);
+    return falha("Não foi possível salvar a atividade.");
+  }
+  const brutas = (data ?? []).map(normalizarAtividade);
+  const origem = resolverMesmaEquipe(brutas).find((a) => a.id === origemId);
+  // Sem laço: a origem não pode, ela mesma, reaproveitar a equipe desta atividade.
+  if (!origem || origem.id === propriaId || origem.responsavel_id !== responsavelId || ligacaoFariaLaco(origemId, propriaId, brutas)) {
+    return falha(ERRO_MESMA_EQUIPE, { mesma_equipe_de: ERRO_MESMA_EQUIPE });
+  }
+  return ok(origem.equipe);
 }
 
 const vazioParaNull = (s: string | null | undefined) => (s?.trim() ? s.trim() : null);
@@ -142,7 +193,11 @@ async function atividadeEditavel(c: SupabaseClient, atividadeId: string): Promis
 export async function adicionarAtividade(
   c: SupabaseClient,
   turnoId: string,
-  dados: { descricao: string; local?: string | null; unidade: string; qtd_planejada: number; responsavel_id?: string | null; equipe?: unknown },
+  dados: {
+    descricao: string; local?: string | null; unidade: string; qtd_planejada: number; responsavel_id?: string | null; equipe?: unknown;
+    /** "Mesma equipe, em sequência": id da atividade cuja equipe esta reaproveita (a equipe digitada é ignorada). */
+    mesma_equipe_de?: string | null;
+  },
 ): Promise<Resultado<Atividade>> {
   const descricao = dados.descricao.trim();
   const unidade = dados.unidade.trim();
@@ -150,12 +205,19 @@ export async function adicionarAtividade(
   if (!unidade) return falha("Informe a unidade");
   if (!(dados.qtd_planejada > 0)) return falha("Quantidade deve ser maior que zero");
   const responsavelId = dados.responsavel_id?.trim() || null;
-  const { equipe, erro: erroEquipe } = validarEquipe(dados.equipe);
+  const mesmaEquipeDe = dados.mesma_equipe_de?.trim() || null;
+  const { equipe: digitada, erro: erroEquipe } = mesmaEquipeDe ? { equipe: [], erro: null } : validarEquipe(dados.equipe);
   if (erroEquipe) return falha(erroEquipe, { equipe: erroEquipe });
   const tamanho = validarPlanejamento(dados);
   if (tamanho) return tamanho;
   const t = await turnoEditavel(c, turnoId);
   if (!t.ok) return t;
+  let equipe: unknown[] = digitada;
+  if (mesmaEquipeDe) {
+    const origem = await equipeDaOrigem(c, turnoId, responsavelId, mesmaEquipeDe);
+    if (!origem.ok) return origem;
+    equipe = equipeComLigacao(origem.dados, mesmaEquipeDe);
+  }
 
   const { data: ult, error: eo } = await c
     .from("atividades")
@@ -195,6 +257,8 @@ export type CamposEditaveis = Partial<
 > & {
   /** Equipe prevista (turno planejado). Mudar a equipe desfaz a confirmação: o planejador confirma de novo. */
   equipe?: unknown;
+  /** Junto com a equipe: "mesma equipe" de outra atividade (null = equipe própria). */
+  mesma_equipe_de?: string | null;
 };
 
 /**
@@ -208,14 +272,15 @@ export async function ressincronizarEfetivo(c: SupabaseClient, turnoId: string, 
     return falha("Turno não encontrado");
   }
   if ((t as { status: string }).status !== "planejado") return ok(undefined);
-  const { data, error } = await c.from("atividades").select(COLUNAS).eq("turno_id", turnoId).eq("equipe_confirmada", true)
+  // Todas as atividades: a "mesma equipe" de uma confirmada pode vir de outra ainda não confirmada.
+  const { data, error } = await c.from("atividades").select(COLUNAS).eq("turno_id", turnoId)
     // Ordem da lista: a grafia da função que fica no efetivo é a da primeira atividade.
     .order("ordem").order("created_at");
   if (error) {
     console.error("ressincronizarEfetivo:", error.message);
     return falha("Não foi possível atualizar o efetivo.");
   }
-  const somas = equipePrevista((data ?? []).map(normalizarAtividade));
+  const somas = equipePrevista(normalizarAtividades(data ?? []).filter((a) => a.equipe_confirmada));
   for (const id of new Set(responsaveis)) {
     let q = c.from("efetivo").select("funcao, quantidade").eq("turno_id", turnoId);
     q = id === null ? q.is("responsavel_id", null) : q.eq("responsavel_id", id);
@@ -300,7 +365,8 @@ export async function editarAtividade(
     upd.causa = campos.causa;
   }
   if (campos.observacao !== undefined) upd.observacao = vazioParaNull(campos.observacao);
-  if (campos.equipe !== undefined) {
+  const mesmaEquipeDe = campos.mesma_equipe_de?.trim() || null;
+  if (campos.equipe !== undefined && !mesmaEquipeDe) {
     const { equipe, erro } = validarEquipe(campos.equipe);
     if (erro) return falha(erro, { equipe: erro });
     upd.equipe = equipe;
@@ -308,10 +374,17 @@ export async function editarAtividade(
   }
   const tamanho = validarPlanejamento(campos);
   if (tamanho) return tamanho;
-  if (Object.keys(upd).length === 0) return ok(undefined);
+  if (Object.keys(upd).length === 0 && !mesmaEquipeDe) return ok(undefined);
 
   const a = await atividadeEditavel(c, atividadeId);
   if (!a.ok) return a;
+  if (mesmaEquipeDe) {
+    const origem = await equipeDaOrigem(c, a.dados.turno_id, a.dados.responsavel_id, mesmaEquipeDe, a.dados.id);
+    if (!origem.ok) return origem;
+    upd.equipe = equipeComLigacao(origem.dados, mesmaEquipeDe);
+    // Já ligada à mesma origem: a confirmação continua valendo.
+    if (a.dados.mesma_equipe_de !== mesmaEquipeDe) upd.equipe_confirmada = false;
+  }
   const { error } = await c.from("atividades").update(upd).eq("id", atividadeId);
   if (error) {
     console.error("editarAtividade:", error.message);

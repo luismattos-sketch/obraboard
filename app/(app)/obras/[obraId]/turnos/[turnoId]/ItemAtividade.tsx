@@ -1,6 +1,6 @@
 "use client";
 
-import { textoEquipe } from "@/lib/dominio/equipePrevista";
+import { textoEquipeDaAtividade } from "@/lib/dominio/equipePrevista";
 import { qtdComUnidade } from "@/lib/dominio/plural";
 import { useActionState, useEffect, useState } from "react";
 import { Aviso } from "@/components/ui/Aviso";
@@ -77,8 +77,11 @@ export function ItemAtividade({
   responsaveis,
   planejado = false,
   sugestoesFuncao = [],
+  todas = [],
 }: {
   atividade: Atividade;
+  /** Atividades do turno ("mesma equipe de ..."). */
+  todas?: Atividade[];
   primeira: boolean;
   ultima: boolean;
   semanaStatus?: StatusSemana | null;
@@ -119,6 +122,7 @@ export function ItemAtividade({
           aoCancelar={() => setEditando(false)}
           editarEquipe={planejado}
           sugestoesFuncao={sugestoesFuncao}
+          outras={todas}
         />
       </li>
     );
@@ -137,7 +141,7 @@ export function ItemAtividade({
           {qtdComUnidade(a.qtd_planejada, a.unidade)}
           {a.origem_id ? " · pendente do turno anterior" : ""}
         </p>
-        {textoEquipe(a.equipe) && <p className="text-sm text-texto-suave">{textoEquipe(a.equipe)}</p>}
+        {textoEquipeDaAtividade(a, todas) && <p className="text-sm text-texto-suave">{textoEquipeDaAtividade(a, todas)}</p>}
       </div>
       <div className="max-w-xs">
         <MenuResponsavel obraId={obraId} responsaveis={responsaveis} valor={a.responsavel_id} aoMudar={trocarResponsavel} desabilitado={trocando} />
