@@ -26,6 +26,7 @@ import { metaNoTurno, textoOrigemMeta, type MetaNoTurno } from "@/lib/dominio/se
 import { saldoDaOrigem } from "@/lib/dominio/trazerSaldo";
 import { pendentesDeMotivo, resumoComRestricao, validarMotivoRestricao } from "@/lib/dominio/travaRestricao";
 import { listarRestricoesDaObra } from "./restricoes";
+import { compararTurnos } from "@/lib/dominio/regras";
 import { FUNCOES_SUGERIDAS, type Causa, type Periodo, type TipoAtividade } from "@/lib/dominio/tipos";
 import { equipeComLigacao, turnoEditavel } from "./atividades";
 import { erroBanco, ERRO_TRAZIDA_REPETIDA, MENSAGENS_PROGRAMACAO, mensagemProgramacao } from "./mensagens";
@@ -229,7 +230,41 @@ export async function obterDadosSemana(c: SupabaseClient, semana: Semana): Promi
         })),
     };
   });
+  // Adiantadas de semanas anteriores (Levar para um turno, 17/12): contam no previsto × real desta semana.
+  execucoes.unshift(...(await adiantadasDeAntes(c, semana, [...ids])));
   return { semana, atividades, execucoes, turnos, mesmaEquipe: pa.mesmaEquipe };
+}
+
+/** Execuções desta semana feitas em turnos antes dela (só atividade adiantada chega lá). */
+async function adiantadasDeAntes(c: SupabaseClient, semana: Semana, ids: string[]): Promise<ExecucaoLigada[]> {
+  if (ids.length === 0) return [];
+  const { data, error } = await c
+    .from("atividades")
+    .select("id, programacao_atividade_id, qtd_planejada, qtd_realizada, causa, tipo, turnos!inner(id, data, periodo, status, obra_id)")
+    .in("programacao_atividade_id", ids)
+    .eq("turnos.obra_id", semana.obra_id)
+    .lt("turnos.data", semana.inicio);
+  if (error) {
+    console.error("obterDadosSemana (adiantadas):", error.message);
+    throw new Error(`obterDadosSemana: ${error.message}`);
+  }
+  return ((data ?? []) as Record<string, unknown>[])
+    .map((a) => {
+      const t = (Array.isArray(a.turnos) ? a.turnos[0] : a.turnos) as Record<string, unknown>;
+      return {
+        id: a.id as string,
+        programacao_atividade_id: a.programacao_atividade_id as string,
+        turno_id: t.id as string,
+        data: t.data as string,
+        periodo: t.periodo as Periodo,
+        status_turno: t.status as TurnoDaSemana["status"],
+        qtd_planejada: num(a.qtd_planejada),
+        qtd_realizada: numOuNull(a.qtd_realizada),
+        causa: (a.causa as Causa | null) ?? null,
+        tipo: (a.tipo as TipoAtividade | null) ?? null,
+      };
+    })
+    .sort((x, y) => compararTurnos(x, y));
 }
 
 /** Converte a foto (jsonb) para DadosSemana, normalizando números. */
