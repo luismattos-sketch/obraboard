@@ -8,7 +8,7 @@ import type { Periodo } from "@/lib/dominio/tipos";
 import { irParaTurnoAcao } from "./acoesIrTurno";
 
 const CAMPO =
-  "min-h-11 rounded-botao border border-borda bg-superficie px-3 text-base text-texto focus-visible:outline-2 focus-visible:outline-operacional";
+  "min-h-10 rounded-botao border border-borda bg-superficie px-3 text-base text-texto focus-visible:outline-2 focus-visible:outline-operacional";
 
 /**
  * "Levar para um turno" (17/12): a programação da semana é feita uma vez; aqui o planejador escolhe a data e o
@@ -35,13 +35,17 @@ export function BotaoIrTurno(p: {
 
   if (!aberto) {
     return (
-      <Botao type="button" variante="secundario" className="min-h-9 px-3 text-sm" onClick={() => setAberto(true)}>
-        Levar para um turno
-      </Botao>
+      <button
+        type="button"
+        onClick={() => setAberto(true)}
+        className="rounded-botao text-sm font-semibold text-primaria hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-destaque"
+      >
+        Levar para um turno →
+      </button>
     );
   }
   return (
-    <form action={action} className="flex flex-col items-start gap-2 rounded-botao border border-borda p-3">
+    <form action={action} className="mt-1 flex basis-full flex-col items-start gap-2 rounded-botao border border-borda p-3">
       <input type="hidden" name="obra_id" value={p.obraId} />
       <input type="hidden" name="programacao_atividade_id" value={p.atividadeId} />
       <div className="flex flex-wrap items-end gap-3">
