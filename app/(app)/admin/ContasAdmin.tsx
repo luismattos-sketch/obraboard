@@ -35,15 +35,16 @@ function LinhaConta({ c, agora }: { c: ContaAdmin; agora: Date }) {
   const empresaId = c.empresaId;
 
   return (
-    <li className="flex flex-col gap-2 rounded-cartao border border-borda bg-superficie p-4 shadow-sm md:flex-row md:flex-wrap md:items-center md:gap-4">
-      <div className="min-w-0 flex-1">
-        <p className="truncate font-semibold text-primaria">{c.empresa}</p>
-        <p className="truncate text-sm text-texto">{c.email}</p>
+    <li className="flex flex-col gap-3 rounded-cartao border border-borda bg-superficie p-4 shadow-sm md:flex-row md:flex-wrap md:items-center md:gap-x-4">
+      {/* Nome, e-mail e datas têm largura mínima: os botões quebram para a linha de baixo antes de espremer este bloco. */}
+      <div className="min-w-0 md:min-w-64 md:grow md:basis-64">
+        <p className="font-semibold break-words text-primaria">{c.empresa}</p>
+        <p className="text-sm break-all text-texto">{c.email}</p>
         <p className="text-xs text-texto-suave">
           Cadastro {data(c.cadastro)}{c.ultimoLogin ? ` · último login ${data(c.ultimoLogin)}` : " · nunca entrou"}
         </p>
       </div>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm md:w-72">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm md:w-72 md:shrink-0">
         {c.situacao && <Selo tom={TOM[c.situacao.estado]}>{rotuloSituacao(c.situacao)}</Selo>}
         <span>Uso: <strong>{rotuloUltimoUso(c.ultimoUso, agora)}</strong></span>
         <span>{c.obrasAbertas} {c.obrasAbertas === 1 ? "obra" : "obras"}</span>
@@ -51,7 +52,7 @@ function LinhaConta({ c, agora }: { c: ContaAdmin; agora: Date }) {
         {c.exemplo === "pendente" && <span className="text-texto-suave">exemplo na próxima entrada</span>}
       </div>
       {empresaId && (
-        <div className="flex flex-wrap gap-2 md:justify-end">
+        <div className="flex flex-wrap gap-2 md:grow md:justify-end">
           <button type="button" className={botao} disabled={pendente}
             onClick={() => {
               if (c.cortesia && !confirm(`Tirar a cortesia de ${c.empresa}?`)) return;
