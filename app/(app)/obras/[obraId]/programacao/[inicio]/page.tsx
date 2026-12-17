@@ -162,6 +162,7 @@ export default async function SemanaPage({
           semana={semana}
           resumo={resumirSemana(dados)}
           hoje={hoje}
+          turnosDasAtividades={dados.execucoes.map((e) => ({ programacao_atividade_id: e.programacao_atividade_id, turno_id: e.turno_id, data: e.data }))}
           responsaveis={responsaveis}
           saldosAtuais={saldosAtuais}
           resumoSemana={resumoSemana ? <ResumoSemana obraId={obra.id} inicio={semana.inicio} obraNome={obra.nome} {...resumoSemana} /> : null}

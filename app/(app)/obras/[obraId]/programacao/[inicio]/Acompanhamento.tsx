@@ -12,7 +12,7 @@ import { textoSaldoMudou } from "@/lib/dominio/trazerSaldo";
 import { AvisoSaldoMudou } from "./AvisoSaldoMudou";
 import { FormEncerrar } from "./FormEncerrar";
 import { FormReabrir } from "./FormReabrir";
-import { GradeSemana } from "./GradeSemana";
+import { GradeSemana, type TurnoDaAtividade } from "./GradeSemana";
 import { PrevistoReal } from "./PrevistoReal";
 
 export function Acompanhamento({
@@ -22,6 +22,7 @@ export function Acompanhamento({
   responsaveis,
   saldosAtuais = {},
   resumoSemana = null,
+  turnosDasAtividades = [],
 }: {
   semana: Semana;
   resumo: ResumoSemana;
@@ -31,6 +32,8 @@ export function Acompanhamento({
   saldosAtuais?: Record<string, number>;
   /** Item 10.10: cartão "Resumo da semana" (só na encerrada). */
   resumoSemana?: ReactNode;
+  /** Em que turnos cada atividade já entrou (para o "Ver o turno"). */
+  turnosDasAtividades?: TurnoDaAtividade[];
 }) {
   const encerrada = semana.status === "encerrada";
   const { ppc } = resumo;
@@ -79,7 +82,15 @@ export function Acompanhamento({
 
       <Cartao className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold text-primaria">Atividades programadas</h2>
-        <GradeSemana atividades={resumo.atividades} encerrada={encerrada} responsaveis={responsaveis} />
+        <GradeSemana
+          atividades={resumo.atividades}
+          encerrada={encerrada}
+          responsaveis={responsaveis}
+          obraId={semana.obra_id}
+          inicio={semana.inicio}
+          hoje={hoje}
+          turnos={turnosDasAtividades}
+        />
       </Cartao>
 
       <Cartao className="flex flex-col gap-3">

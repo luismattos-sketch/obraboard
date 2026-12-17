@@ -4,6 +4,11 @@ import type { Novidade } from "./tipos";
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-17",
+    texto: "Plano da semana mais fácil de ler: uma linha por atividade, com um quadradinho e o efetivo em cada dia planejado, \"0 de 1 feito\" no lugar de meta e saldo, e o \"Efetivo do dia\" no rodapé da mesma grade. E cada atividade ganhou \"Ir para o turno\": no dia dela, abre o turno de hoje já com a atividade (ou cria o turno).",
+    href: "/ajuda/programar-semana#acompanhar",
+  },
+  {
+    data: "2026-12-17",
     texto: "Telas na ordem em que o trabalho acontece: no turno, primeiro a lista de atividades e só depois o \"Mandar o link para o campo\"; no turno em campo, o link fica no alto até a primeira equipe iniciar e \"Fechar turno\" só vira o botão principal quando o campo termina; no celular, antes de \"Iniciar turno\" aparece só o plano do dia. Na atividade nova, quem comanda vem primeiro (na primeira, é só digitar o nome); a cidade da obra ficou opcional; e \"Quadro\", \"Trazer pendentes\", filtros de RDO e \"Programar semana\" só aparecem quando há o que mostrar.",
     href: "/ajuda/check-in#adicionar-atividade",
   },
