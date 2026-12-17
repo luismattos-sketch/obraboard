@@ -83,7 +83,8 @@ export function camposExecucao(concluida: boolean, dados: DadosExecucao) {
 }
 
 /** Função digitada que descreve gente parada/ociosa (deve ir para "Parados", não virar função). */
-export const pareceParado = (funcao: string) => /(^|[^\p{L}])(parad[oa]s?|ocios[oa]s?)($|[^\p{L}])/iu.test(funcao);
+export const pareceParado = (funcao: string) => /(^|[^\p{L}])(parad[oa]s?|ocios[oa]s?)($|[^\p{L}])/iu.test(funcao);
+
 export const ERRO_FUNCAO_PARADO = "Para gente parada use o botão ⚠ Parada.";
 
 /** `esperado`: o efetivo já gravado; linhas antigas com "parado" continuam aceitas. */
@@ -235,6 +236,7 @@ export function validarIntervalo(j: { inicio: string; fim: string } | null, peri
 }
 
 export const ERRO_CIDADE = "Escolha a cidade na lista";
+export const ERRO_CIDADE_SO_DIGITADA = "Toque na cidade na lista que aparece, ou apague o texto para deixar sem cidade";
 
 /** Cidade escolhida na busca (nome + coordenadas válidas). */
 export function validarCidade(c: unknown): Resultado<{ nome: string; latitude: number; longitude: number }> {

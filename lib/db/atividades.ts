@@ -446,6 +446,13 @@ export async function moverAtividade(
   return ok(undefined);
 }
 
+/** Há turno anterior a este na obra? Sem ele, "Trazer pendentes do turno anterior" não aparece. */
+export async function temTurnoAnterior(c: SupabaseClient, turno: Pick<Turno, "obra_id" | "data" | "periodo">): Promise<boolean> {
+  const { data, error } = await c.from("turnos").select(COLUNAS_TURNO).eq("obra_id", turno.obra_id).lte("data", turno.data);
+  if (error) return true; // na dúvida, mantém o botão
+  return ((data ?? []) as Turno[]).some((x) => compararTurnos(x, turno) < 0);
+}
+
 export async function trazerPendentes(
   c: SupabaseClient,
   turnoId: string,

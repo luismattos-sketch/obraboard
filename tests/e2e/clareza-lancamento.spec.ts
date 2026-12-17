@@ -3,6 +3,7 @@ import { adicionarAtividade } from "@/lib/db/atividades";
 import { criarObra } from "@/lib/db/obras";
 import { aplicarAcao, criarTurno } from "@/lib/db/turnos";
 import { criarUsuarioTeste, removerUsuarioTeste, type UsuarioTeste } from "../integracao/ajuda";
+import { lancarSemIniciar } from "./preparar";
 
 test.skip(process.env.SUPABASE_TEST !== "1", "E2E usa o Supabase de desenvolvimento (SUPABASE_TEST=1)");
 
@@ -32,6 +33,7 @@ test("total feito hoje: somar um trecho e confirmar antes de trocar o parcial pe
   const ctx = await browser.newContext({ ...devices["Pixel 7"] });
   const cel = await ctx.newPage();
   await cel.goto(url);
+  await lancarSemIniciar(cel);
   const card = cel.locator("section[aria-labelledby='titulo-atividades'] > div").nth(0);
   const total = card.getByLabel("Total feito hoje (m)");
 

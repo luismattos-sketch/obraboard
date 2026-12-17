@@ -4,6 +4,7 @@ import { criarObra } from "@/lib/db/obras";
 import { aplicarAcao, criarTurno } from "@/lib/db/turnos";
 import { salvarExecucao } from "@/lib/db/campo";
 import { criarUsuarioTeste, removerUsuarioTeste, VAZIO, type UsuarioTeste } from "../integracao/ajuda";
+import { lancarSemIniciar } from "./preparar";
 
 test.skip(process.env.SUPABASE_TEST !== "1", "E2E usa o Supabase de desenvolvimento (SUPABASE_TEST=1)");
 
@@ -42,7 +43,7 @@ test("causa só na hora certa: sem aviso durante o dia, cobrada no Terminei e no
   await pl.getByRole("button", { name: "Entrar" }).click();
   await pl.waitForURL("**/obras");
   await pl.goto(`/obras/${obra.id}/turnos/${turno.id}`);
-  // "ir" do "O que falta" abre "Corrigir execução" (recolhido) e leva ao campo da quantidade.
+  // "ir" do "O que falta" abre "Lançar ou corrigir a produção" (recolhido) e leva ao campo da quantidade.
   await pl.getByRole("button", { name: "Ir para: Montagem de tubulação" }).click();
   await expect(pl.locator("[id^='qtd-']").first()).toBeFocused();
   await expect(pl.locator("[id^='qtd-']").first()).toBeInViewport();
@@ -50,6 +51,7 @@ test("causa só na hora certa: sem aviso durante o dia, cobrada no Terminei e no
   const ctx = await browser.newContext({ ...devices["Pixel 7"] });
   const cel = await ctx.newPage();
   await cel.goto(urlAna);
+  await lancarSemIniciar(cel);
   const card = cel.locator("section[aria-labelledby='titulo-atividades'] > div").nth(0);
   await card.getByLabel(/Total feito hoje/).fill("3");
   await expect(card.getByText("Salvo ✓")).toBeVisible({ timeout: 15_000 });
@@ -72,8 +74,8 @@ test("causa só na hora certa: sem aviso durante o dia, cobrada no Terminei e no
   await pl.getByRole("button", { name: "Fechar turno" }).click();
   await expect(pl.getByText("Antes de fechar, informe a causa em:")).toBeVisible();
   await expect(pl.getByRole("button", { name: "Confirmar fechamento" })).toHaveCount(0);
-  // O "ir" abre "Corrigir execução" (recolhido) e leva até o campo.
-  await expect(pl.getByText("Corrigir execução", { exact: true })).toBeVisible();
+  // O "ir" abre "Lançar ou corrigir a produção" (recolhido) e leva até o campo.
+  await expect(pl.getByText("Lançar ou corrigir a produção", { exact: true })).toBeVisible();
   await pl.getByRole("button", { name: "Ir para a causa: Montagem de tubulação" }).click();
   await expect(pl.getByLabel("Causa do não cumprimento")).toBeFocused();
   await expect(pl.getByLabel("Causa do não cumprimento")).toBeInViewport();
@@ -112,6 +114,7 @@ test("servidor recusa o Terminei (outro celular baixou a quantidade): a tela cob
     const ctx = await browser.newContext({ ...devices["Pixel 7"] });
     const cel = await ctx.newPage();
     await cel.goto(url);
+    await lancarSemIniciar(cel);
     await expect(cel.getByText("Concluída", { exact: true })).toBeVisible();
     // Outro celular da equipe baixa para 6 sem causa.
     exigir(await salvarExecucao(token, a.id, { qtd_realizada: 6, causa: null, observacao: null },

@@ -34,7 +34,7 @@ test("lookahead: importar CSV, reimportar, item manual e levar para a semana", a
   await page.waitForURL("**/obras");
   await page.getByRole("main").getByRole("link", { name: "Nova obra" }).click();
   await page.getByLabel("Nome da obra").fill("Obra Lookahead E2E");
-  await page.getByLabel("Cidade (para o clima)").fill("Maca");
+  await page.getByLabel("Cidade (opcional, para o clima)").fill("Maca");
   await page.getByRole("button", { name: "Macaé, Rio de Janeiro" }).click();
   await page.getByRole("button", { name: "Criar obra" }).click();
   await expect(page.getByRole("heading", { name: "Obra Lookahead E2E" })).toBeVisible();

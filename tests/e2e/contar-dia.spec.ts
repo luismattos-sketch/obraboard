@@ -4,6 +4,7 @@ import { criarObra } from "@/lib/db/obras";
 import { aplicarAcao, criarTurno } from "@/lib/db/turnos";
 import { criarClienteAdmin } from "@/lib/supabase/admin";
 import { criarUsuarioTeste, removerUsuarioTeste, type UsuarioTeste } from "../integracao/ajuda";
+import { lancarSemIniciar } from "./preparar";
 
 // A IA é a falsa (FRENTIA_IA_FALSA=1 no webServer do playwright.config.ts): nada é cobrado.
 test.skip(process.env.SUPABASE_TEST !== "1", "E2E usa o Supabase de desenvolvimento (SUPABASE_TEST=1)");
@@ -47,6 +48,7 @@ test("conte como foi o dia: prévia, pergunta, lançar e o planejador vê o text
   const ctx = await browser.newContext({ ...devices["Pixel 7"] });
   const cel = await ctx.newPage();
   await cel.goto(urlAna);
+  await lancarSemIniciar(cel);
   const caixa = cel.locator("section[aria-labelledby='titulo-contar-dia']");
   await expect(caixa.getByRole("heading", { name: "Conte como foi o dia" })).toBeVisible();
 

@@ -6,6 +6,7 @@ import { gerarLinkQuadro } from "@/lib/db/quadro";
 import { aplicarAcao, criarTurno, obterTurnoCompleto } from "@/lib/db/turnos";
 import { resumirTurno } from "@/lib/dominio/resumo";
 import { criarUsuarioTeste, removerUsuarioTeste, type UsuarioTeste } from "../integracao/ajuda";
+import { lancarSemIniciar } from "./preparar";
 
 test.skip(process.env.SUPABASE_TEST !== "1", "E2E usa o Supabase de desenvolvimento (SUPABASE_TEST=1)");
 
@@ -67,6 +68,7 @@ test("Rita empresta 2 para Ana pelo link → quadro e RDO com 11 pessoas", async
 
   // Ana vê os recebidos no link dela.
   await cel.goto(`/t/${token}?r=${ana}`);
+  await lancarSemIniciar(cel);
   await expect(cel.getByText("+2 Montador de andaime (de Rita, 13:00–17:00)")).toBeVisible();
   await expect(cel.getByText("5 pessoas · 53,0 HH")).toBeVisible();
   // Ana lança o que fez: o quadro passa sozinho para o check-out (não há mais ?visao=).

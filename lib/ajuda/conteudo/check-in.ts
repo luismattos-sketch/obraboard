@@ -30,7 +30,7 @@ export const checkIn: Capitulo = {
       id: "adicionar-atividade",
       titulo: "Adicione uma atividade",
       texto: [
-        "Para uma atividade que não está na programação, use \"Adicionar atividade\": \"Descrição\", \"Local (opcional)\", \"Quantidade\" planejada e \"Unidade\". Escolha o \"Responsável\" (obrigatório) e, se quiser, a \"Equipe prevista\" (função e quantidade).",
+        "Para uma atividade que não está na programação, use \"Adicionar atividade\". O primeiro campo é quem comanda a frente: escolha o \"Responsável\" na lista ou, na primeira atividade da obra, só digite o nome de quem comanda a equipe (ele vira responsável ao salvar). Depois vêm \"Descrição\", \"Local (opcional)\", \"Quantidade\" planejada e \"Unidade\" e, se quiser, a \"Equipe prevista\" (função e quantidade).",
         "Atividades feitas uma depois da outra pela mesma turma (por exemplo, \"Demolição\" e depois \"Limpeza\")? Marque \"Mesma equipe de Demolição, em sequência\" em vez de digitar a equipe de novo. Com mais de uma atividade do mesmo responsável, a opção vira \"Mesma equipe de outra atividade, em sequência\" e você escolhe qual. Vale também em \"Editar\".",
         "Numa semana programada, atividade adicionada à mão aparece com o selo \"Avulsa\" e não entra no PPC.",
       ],
@@ -55,7 +55,7 @@ export const checkIn: Capitulo = {
       id: "liberar",
       titulo: "Libere o turno ao campo",
       texto: [
-        "Com tudo conferido, clique em \"Mandar o link para o campo\". O quadro continua em \"CHECK-IN\" até a primeira equipe iniciar.",
+        "Com tudo conferido, clique em \"Mandar o link para o campo\". O botão fica logo abaixo da lista e só aparece depois da primeira atividade. O quadro continua em \"CHECK-IN\" até a primeira equipe iniciar.",
         "Use \"Ver quadro\" para abrir o quadro do turno, o mesmo da TV.",
       ],
       captura: {

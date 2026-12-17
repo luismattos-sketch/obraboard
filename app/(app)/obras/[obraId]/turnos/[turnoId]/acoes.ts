@@ -15,6 +15,7 @@ import {
   trazerPendentes,
 } from "@/lib/db/atividades";
 import { trazerDaProgramacao } from "@/lib/db/programacao";
+import { criarResponsavel } from "@/lib/db/responsaveis";
 import { falha, ok, type Resultado } from "@/lib/db/resultado";
 import { aplicarAcao, gerarNovoLink } from "@/lib/db/turnos";
 import { errosDeTamanho, LIMITES, QTD_PLANEJADA_MAX } from "@/lib/db/validacao";
@@ -73,7 +74,16 @@ export async function adicionarAtividadeAcao(_: EstadoAcao, form: FormData): Pro
   const l = lerAtividade(form);
   if (l.erro !== undefined) return l.erro;
   // Formulário do turno com Responsável: obrigatório (sem o campo = chamada antiga, segue sem).
-  const responsavel_id = form.has("responsavel_id") ? texto(form, "responsavel_id") : null;
+  let responsavel_id = form.has("responsavel_id") ? texto(form, "responsavel_id") : null;
+  // Obra ainda sem responsável: o nome digitado no próprio formulário vira responsável ao salvar.
+  const nomeNovo = texto(form, "responsavel_novo");
+  if (responsavel_id === "" && nomeNovo) {
+    const obraId = texto(form, "obra_id");
+    const criado = await criarResponsavel(await criarClienteServidor(), obraId, { nome: nomeNovo, especialidade: texto(form, "responsavel_novo_especialidade") });
+    if (!criado.ok) return falhaForm(form, criado.erro, { responsavel_id: criado.erro });
+    responsavel_id = criado.dados.id;
+    revalidatePath(`/obras/${obraId}`, "layout");
+  }
   if (responsavel_id === "") return falhaForm(form, ERRO_SEM_RESPONSAVEL, { responsavel_id: ERRO_SEM_RESPONSAVEL });
   const r = await adicionarAtividade(await criarClienteServidor(), texto(form, "turno_id"), {
     ...l.dados, responsavel_id, equipe: lerEquipeDoForm(form), mesma_equipe_de: texto(form, "mesma_equipe_de") || null,

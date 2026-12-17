@@ -289,6 +289,8 @@ export function ListaRascunho({
         </Cartao>
       </div>
 
+      {/* "Programar semana" só aparece quando há o que programar. */}
+      {atividades.length > 0 && (
       <form
         action={action}
         className="flex flex-col gap-2"
@@ -318,6 +320,7 @@ export function ListaRascunho({
           </div>
         ) : null}
       </form>
+      )}
     </div>
   );
 }

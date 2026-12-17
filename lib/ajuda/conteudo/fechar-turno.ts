@@ -10,13 +10,13 @@ export const fecharTurno: Capitulo = {
       id: "check-out",
       titulo: "Confira a execução (check-out)",
       texto: [
-        "Quando o campo termina (os responsáveis avisam por \"✓ Terminei minha parte\" ou o turno chega como enviado), abra o turno. No alto ficam as paradas, \"O que falta\" e o resumo. Toque em \"Corrigir execução\" para abrir a seção com o executado de cada atividade, agrupado por responsável, e o efetivo de cada equipe.",
+        "Quando o campo termina (os responsáveis avisam por \"✓ Terminei minha parte\" ou o turno chega como enviado), abra o turno. No alto ficam as paradas, \"O que falta\" e o resumo. Toque em \"Lançar ou corrigir a produção\" para abrir a seção com o executado de cada atividade, agrupado por responsável, e o efetivo de cada equipe.",
         "Corrija o que precisar: o número salva sozinho (\"Salvando…\" e depois \"Salvo ✓\"). Cada atividade e cada equipe mostra quem alterou por último (\"Última alteração: Ana · 09:12\").",
         "O horário real sai sozinho do campo: o início é o do primeiro responsável que tocou em \"Iniciar turno\", e o fim, o do último que tocou em \"Terminei minha parte\". Se precisar, corrija aqui. O início corrigido só muda se um responsável tocar em \"Iniciar turno\" (ou desfizer); o fim, quando todos terminarem ou alguém desfizer o \"Terminei\".",
       ],
       captura: {
         alt: "Tela do turno em andamento com a correção da execução por responsável",
-        alvo: { papel: "region", nome: "Corrigir execução" },
+        alvo: { papel: "region", nome: "Lançar ou corrigir a produção" },
         dispositivo: "computador",
       },
     },
@@ -25,7 +25,7 @@ export const fecharTurno: Capitulo = {
       titulo: "Confira o clima",
       texto: [
         "O clima é registrado sozinho, pela cidade da obra, quando o turno é enviado ou fechado: temperatura média, máxima e mínima, se choveu e as leituras de 2 em 2 horas durante o turno. Ele sai assim no RDO (dados: Open-Meteo).",
-        "Se o serviço de clima estiver fora do ar no envio, aparece \"Buscar clima de novo\". A obra não tem cidade? Informe em \"Cidade da obra\", na página da obra.",
+        "Se o serviço de clima estiver fora do ar no envio, aparece \"Buscar clima de novo\". A obra não tem cidade? Informe em \"Cidade da obra\", dentro de \"Ajustes da obra\", na página da obra.",
         "Parada por chuva se marca na atividade, com a causa \"Clima\" (externa). O RDO mostra quantas atividades pararam por clima.",
       ],
     },
@@ -34,7 +34,7 @@ export const fecharTurno: Capitulo = {
       titulo: "Informe as causas",
       texto: [
         "Toda atividade programada que não chegou à quantidade planejada precisa de uma \"Causa do não cumprimento\" (falta material, clima, aguardando outra equipe…). Toque em \"Não vai dar para concluir? Informar causa\" no cartão da atividade para abrir o campo. Com \"Outro\", escreva a observação.",
-        "Serviço extra e atividade adiantada não pedem causa. Se faltar alguma causa, ao tocar em \"Fechar turno\" o app lista as atividades no alto da página, em \"Antes de fechar, informe a causa em:\"; toque em \"ir\" para abrir \"Corrigir execução\" direto no campo.",
+        "Serviço extra e atividade adiantada não pedem causa. Se faltar alguma causa, ao tocar em \"Fechar turno\" o app lista as atividades no alto da página, em \"Antes de fechar, informe a causa em:\"; toque em \"ir\" para abrir \"Lançar ou corrigir a produção\" direto no campo.",
       ],
       captura: {
         alt: "Atividade parcial com o campo Causa do não cumprimento",

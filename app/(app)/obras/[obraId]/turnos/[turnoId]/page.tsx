@@ -9,6 +9,7 @@ import { versoesDoTurno } from "@/lib/db/rdo-versoes";
 import { listarResponsaveis } from "@/lib/db/responsaveis";
 import { classesBotao } from "@/components/ui/Botao";
 import { linkCampo, obterTurnoCompleto } from "@/lib/db/turnos";
+import { temTurnoAnterior } from "@/lib/db/atividades";
 import { formatarData, horaCurta, ROTULO_PERIODO, TOM_STATUS_TURNO } from "@/lib/dominio/formato";
 import { FUNCOES_SUGERIDAS, ROTULO_STATUS_TURNO } from "@/lib/dominio/tipos";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
@@ -29,7 +30,8 @@ import { RelatosCampo } from "./RelatosCampo";
 import { OQueFalta } from "./OQueFalta";
 import { GerenciarProblemas } from "./GerenciarProblemas";
 import { listarProblemas } from "@/lib/db/problemas";
-import { hojeSaoPaulo } from "@/lib/dominio/entrada";
+import { hojeSaoPaulo, horaAgoraSaoPaulo } from "@/lib/dominio/entrada";
+import { prontoParaFechar } from "@/lib/dominio/ordemTelas";
 import { faltasDoTurno, fimDoTurno } from "@/lib/dominio/faltas";
 import { relatosDoTurno } from "@/lib/db/relatos";
 import { urlsFotos } from "@/lib/db/fotosParada";
@@ -72,9 +74,12 @@ export default async function TurnoPage({ params }: { params: Promise<{ obraId: 
         Turno {ROTULO_PERIODO[turno.periodo].toLowerCase()} de {formatarData(turno.data)}
       </h1>
       <Selo tom={TOM_STATUS_TURNO[turno.status]}>{ROTULO_STATUS_TURNO[turno.status]}</Selo>
-      <Link href={`/obras/${obraId}/quadro?turno=${turno.id}`} className={`${classesBotao("secundario")} ml-auto min-h-10 px-3 text-sm`}>
-        Ver quadro
-      </Link>
+      {/* Quadro do turno só quando há o que mostrar: a primeira atividade (check-in na TV) ou o turno já liberado. */}
+      {(turno.status !== "planejado" || turno.atividades.length > 0) && (
+        <Link href={`/obras/${obraId}/quadro?turno=${turno.id}`} className={`${classesBotao("secundario")} ml-auto min-h-10 px-3 text-sm`}>
+          Ver quadro
+        </Link>
+      )}
       <BotaoAjuda tela={telaDoTurno(turno.status)} />
     </>
   );
@@ -106,13 +111,28 @@ export default async function TurnoPage({ params }: { params: Promise<{ obraId: 
   const voltar = <Link href={`/obras/${obraId}`} className="text-sm text-operacional underline">← {turno.obra.nome}</Link>;
 
   if (turno.status === "planejado") {
+    // Sequência: o que já foi planejado, incluir mais, e só então mandar o link (precisa de ao menos uma atividade).
+    const anterior = await temTurnoAnterior(supabase, turno).catch(() => true);
     return (
       <div className="flex flex-col gap-4">
         {voltar}
         <div className="flex flex-wrap items-center gap-3">{titulo}</div>
         {previsto}
-        {painelLink}
-        <ListaAtividades turnoId={turno.id} obraId={obraId} responsaveis={responsaveis} atividades={turno.atividades} semanaStatus={semanaStatus} sugestoesFuncao={opcoesFuncao} planejado />
+        <ListaAtividades
+          turnoId={turno.id}
+          obraId={obraId}
+          responsaveis={responsaveis}
+          atividades={turno.atividades}
+          semanaStatus={semanaStatus}
+          sugestoesFuncao={opcoesFuncao}
+          planejado
+          temAnterior={anterior}
+        />
+        {turno.atividades.length > 0 ? (
+          painelLink
+        ) : (
+          <p className="text-sm text-texto-suave">Depois de incluir a primeira atividade, aparece aqui o botão para mandar o link para o campo.</p>
+        )}
         <DadosTurno
           turnoId={turno.id}
           data={turno.data}
@@ -144,23 +164,37 @@ export default async function TurnoPage({ params }: { params: Promise<{ obraId: 
     );
   }
 
+  // Até o campo dar sinal (alguém tocar "Iniciar turno", lançar algo ou terminar), o próximo passo é mandar o link: ele fica no topo.
+  const ninguemIniciou =
+    (turno.iniciados ?? []).length === 0 &&
+    (turno.terminados ?? []).length === 0 &&
+    turno.atividades.every((a) => a.qtd_realizada === null);
+  const pronto = prontoParaFechar({
+    status: turno.status,
+    atividades: turno.atividades,
+    terminados: turno.terminados ?? [],
+    fim: fimDoTurno(turno),
+    agora: `${hojeSaoPaulo()} ${horaAgoraSaoPaulo().slice(0, 5)}`,
+  });
   return (
     <div className="flex flex-col gap-4">
       {voltar}
       <TurnoEmExecucao
         cabecalho={titulo}
+        prontoParaFechar={pronto}
+        lancarAberto={ninguemIniciou}
         acompanhamento={
           <>
             {previsto}
-            <FaixaParadas
-              turnoId={turno.id}
-              abertas={paradasAbertas(turno.ocorrencias)}
-              terminados={turno.terminados ?? []}
-              iniciados={turno.iniciados ?? []}
-              responsaveis={responsaveis}
-              atividades={turno.atividades}
-              efetivo={turno.efetivo}
-            />
+            {ninguemIniciou && (
+              <section aria-labelledby="titulo-mandar-link" className="flex flex-col gap-2">
+                <h2 id="titulo-mandar-link" className="text-lg font-semibold text-primaria">Mande o link para a equipe</h2>
+                <p className="text-sm text-texto-suave">
+                  Cada responsável abre o link no celular e toca &quot;Iniciar turno&quot;. Sem equipe no campo hoje? Lance você mesmo logo abaixo.
+                </p>
+                {painelLink}
+              </section>
+            )}
             <OQueFalta
               grupos={faltasDoTurno({ turno, atividades: turno.atividades, relatos, terminados: turno.terminados ?? [], agora: new Date() })}
               responsaveis={listaResponsaveis.map(({ id, nome, telefone }) => ({ id, nome, telefone }))}
@@ -169,6 +203,15 @@ export default async function TurnoPage({ params }: { params: Promise<{ obraId: 
               fim={fimDoTurno(turno)}
               enviado={turno.status === "enviado"}
               terminados={(turno.terminados ?? []).map((t) => t.responsavel_id)}
+            />
+            <FaixaParadas
+              turnoId={turno.id}
+              abertas={paradasAbertas(turno.ocorrencias)}
+              terminados={turno.terminados ?? []}
+              iniciados={turno.iniciados ?? []}
+              responsaveis={responsaveis}
+              atividades={turno.atividades}
+              efetivo={turno.efetivo}
             />
             {clima && <Resumo turno={turno} clima={clima} />}
           </>
@@ -187,10 +230,8 @@ export default async function TurnoPage({ params }: { params: Promise<{ obraId: 
                 sugestoesFuncao={opcoesFuncao}
               />
             </Recolhivel>
-            {/* Aberto até a primeira equipe iniciar: é quando o planejador copia e envia o link. */}
-            <Recolhivel titulo="Link de campo" abertoInicial={!link.existe || (turno.iniciados ?? []).length === 0}>
-              {painelLink}
-            </Recolhivel>
+            {/* Depois que a primeira equipe iniciou, o link sai do topo e fica aqui. */}
+            {!ninguemIniciou && <Recolhivel titulo="Link de campo">{painelLink}</Recolhivel>}
             <Recolhivel titulo="RDO">
               <BlocoRdo turnoId={turno.id} fechado={false} versoes={versoes} />
             </Recolhivel>

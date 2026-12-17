@@ -6,6 +6,7 @@ import { inicioDaSemana } from "@/lib/dominio/analise";
 import { diaDaSemana, type DiaSemana } from "@/lib/dominio/programacao";
 import { criarClienteAdmin } from "@/lib/supabase/admin";
 import { criarUsuarioTeste, removerUsuarioTeste, type UsuarioTeste } from "../integracao/ajuda";
+import { lancarSemIniciar } from "./preparar";
 
 test.skip(process.env.SUPABASE_TEST !== "1", "E2E usa o Supabase de desenvolvimento (SUPABASE_TEST=1)");
 
@@ -43,6 +44,7 @@ test("efetivo da Ana começa com a equipe prevista e só grava ao confirmar; −
   const ctx = await browser.newContext({ ...devices["Pixel 7"] });
   const cel = await ctx.newPage();
   await cel.goto(`/t/${token}?r=${ana}`);
+  await lancarSemIniciar(cel);
   await expect(cel.getByText("Equipe prevista: 2 Soldador")).toBeVisible();
   await expect(cel.getByText("Previsto pela programação — confirme ou ajuste")).toBeVisible();
   await expect(cel.getByLabel("Quantidade")).toHaveValue("2");

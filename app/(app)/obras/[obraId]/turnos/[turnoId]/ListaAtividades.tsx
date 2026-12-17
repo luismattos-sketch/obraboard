@@ -15,6 +15,7 @@ export function ListaAtividades({
   turnoId,
   atividades,
   trazerPendentes = true,
+  temAnterior = true,
   semanaStatus = null,
   sugestoesFuncao = [],
   obraId,
@@ -27,6 +28,8 @@ export function ListaAtividades({
   atividades: Atividade[];
   /** "Trazer pendentes" só faz sentido antes de liberar para campo. */
   trazerPendentes?: boolean;
+  /** Sem turno anterior na obra, "Trazer pendentes do turno anterior" não aparece. */
+  temAnterior?: boolean;
   /** Status da semana da programação que contém o turno (null: sem programação). */
   semanaStatus?: StatusSemana | null;
   /** Funções para a equipe prevista do "Adicionar atividade". */
@@ -88,7 +91,7 @@ export function ListaAtividades({
         </form>
       )}
 
-      {trazerPendentes && (
+      {trazerPendentes && temAnterior && (
         <form action={action} className="flex flex-col gap-2">
           <input type="hidden" name="turno_id" value={turnoId} />
           <Botao type="submit" variante="secundario" carregando={pendente}>

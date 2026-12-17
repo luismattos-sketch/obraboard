@@ -13,6 +13,7 @@ import { formatarData, ROTULO_PERIODO, TOM_STATUS_TURNO } from "@/lib/dominio/fo
 import { ROTULO_STATUS_TURNO } from "@/lib/dominio/tipos";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import { LinkQuadro } from "./LinkQuadro";
+import { Recolhivel } from "@/components/ui/Recolhivel";
 import { Responsaveis } from "./Responsaveis";
 import { IntervaloObra } from "./IntervaloObra";
 import { WhatsappObra } from "./WhatsappObra";
@@ -66,6 +67,8 @@ export default async function ObraPage({ params }: { params: Promise<{ obraId: s
     turnosHoje: turnos.filter((t) => t.data === hoje).map((t) => ({ id: t.id, status: t.status, periodo: t.periodo })),
   });
   // Primeiro uso: obra real sem turnos e sem semana programada ganha o caminho curto (turno de hoje) no lugar do roteiro do método.
+  // O quadro só tem o que mostrar quando um turno já tem atividade (check-in na TV) ou foi liberado para o campo.
+  const comQuadro = quadro.existe || turnos.some((t) => t.status !== "planejado" || t.atividades.length > 0);
   const primeiroUso = !obra.exemplo && turnos.length === 0 && !anterior && !semanaAtual && !proxima;
   const turnoHoje = turnos.find((t) => t.data === hoje) ?? null;
   const tituloSemana = `${formatarData(atual).slice(0, 5)} a ${formatarData(somarDias(atual, 6)).slice(0, 5)}`;
@@ -83,11 +86,12 @@ export default async function ObraPage({ params }: { params: Promise<{ obraId: s
         </div>
         {/* Programação, RDOs e Análise ficam no menu lateral; aqui só a ação do dia a dia. */}
         <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
-          {quadro.codigo ? (
-            <a href={`/q/${quadro.codigo}`} target="_blank" rel="noopener" className={classesBotao("secundario")}>Quadro</a>
-          ) : (
-            <a href="#link-quadro" className={classesBotao("secundario")}>Quadro</a>
-          )}
+          {comQuadro &&
+            (quadro.codigo ? (
+              <a href={`/q/${quadro.codigo}`} target="_blank" rel="noopener" className={classesBotao("secundario")}>Quadro</a>
+            ) : (
+              <a href="#link-quadro" className={classesBotao("secundario")}>Quadro</a>
+            ))}
           {!primeiroUso && (
             <Link href={`/obras/${obra.id}/turnos/novo`} className={classesBotao()}>Novo turno</Link>
           )}
@@ -132,14 +136,19 @@ export default async function ObraPage({ params }: { params: Promise<{ obraId: s
       )}
 
       <Responsaveis obraId={obra.id} responsaveis={responsaveis} />
-      <LinkQuadro obraId={obra.id} existe={quadro.existe} codigoAtual={quadro.codigo} />
+      {comQuadro && <LinkQuadro obraId={obra.id} existe={quadro.existe} codigoAtual={quadro.codigo} />}
       {ciencia && <CienciaExtras obraId={obra.id} obraNome={obra.nome} semanas={ciencia} />}
-      {intervalos && <IntervaloObra obraId={obra.id} intervalos={intervalos} />}
-      <CidadeObra
-        obraId={obra.id}
-        inicial={obra.local_nome && obra.latitude != null && obra.longitude != null ? { nome: obra.local_nome, latitude: obra.latitude, longitude: obra.longitude } : null}
-      />
-      <WhatsappObra obraId={obra.id} inicial={obra.whatsapp_planejador ?? null} />
+      {/* Ajustes que se mexem pouco: ficam no fim, recolhidos, para não competir com o dia a dia. */}
+      <Recolhivel titulo="Ajustes da obra" id="ajustes-obra">
+        <div className="flex flex-col gap-4">
+          {intervalos && <IntervaloObra obraId={obra.id} intervalos={intervalos} />}
+          <CidadeObra
+            obraId={obra.id}
+            inicial={obra.local_nome && obra.latitude != null && obra.longitude != null ? { nome: obra.local_nome, latitude: obra.latitude, longitude: obra.longitude } : null}
+          />
+          <WhatsappObra obraId={obra.id} inicial={obra.whatsapp_planejador ?? null} />
+        </div>
+      </Recolhivel>
       {obra.exemplo && <ApagarExemplo obraId={obra.id} />}
     </div>
   );

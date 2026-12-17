@@ -3,6 +3,11 @@ import type { Novidade } from "./tipos";
 
 export const NOVIDADES: Novidade[] = [
   {
+    data: "2026-12-17",
+    texto: "Telas na ordem em que o trabalho acontece: no turno, primeiro a lista de atividades e só depois o \"Mandar o link para o campo\"; no turno em campo, o link fica no alto até a primeira equipe iniciar e \"Fechar turno\" só vira o botão principal quando o campo termina; no celular, antes de \"Iniciar turno\" aparece só o plano do dia. Na atividade nova, quem comanda vem primeiro (na primeira, é só digitar o nome); a cidade da obra ficou opcional; e \"Quadro\", \"Trazer pendentes\", filtros de RDO e \"Programar semana\" só aparecem quando há o que mostrar.",
+    href: "/ajuda/check-in#adicionar-atividade",
+  },
+  {
     data: "2026-12-16",
     texto: "Logo da sua empresa nos PDFs: em \"Minha empresa\", clique em \"Enviar logo\" (PNG ou JPG). O RDO, o arquivo do mês e o Relatório da Obra passam a sair com ele no lugar do logo do Frentia.",
     href: "/ajuda/primeiros-passos#minha-empresa",

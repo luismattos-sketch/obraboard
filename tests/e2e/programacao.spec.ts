@@ -1,5 +1,5 @@
 import { devices, expect, test } from "@playwright/test";
-import { limparUsuario, prepararUsuario, type UsuarioE2E } from "./preparar";
+import { limparUsuario, prepararUsuario, type UsuarioE2E, lancarSemIniciar } from "./preparar";
 
 test.skip(process.env.SUPABASE_TEST !== "1", "E2E usa o Supabase de desenvolvimento (SUPABASE_TEST=1)");
 
@@ -31,7 +31,7 @@ test("programação semanal: programar, executar no turno, encerrar e ver o PPC"
 
   await page.getByRole("main").getByRole("link", { name: "Nova obra" }).click();
   await page.getByLabel("Nome da obra").fill("Obra Programação E2E");
-  await page.getByLabel("Cidade (para o clima)").fill("Maca");
+  await page.getByLabel("Cidade (opcional, para o clima)").fill("Maca");
   await page.getByRole("button", { name: "Macaé, Rio de Janeiro" }).click();
   await page.getByRole("button", { name: "Criar obra" }).click();
   await expect(page.getByRole("heading", { name: "Obra Programação E2E" })).toBeVisible();
@@ -80,6 +80,7 @@ test("programação semanal: programar, executar no turno, encerrar e ver o PPC"
   try {
     const campo = await ctx.newPage();
     await campo.goto(urlCampo!);
+    await lancarSemIniciar(campo);
     const salvo = (secao: string) =>
       expect(campo.locator(`section[aria-labelledby="${secao}"]`).getByText("Salvo ✓").first()).toBeVisible({ timeout: 15_000 });
     const card = campo.locator("section[aria-labelledby='titulo-atividades'] > div").nth(0);
@@ -103,7 +104,7 @@ test("programação semanal: programar, executar no turno, encerrar e ver o PPC"
   // Horário: quem preenche é o planejador
   const salvoP = (secao: string) =>
     expect(page.locator(`section[aria-labelledby="${secao}"]`).getByText("Salvo ✓").first()).toBeVisible({ timeout: 15_000 });
-  await page.getByText("Corrigir execução", { exact: true }).click();
+  await page.getByText("Lançar ou corrigir a produção", { exact: true }).click();
   await page.locator("section[aria-labelledby='titulo-horario']").getByLabel("Início").fill("07:00");
   await page.locator("section[aria-labelledby='titulo-horario']").getByLabel("Fim").fill("17:00");
   await salvoP("titulo-horario");

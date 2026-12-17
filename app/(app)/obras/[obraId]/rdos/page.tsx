@@ -1,3 +1,4 @@
+import { classesBotao } from "@/components/ui/Botao";
 import { BotaoAjuda } from "@/components/ajuda/BotaoAjuda";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -48,6 +49,14 @@ export default async function RdosObraPage({
       </div>
       {itens === null ? (
         <Aviso tom="perigo">Não foi possível carregar os RDOs. Tente novamente.</Aviso>
+      ) : itens.length === 0 ? (
+        // Sem RDO ainda: só o que fazer para ter o primeiro. Filtros e relatórios chegam com o primeiro RDO.
+        <>
+          <ListaRdos grupos={grupos} mostrarObra={false} filtrado={false} />
+          <Link href={`/obras/${obra.id}#turnos`} className={`${classesBotao()} self-start`}>
+            Ir para os turnos da obra
+          </Link>
+        </>
       ) : (
         <>
           <FiltrosRdo acao={`/obras/${obra.id}/rdos`} meses={mesesDisponiveis(itens)} mes={mes} />

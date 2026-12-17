@@ -6,6 +6,7 @@ import { aplicarAcao, criarTurno } from "@/lib/db/turnos";
 import { inicioDaSemana } from "@/lib/dominio/analise";
 import { diaDaSemana, resumirSemana, type DiaSemana } from "@/lib/dominio/programacao";
 import { criarUsuarioTeste, removerUsuarioTeste, type UsuarioTeste } from "../integracao/ajuda";
+import { lancarSemIniciar } from "./preparar";
 
 test.skip(process.env.SUPABASE_TEST !== "1", "E2E usa o Supabase de desenvolvimento (SUPABASE_TEST=1)");
 
@@ -70,6 +71,7 @@ test("Carlos lança serviço extra e Rita adianta a pintura pelo link → quadro
 
   // Carlos: conclui os cabos e lança o extra.
   await cel.goto(`/t/${token}?r=${carlos}`);
+  await lancarSemIniciar(cel);
   await expect(cel.getByText("Lançando como")).toBeVisible();
   await cartao("Cabos VTI-02").getByRole("button", { name: /Marcar como concluída/ }).click();
   await expect(cartao("Cabos VTI-02").getByText("Salvo ✓")).toBeVisible({ timeout: 20_000 });
@@ -85,6 +87,7 @@ test("Carlos lança serviço extra e Rita adianta a pintura pelo link → quadro
 
   // Rita: sem nada hoje, aparece pela programação da semana e adianta a pintura.
   await cel.goto(`/t/${token}?r=${rita}`);
+  await lancarSemIniciar(cel);
   await expect(cel.getByText("Lançando como")).toBeVisible();
   await cel.getByRole("button", { name: "+ Adiantar atividade da semana" }).click();
   await cel.getByRole("button", { name: /^Pintura do guarda-corpo — .* — saldo 80 m²$/ }).click();
@@ -101,7 +104,7 @@ test("Carlos lança serviço extra e Rita adianta a pintura pelo link → quadro
 
   // Turno: autor do lançamento e fechamento sem pedir causa.
   await pl.goto(turnoUrl);
-  await pl.getByText("Corrigir execução", { exact: true }).click();
+  await pl.getByText("Lançar ou corrigir a produção", { exact: true }).click();
   await expect(pl.getByText("lançado pelo campo — Carlos Pereira")).toBeVisible();
   await expect(pl.getByText("lançado pelo campo — Rita Alves")).toBeVisible();
   await pl.getByRole("button", { name: "Fechar turno" }).click();

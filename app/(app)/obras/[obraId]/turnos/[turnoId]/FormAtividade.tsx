@@ -65,6 +65,22 @@ export function FormAtividade({ turnoId, atividade, acao, aoCancelar, obraId, re
     <form action={action} className="flex flex-col gap-3">
       {turnoId && <input type="hidden" name="turno_id" value={turnoId} />}
       {atividade && <input type="hidden" name="atividade_id" value={atividade.id} />}
+      {/* Sequência: primeiro quem faz, depois o que, quanto e com quem. */}
+      {comEquipe && (
+        <>
+          <input type="hidden" name="obra_id" value={obraId} />
+          <input type="hidden" name="responsavel_id" value={responsavel ?? ""} />
+          <MenuResponsavel
+            obraId={obraId}
+            responsaveis={responsaveis}
+            valor={responsavel}
+            aoMudar={setResponsavel}
+            obrigatorio
+            nomeCampoNovo="responsavel_novo"
+          />
+          {campos?.responsavel_id && <p className="-mt-2 text-sm text-perigo">{campos.responsavel_id}</p>}
+        </>
+      )}
       {/* key muda a cada envio com falha: remonta os campos com os valores devolvidos */}
       <div key={falhou?.envio ?? 0} className="flex flex-col gap-3">
         <Campo rotulo="Descrição" name="descricao" maxLength={200} defaultValue={inicial.descricao} erro={campos?.descricao} />
@@ -81,9 +97,6 @@ export function FormAtividade({ turnoId, atividade, acao, aoCancelar, obraId, re
       </div>
       {comEquipe && (
         <>
-          <input type="hidden" name="responsavel_id" value={responsavel ?? ""} />
-          <MenuResponsavel obraId={obraId} responsaveis={responsaveis} valor={responsavel} aoMudar={setResponsavel} />
-          {campos?.responsavel_id && <p className="-mt-2 text-sm text-perigo">{campos.responsavel_id}</p>}
           <MesmaEquipe opcoes={opcoes} ligada={ligada} aoMudar={setMesma} erro={campos?.mesma_equipe_de} />
           {!ligada && <EditorEquipe linhas={equipe} aoMudar={setEquipe} sugestoes={sugestoesFuncao} erro={campos?.equipe} />}
         </>
