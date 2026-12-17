@@ -4,6 +4,11 @@ import type { Novidade } from "./tipos";
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-17",
+    texto: "Lookahead só com atividades: ao subir o cronograma, os grupos (itens com subitens na EDT) e os marcos (duração zero ou coluna \"Marco\") já vêm de fora na prévia. O que já está na tela sai com \"Excluir itens do cronograma\" (filtro e marcação em lote), \"Excluir os N grupos\" de uma vez ou \"Excluir do lookahead\" no post-it. O que você exclui não volta ao reimportar e fica em \"Excluídos\" para trazer de volta.",
+    href: "/ajuda/programar-semana#lookahead",
+  },
+  {
+    data: "2026-12-17",
     texto: "No plano da semana, \"Levar para um turno\" deixa escolher a data e o período. Dá para adiantar a atividade para um dia antes do programado, até numa semana anterior: ela entra como adiantada, fica fora do PPC desse turno e baixa o saldo da semana em que está programada.",
     href: "/ajuda/programar-semana#acompanhar",
   },

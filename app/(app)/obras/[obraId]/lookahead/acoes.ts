@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { apagarRestricao, marcarRemovida, salvarRestricao } from "@/lib/db/restricoes";
-import { apagarItemManual, importarCronograma, obterItemCronograma, salvarItemManual } from "@/lib/db/cronograma";
+import { apagarItemManual, importarCronograma, marcarExcluidos, obterItemCronograma, salvarItemManual } from "@/lib/db/cronograma";
 import { criarRascunho } from "@/lib/db/programacao";
 import { falha, ok, type Resultado } from "@/lib/db/resultado";
 import { lerQuantidade, type ItemLido, type Mapeamento } from "@/lib/dominio/cronograma";
@@ -48,6 +48,24 @@ export async function salvarItemManualAcao(_: EstadoLookahead, form: FormData): 
 
 export async function apagarItemManualAcao(_: EstadoLookahead, form: FormData): Promise<EstadoLookahead> {
   const r = await apagarItemManual(await criarClienteServidor(), texto(form, "item_id"));
+  if (!r.ok) return { ...falha(r.erro), envio: Date.now() };
+  atualizar();
+  return { ...ok(undefined), envio: Date.now() };
+}
+
+/** Tira itens importados do lookahead (ou traz de volta, com excluir = false). */
+export async function excluirItensAcao(obraId: string, ids: string[], excluir: boolean): Promise<Resultado<string>> {
+  const r = await marcarExcluidos(await criarClienteServidor(), obraId, ids, excluir);
+  if (!r.ok) return r;
+  atualizar();
+  const n = r.dados;
+  return ok(excluir
+    ? `${n} ${n === 1 ? "item excluído" : "itens excluídos"} do lookahead.`
+    : `${n} ${n === 1 ? "item voltou" : "itens voltaram"} para o lookahead.`);
+}
+
+export async function excluirItemAcao(_: EstadoLookahead, form: FormData): Promise<EstadoLookahead> {
+  const r = await marcarExcluidos(await criarClienteServidor(), texto(form, "obra_id"), [texto(form, "item_id")], true);
   if (!r.ok) return { ...falha(r.erro), envio: Date.now() };
   atualizar();
   return { ...ok(undefined), envio: Date.now() };

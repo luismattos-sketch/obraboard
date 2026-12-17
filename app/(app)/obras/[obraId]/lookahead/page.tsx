@@ -8,7 +8,7 @@ import { obterObra } from "@/lib/db/obras";
 import { listarRestricoesDaObra } from "@/lib/db/restricoes";
 import { listarResponsaveis } from "@/lib/db/responsaveis";
 import { obterSemana } from "@/lib/db/programacao";
-import { corDoPostit, mudouDesdeLevado, quadroDaSemana, semanasDoLookahead, type CorPostit } from "@/lib/dominio/cronograma";
+import { codigosDeGrupo, corDoPostit, mudouDesdeLevado, quadroDaSemana, semanasDoLookahead, type CorPostit } from "@/lib/dominio/cronograma";
 import { hojeSaoPaulo } from "@/lib/dominio/entrada";
 import { formatarData } from "@/lib/dominio/formato";
 import { ROTULO_DIAS, ROTULO_STATUS_SEMANA, somarDias, statusExibido, TOM_STATUS_SEMANA } from "@/lib/dominio/programacao";
@@ -17,6 +17,7 @@ import { criarClienteServidor } from "@/lib/supabase/servidor";
 import { FormItemManual } from "./FormItemManual";
 import { CLASSE_POSTIT, ROTULO_POSTIT } from "./coresPostit";
 import { PostitLookahead } from "./PostitLookahead";
+import { ExcluirItens } from "./ExcluirItens";
 import { SubirCronograma } from "./SubirCronograma";
 import { SugestoesRestricoes } from "./SugestoesRestricoes";
 import { iaLigada } from "@/lib/ia/cliente";
@@ -47,7 +48,7 @@ export default async function LookaheadPage({
   const hoje = hojeSaoPaulo();
   const segundas = semanasDoLookahead(hoje, n);
   const [todos, levadas, ultima, semanas, restricoes, responsaveis] = await Promise.all([
-    listarItensCronograma(c, obraId, { incluirRemovidos: true }),
+    listarItensCronograma(c, obraId, { incluirRemovidos: true, incluirExcluidos: true }),
     levadasPorItem(c, obraId),
     ultimaImportacao(c, obraId),
     Promise.all(segundas.map((s) => obterSemana(c, obraId, s))),
@@ -55,9 +56,15 @@ export default async function LookaheadPage({
     listarResponsaveis(c, obraId),
   ]);
   const sugestoes = responsaveis.map((r) => r.nome);
-  const ocultos = todos.filter((i) => i.removido_em && !levadas.has(i.id));
-  const itens = comRemovidos ? todos : todos.filter((i) => !ocultos.includes(i));
+  const ativos = todos.filter((i) => !i.excluido_em);
+  const excluidos = todos.filter((i) => i.excluido_em);
+  const ocultos = ativos.filter((i) => i.removido_em && !levadas.has(i.id));
+  const itens = comRemovidos ? ativos : ativos.filter((i) => !ocultos.includes(i));
   const existentes = todos.filter((i) => i.origem === "importado");
+  const importadosNoQuadro = ativos.filter((i) => i.origem === "importado" && !i.removido_em);
+  const codigosGrupo = codigosDeGrupo(existentes.filter((i) => !i.removido_em).map((i) => i.codigo ?? ""));
+  const grupos = importadosNoQuadro.filter((i) => i.codigo && codigosGrupo.has(i.codigo)).map((i) => i.id);
+  const resumo = (i: (typeof todos)[number]) => ({ id: i.id, codigo: i.codigo, descricao: i.descricao, inicio: i.inicio, fim: i.fim });
   const link = (q: Record<string, string | number | undefined>) => {
     const p = new URLSearchParams();
     const v = { semanas: n, removidos: comRemovidos ? "1" : undefined, ...q };
@@ -108,6 +115,7 @@ export default async function LookaheadPage({
             <SubirCronograma obraId={obraId} existentes={existentes} mapeamentoAnterior={ultima?.mapeamento ?? null} />
             <FormItemManual obraId={obraId} />
           </div>
+          <ExcluirItens obraId={obraId} itens={importadosNoQuadro.map(resumo)} grupos={grupos} excluidos={excluidos.map(resumo)} />
           {obra.exemplo && <p className="text-sm text-texto-suave">{ERRO_IA_EXEMPLO}</p>}
           {iaLigada() && !obra.exemplo && (
             <SugestoesRestricoes

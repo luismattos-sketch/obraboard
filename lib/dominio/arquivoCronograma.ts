@@ -65,18 +65,19 @@ const BLOCOS_INTERNOS = /<(Baseline|ExtendedAttribute|PredecessorLink|Timephased
  * XML do MS Project (formato MSPDI, "Salvar como XML" no Project e no ProjectLibre) em linhas
  * EDT/Nome/Início/Término. Só entram tarefas de trabalho: o resumo do projeto (UID 0), os grupos
  * (Summary=1) e as linhas vazias (IsNull=1) ficam de fora. Sem EDT, usa o número da estrutura ou o Id.
+ * A coluna "Marco" diz "Sim" nos marcos (Milestone=1), para a prévia deixá-los de fora.
  */
 export function lerXmlProject(texto: string): string[][] {
   if (!/<Project\b[^>]*schemas\.microsoft\.com\/project/.test(texto) && !/<Project\b[\s\S]*<Tasks>/.test(texto)) {
     throw new Error("Não é um XML do MS Project.");
   }
-  const linhas: string[][] = [["EDT", "Nome", "Início", "Término"]];
+  const linhas: string[][] = [["EDT", "Nome", "Início", "Término", "Marco"]];
   for (const [, corpo] of texto.matchAll(/<Task>([\s\S]*?)<\/Task>/g)) {
     const proprio = corpo.replace(BLOCOS_INTERNOS, "");
     const campo = (nome: string) => desescapar(proprio.match(new RegExp(`<${nome}>([^<]*)</${nome}>`))?.[1] ?? "").trim();
     if (campo("UID") === "0" || campo("Summary") === "1" || campo("IsNull") === "1") continue;
     const codigo = campo("WBS") || campo("OutlineNumber") || campo("ID");
-    linhas.push([codigo, campo("Name"), campo("Start").slice(0, 10), campo("Finish").slice(0, 10)]);
+    linhas.push([codigo, campo("Name"), campo("Start").slice(0, 10), campo("Finish").slice(0, 10), campo("Milestone") === "1" ? "Sim" : ""]);
   }
   return linhas;
 }
