@@ -28,14 +28,20 @@ describe("GradeSemana", () => {
     expect(h).not.toContain("Efetivo previsto");
     expect((h.match(/aria-label="(Seg|Ter|Qua): 1 pessoa"/g) ?? []).length).toBe(3);
   });
-  it("semana futura: botão 'Preparar o turno de seg 21/12'", () => {
+  it("semana futura: botão 'Levar para um turno' (escolhe data e período ao abrir)", () => {
     const h = render("2026-12-17");
-    expect(h).toContain("Preparar o turno de seg 21/12");
-    expect(h).not.toContain("Ir para o turno de hoje");
-  });
-  it("no dia da atividade: botão Ir para o turno de hoje", () => {
-    const h = render("2026-12-22");
-    expect(h).toContain("Ir para o turno de hoje");
+    expect(h).toContain("Levar para um turno");
     expect(h).not.toContain("Preparar o turno");
+  });
+  it("no dia da atividade: também 'Levar para um turno'", () => {
+    expect(render("2026-12-22")).toContain("Levar para um turno");
+  });
+  it("dias passados: leva ao último turno", () => {
+    const h = renderToStaticMarkup(
+      <GradeSemana atividades={[atividade({})]} encerrada={false} responsaveis={[]} obraId="o1" inicio="2026-12-21" hoje="2026-12-27"
+        turnos={[{ programacao_atividade_id: "a1", turno_id: "t9", data: "2026-12-17" }]} />,
+    );
+    expect(h).toContain("Ver o turno de 17/12");
+    expect(h).not.toContain("Levar para um turno");
   });
 });

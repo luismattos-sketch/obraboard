@@ -10,6 +10,7 @@ import {
   resumoEquipe,
   ROTULO_DIAS,
   type AtividadeResumida,
+  type DiaSemana,
   type Situacao,
 } from "@/lib/dominio/programacao";
 import type { ResponsavelRef } from "@/lib/dominio/quadro";
@@ -100,17 +101,18 @@ export function GradeSemana({
                   {un} feito
                 </p>
                 {encerrada && a.causa && <p className="text-sm text-texto-suave">Causa: {CAUSAS[a.causa]}</p>}
-                {acao?.tipo === "ir" && (
-                  <BotaoIrTurno obraId={obraId} data={acao.data} periodo={a.periodo} atividadeId={a.id} rotulo="Ir para o turno de hoje" />
-                )}
-                {acao?.tipo === "planejado" && (
-                  // Turno se prepara antes do dia: abre (ou cria) o turno do próximo dia da atividade.
+                {(acao?.tipo === "ir" || acao?.tipo === "planejado") && (
+                  // A programação é feita uma vez; daqui o planejador leva a atividade para o turno que quiser,
+                  // inclusive adiantando (já vem com hoje ou o próximo dia dela).
                   <BotaoIrTurno
                     obraId={obraId}
-                    data={acao.data}
-                    periodo={a.periodo}
                     atividadeId={a.id}
-                    rotulo={`Preparar o turno de ${ROTULO_DIAS[acao.dia].toLowerCase()} ${formatarData(acao.data).slice(0, 5)}`}
+                    inicio={inicio}
+                    dias={a.dias}
+                    periodo={a.periodo}
+                    sugerida={acao.data}
+                    hoje={hoje}
+                    ultima={dataDoDia(inicio, Math.max(...a.dias) as DiaSemana)}
                   />
                 )}
                 {acao?.tipo === "ver" && (

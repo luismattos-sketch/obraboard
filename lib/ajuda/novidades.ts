@@ -4,6 +4,11 @@ import type { Novidade } from "./tipos";
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-17",
+    texto: "No plano da semana, \"Levar para um turno\" deixa escolher a data e o período. Dá para adiantar a atividade para um dia antes do programado, até numa semana anterior: ela entra como adiantada, fica fora do PPC desse turno e baixa o saldo da semana em que está programada.",
+    href: "/ajuda/programar-semana#acompanhar",
+  },
+  {
+    data: "2026-12-17",
     texto: "Plano da semana mais fácil de ler: uma linha por atividade, com um quadradinho e o efetivo em cada dia planejado, \"0 de 1 feito\" no lugar de meta e saldo, e o \"Efetivo do dia\" no rodapé da mesma grade. E cada atividade ganhou um botão para o turno: antes do dia, \"Preparar o turno de seg 21/12\"; no dia, \"Ir para o turno de hoje\". Ele abre o turno já com a atividade, ou cria o turno.",
     href: "/ajuda/programar-semana#acompanhar",
   },

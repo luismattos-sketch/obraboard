@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { acaoDoTurno, prontoParaFechar } from "@/lib/dominio/ordemTelas";
+import { acaoDoTurno, comoLevar, prontoParaFechar } from "@/lib/dominio/ordemTelas";
 
 const base = {
   status: "em_campo",
@@ -55,5 +55,25 @@ describe("acaoDoTurno (plano da semana → turno)", () => {
   });
   it("semana encerrada não oferece ir nem planejado", () => {
     expect(acaoDoTurno({ inicio, hoje: "2026-12-22", dias: [1], encerrada: true, turnos: [] })).toBeNull();
+  });
+});
+
+describe("comoLevar (Levar para um turno)", () => {
+  const base = { inicio: "2026-12-21", dias: [0, 1, 2], periodoAtividade: "diurno" };
+  it("dia marcado, mesmo período: programada", () => {
+    expect(comoLevar({ ...base, data: "2026-12-22", periodo: "diurno" })).toEqual({ tipo: "programada" });
+  });
+  it("antes do primeiro dia, mesmo noutra semana e período: adiantar", () => {
+    expect(comoLevar({ ...base, data: "2026-12-17", periodo: "diurno" })).toEqual({ tipo: "adiantar" });
+    expect(comoLevar({ ...base, data: "2026-12-17", periodo: "noturno" })).toEqual({ tipo: "adiantar" });
+    expect(comoLevar({ ...base, dias: [3], data: "2026-12-22", periodo: "diurno" })).toEqual({ tipo: "adiantar" });
+  });
+  it("depois de um dia marcado, na mesma semana: continua (atrasada)", () => {
+    expect(comoLevar({ ...base, data: "2026-12-24", periodo: "diurno" })).toEqual({ tipo: "atrasada" });
+  });
+  it("outro período no dia programado ou depois da semana: erro", () => {
+    expect(comoLevar({ ...base, data: "2026-12-22", periodo: "noturno" }).tipo).toBe("erro");
+    expect(comoLevar({ ...base, data: "2026-12-28", periodo: "diurno" }).tipo).toBe("erro");
+    expect(comoLevar({ ...base, data: "", periodo: "diurno" }).tipo).toBe("erro");
   });
 });

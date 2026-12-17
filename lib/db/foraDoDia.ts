@@ -12,7 +12,8 @@ import {
 import type { Periodo, StatusTurno } from "@/lib/dominio/tipos";
 import { ERRO_FECHADO_PLANEJADOR, ERRO_RESPONSAVEL_INVALIDO, erroBanco } from "./mensagens";
 import { removerFoto } from "./fotosParada";
-import { nomesResponsaveis, obterDadosSemana, semanaDoTurno } from "./programacao";
+import { nomesResponsaveis, obterDadosSemana, obterSemana, semanaDoTurno } from "./programacao";
+import { realizadoAte, type Semana } from "@/lib/dominio/programacao";
 import { textoOrigemMeta } from "@/lib/dominio/sequencia";
 import { lerMateriais } from "@/lib/dominio/extraApontamento";
 import { temCiencia } from "./ciencia";
@@ -187,6 +188,57 @@ export async function removerForaDoDia(
   return ok(undefined);
 }
 
+/** Semana em que a atividade está programada (não a do turno: a adiantada pode estar numa semana anterior). */
+export async function semanaDaProgramacao(c: SupabaseClient, programacaoAtividadeId: string): Promise<Semana | null> {
+  const { data, error } = await c
+    .from("programacao_atividades")
+    .select("semanas!inner(obra_id, inicio)")
+    .eq("id", programacaoAtividadeId)
+    .maybeSingle();
+  if (error && error.code !== "22P02") console.error("semanaDaProgramacao:", error.message);
+  const s = (data as { semanas: { obra_id: string; inicio: string } | { obra_id: string; inicio: string }[] } | null)?.semanas;
+  const sem = Array.isArray(s) ? s[0] : s;
+  return sem ? obterSemana(c, sem.obra_id, sem.inicio) : null;
+}
+
+/**
+ * Plano da semana, "Levar para um turno" (17/12): adianta a atividade para um turno antes do primeiro dia
+ * marcado dela, mesmo numa semana anterior ou no outro período. Entra como adiantada: fora do PPC do turno,
+ * soma no previsto × real da semana dela. Repetir é sucesso.
+ */
+export async function adiantarParaTurno(c: SupabaseClient, turnoId: string, programacaoAtividadeId: string): Promise<Resultado> {
+  const turno = await lerTurno(c, turnoId);
+  if (!turno) return falha("Turno não encontrado");
+  if (turno.status === "fechado") return falha(ERRO_FECHADO_PLANEJADOR);
+  const semana = await semanaDaProgramacao(c, programacaoAtividadeId);
+  if (!semana || semana.obra_id !== turno.obra_id) return falha(ERRO_INDISPONIVEL);
+  if (semana.status !== "programada") return falha("A semana desta atividade não está programada. Programe a semana antes de adiantar.");
+  const dados = await obterDadosSemana(c, semana);
+  if (dados.execucoes.some((e) => e.turno_id === turnoId && e.programacao_atividade_id === programacaoAtividadeId)) return ok(undefined);
+  const a = dados.atividades.find((x) => x.id === programacaoAtividadeId);
+  if (!a) return falha(ERRO_INDISPONIVEL);
+  const saldo = Math.round((a.meta - realizadoAte(dados.execucoes, a.id)) * 1e6) / 1e6;
+  if (saldo <= 0) return falha("Esta atividade já foi toda feita na semana.");
+
+  const ordem = await proximaOrdem(c, turnoId);
+  if (ordem === null) return falha(ERRO_GENERICO);
+  const { error } = await c.from("atividades").insert({
+    turno_id: turnoId,
+    ordem,
+    descricao: a.descricao,
+    local: a.local,
+    unidade: a.unidade,
+    qtd_planejada: saldo,
+    programacao_atividade_id: a.id,
+    responsavel_id: a.responsavel_id,
+    criada_por_id: null,
+    tipo: "adiantada",
+    puxada: true,
+  });
+  if (!error || error.code === UNICIDADE) return ok(undefined);
+  return traduzir(error, ERRO_FECHADO_PLANEJADOR);
+}
+
 /**
  * Depois de execução numa adiantada (ou em qualquer turno de uma sequência, item 19): ajusta/remove cópias
  * em turnos futuros ainda planejados. Melhor esforço.
@@ -200,7 +252,8 @@ export async function reajustarCopiasFuturas(
   try {
     const turno = await lerTurno(c, turnoId);
     if (!turno) return;
-    const semana = await semanaDoTurno(c, turno.obra_id, turno.data);
+    // A semana da atividade, não a do turno: a adiantada pode ter sido feita numa semana anterior.
+    const semana = await semanaDaProgramacao(c, programacaoAtividadeId);
     if (!semana) return;
     const dados = await obterDadosSemana(c, semana);
     const ajustes = copiasParaAjustar(dados, programacaoAtividadeId, turno, adiantada);

@@ -61,3 +61,29 @@ export function acaoDoTurno(p: {
   const ultimo = [...p.turnos].sort((a, b) => (a.data < b.data ? 1 : -1))[0];
   return ultimo ? { tipo: "ver", turnoId: ultimo.turno_id, data: ultimo.data } : null;
 }
+
+/** "Levar para um turno" (17/12): como a atividade entra no turno escolhido. */
+export type ComoLevar =
+  /** Dia marcado, mesmo período: a cópia programada de sempre. */
+  | { tipo: "programada" }
+  /** Antes do primeiro dia marcado (pode ser numa semana anterior e no outro período). */
+  | { tipo: "adiantar" }
+  /** Depois de um dia marcado, na mesma semana e período: continua o que ficou. */
+  | { tipo: "atrasada" }
+  | { tipo: "erro"; erro: string };
+
+const diasEntre = (de: string, ate: string) =>
+  Math.round((Date.parse(`${ate}T00:00:00Z`) - Date.parse(`${de}T00:00:00Z`)) / 86_400_000);
+
+export function comoLevar(p: { inicio: string; dias: number[]; periodoAtividade: string; data: string; periodo: string }): ComoLevar {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(p.data) || Number.isNaN(Date.parse(`${p.data}T00:00:00Z`))) return { tipo: "erro", erro: "Escolha uma data" };
+  if (p.periodo !== "diurno" && p.periodo !== "noturno") return { tipo: "erro", erro: "Escolha o período" };
+  if (p.dias.length === 0) return { tipo: "erro", erro: "Esta atividade não tem dia marcado" };
+  const dia = diasEntre(p.inicio, p.data);
+  if (dia < Math.min(...p.dias)) return { tipo: "adiantar" };
+  if (dia > 6) return { tipo: "erro", erro: "Essa data passa da semana da atividade" };
+  if (p.periodo !== p.periodoAtividade) {
+    return { tipo: "erro", erro: `No dia programado, ela fica no turno ${p.periodoAtividade}. Para outro período, escolha um dia antes.` };
+  }
+  return p.dias.includes(dia) ? { tipo: "programada" } : { tipo: "atrasada" };
+}
