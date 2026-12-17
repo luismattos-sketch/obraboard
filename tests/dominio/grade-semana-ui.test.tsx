@@ -30,7 +30,7 @@ describe("GradeSemana", () => {
   });
   it("semana futura: botão 'Levar para um turno' (escolhe data e período ao abrir)", () => {
     const h = render("2026-12-17");
-    expect(h).toContain("Levar para um turno");
+    expect(h).toContain("Levar para um turno →");
     expect(h).not.toContain("Preparar o turno");
   });
   it("no dia da atividade: também 'Levar para um turno'", () => {

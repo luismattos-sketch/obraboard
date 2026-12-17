@@ -86,8 +86,8 @@ export function GradeSemana({
             turnos: turnos.filter((t) => t.programacao_atividade_id === a.id),
           });
           return (
-            <li key={a.id} className="grid items-center gap-x-1 py-3" style={colunas}>
-              <div className="flex min-w-0 flex-col gap-1 pr-2">
+            <li key={a.id} className="grid items-start gap-x-1 py-2.5" style={colunas}>
+              <div className="flex min-w-0 flex-col gap-0.5 pr-2">
                 <p className="flex flex-wrap items-center gap-2 font-semibold text-texto">
                   {a.descricao}
                   {a.justificativa_restricao && <SeloRestricao motivo={a.justificativa_restricao} />}
@@ -95,31 +95,34 @@ export function GradeSemana({
                 <p className="text-sm text-texto-suave">
                   {[responsavel, textoEquipe, doisPeriodos ? ROTULO_PERIODO[a.periodo] : null].filter(Boolean).join(" · ")}
                 </p>
-                <p className={`text-sm ${COR_AVANCO[a.situacao]}`}>
-                  {a.situacao === "cumprida" ? "✓ " : ""}
-                  {numeroBR(a.realizado)} de {numeroBR(a.meta)}
-                  {un} feito
-                </p>
+                {/* Avanço e o atalho para o turno na mesma linha: o botão é pequeno e não pesa mais que o nome. */}
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <p className={`text-sm ${COR_AVANCO[a.situacao]}`}>
+                    {a.situacao === "cumprida" ? "✓ " : ""}
+                    {numeroBR(a.realizado)} de {numeroBR(a.meta)}
+                    {un} feito
+                  </p>
+                  {(acao?.tipo === "ir" || acao?.tipo === "planejado") && (
+                    // A programação é feita uma vez; daqui o planejador leva a atividade para o turno que quiser,
+                    // inclusive adiantando (já vem com hoje ou o próximo dia dela).
+                    <BotaoIrTurno
+                      obraId={obraId}
+                      atividadeId={a.id}
+                      inicio={inicio}
+                      dias={a.dias}
+                      periodo={a.periodo}
+                      sugerida={acao.data}
+                      hoje={hoje}
+                      ultima={dataDoDia(inicio, Math.max(...a.dias) as DiaSemana)}
+                    />
+                  )}
+                  {acao?.tipo === "ver" && (
+                    <Link href={`/obras/${obraId}/turnos/${acao.turnoId}`} className="text-sm font-semibold text-primaria hover:underline">
+                      Ver o turno de {formatarData(acao.data).slice(0, 5)} →
+                    </Link>
+                  )}
+                </div>
                 {encerrada && a.causa && <p className="text-sm text-texto-suave">Causa: {CAUSAS[a.causa]}</p>}
-                {(acao?.tipo === "ir" || acao?.tipo === "planejado") && (
-                  // A programação é feita uma vez; daqui o planejador leva a atividade para o turno que quiser,
-                  // inclusive adiantando (já vem com hoje ou o próximo dia dela).
-                  <BotaoIrTurno
-                    obraId={obraId}
-                    atividadeId={a.id}
-                    inicio={inicio}
-                    dias={a.dias}
-                    periodo={a.periodo}
-                    sugerida={acao.data}
-                    hoje={hoje}
-                    ultima={dataDoDia(inicio, Math.max(...a.dias) as DiaSemana)}
-                  />
-                )}
-                {acao?.tipo === "ver" && (
-                  <Link href={`/obras/${obraId}/turnos/${acao.turnoId}`} className="text-sm text-primaria underline">
-                    Ver o turno de {formatarData(acao.data).slice(0, 5)}
-                  </Link>
-                )}
               </div>
               {grade.dias.map((d) =>
                 a.dias.includes(d) ? (
@@ -127,12 +130,12 @@ export function GradeSemana({
                     key={d}
                     title={`${ROTULO_DIAS[d]} ${formatarData(dataDoDia(inicio, d)).slice(0, 5)} · ${ROTULO_PERIODO[a.periodo]}${textoEquipe ? ` · ${textoEquipe}` : ""}`}
                     aria-label={`${ROTULO_DIAS[d]}: ${efetivo > 0 ? `${efetivo} ${efetivo === 1 ? "pessoa" : "pessoas"}` : "planejado"}`}
-                    className={`flex h-8 items-center justify-center rounded-md border text-sm font-semibold ${COR_DIA[a.situacao]}`}
+                    className={`flex h-7 items-center justify-center rounded-md border text-sm font-semibold ${COR_DIA[a.situacao]}`}
                   >
                     {efetivo > 0 ? efetivo : "•"}
                   </span>
                 ) : (
-                  <span key={d} aria-hidden className="h-8" />
+                  <span key={d} aria-hidden className="h-7" />
                 ),
               )}
             </li>
