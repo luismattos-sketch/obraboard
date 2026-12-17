@@ -1,13 +1,14 @@
 // Item 5.1: regras puras do cronograma e da janela do lookahead (sem banco, testáveis).
 import { somarDias, type DiaSemana } from "./programacao";
 
-export type Campo = "codigo" | "descricao" | "inicio" | "fim" | "local" | "quantidade" | "unidade";
+export type Campo = "codigo" | "descricao" | "inicio" | "fim" | "local" | "quantidade" | "unidade" | "duracao" | "marco";
 /** Índice da coluna do arquivo para cada campo. */
 export type Mapeamento = Partial<Record<Campo, number>>;
 export const CAMPOS_OBRIGATORIOS: Campo[] = ["codigo", "descricao", "inicio", "fim"];
 export const ROTULO_CAMPO: Record<Campo, string> = {
   codigo: "Código", descricao: "Descrição", inicio: "Início", fim: "Término",
   local: "Local", quantidade: "Quantidade", unidade: "Unidade",
+  duracao: "Duração (marco = 0)", marco: "Marco",
 };
 export const MAX_LINHAS = 5000;
 export const MAX_BYTES = 5 * 1024 * 1024;
@@ -26,6 +27,8 @@ export type ItemCronograma = Omit<ItemLido, "codigo"> & {
   origem: "importado" | "manual";
   codigo: string | null;
   removido_em: string | null;
+  /** Tirado do lookahead pelo usuário (grupo, marco, o que não é atividade); a reimportação não mexe. */
+  excluido_em?: string | null;
   updated_at: string;
 };
 export type Ignorada = {
@@ -44,6 +47,8 @@ const NOMES: Record<Campo, string[]> = {
   local: ["local", "area"],
   quantidade: ["quantidade", "qtd", "qtde"],
   unidade: ["unidade", "un", "unid"],
+  duracao: ["duracao", "duration", "dur", "original duration", "duracao original"],
+  marco: ["marco", "milestone"],
 };
 
 export function adivinharMapeamento(cabecalho: string[]): Mapeamento {
@@ -99,10 +104,43 @@ const textoOuNull = (v: unknown) => {
   return s || null;
 };
 
-/** Linhas do arquivo (sem o cabeçalho) → itens válidos e ignoradas (nº da linha = índice + 2). */
-export function lerLinhas(linhas: unknown[][], m: Mapeamento): { itens: ItemLido[]; ignoradas: Ignorada[] } {
+/** Duração zero como o Project, o Primavera e o Excel escrevem ("0", "0 dias", "0d", "0 edias", "0h"). */
+export function duracaoZero(v: unknown): boolean {
+  if (typeof v === "number") return v === 0;
+  const s = normalizar(String(v ?? "")).replace(/\s+/g, " ");
+  return /^0+([.,]0+)?\s*(e?(d|dias?|days?|h|hrs?|horas?|hours?|min|mins?|minutos?|s|sem|semanas?|w|wks?|weeks?)\??)?$/.test(s);
+}
+
+/** Coluna "Marco"/"Milestone" marcada (Sim, Yes, 1, true, x). */
+export function marcado(v: unknown): boolean {
+  if (typeof v === "boolean") return v;
+  if (typeof v === "number") return v === 1;
+  return ["sim", "s", "yes", "y", "1", "true", "verdadeiro", "x"].includes(normalizar(String(v ?? "")));
+}
+
+/**
+ * Códigos que são grupos (resumos), e não atividades: têm subitens pela EDT ("3" quando existe "3.1")
+ * ou são a raiz "0" do projeto.
+ */
+export function codigosDeGrupo(codigos: string[]): Set<string> {
+  const todos = new Set(codigos.map((c) => c.trim()).filter(Boolean));
+  const grupos = new Set<string>();
+  for (const c of todos) {
+    const partes = c.split(".");
+    for (let k = 1; k < partes.length; k++) {
+      const pai = partes.slice(0, k).join(".");
+      if (todos.has(pai)) grupos.add(pai);
+    }
+  }
+  if (todos.has("0") && todos.size > 1) grupos.add("0");
+  return grupos;
+}
+
+/** Linhas do arquivo (sem o cabeçalho) → itens válidos, ignoradas (nº da linha = índice + 2) e os códigos que são marcos. */
+export function lerLinhas(linhas: unknown[][], m: Mapeamento): { itens: ItemLido[]; ignoradas: Ignorada[]; marcos: Set<string> } {
   const itens: ItemLido[] = [];
   const ignoradas: Ignorada[] = [];
+  const marcos = new Set<string>();
   const vistos = new Set<string>();
   linhas.forEach((l, i) => {
     const linha = i + 2;
@@ -117,13 +155,14 @@ export function lerLinhas(linhas: unknown[][], m: Mapeamento): { itens: ItemLido
     if (!inicio || !fim) return void ignoradas.push({ linha, motivo: "data inválida" });
     if (fim < inicio) return void ignoradas.push({ linha, motivo: "fim antes do início" });
     vistos.add(codigo);
+    if ((m.marco !== undefined && marcado(celula(l, m.marco))) || (m.duracao !== undefined && duracaoZero(celula(l, m.duracao)))) marcos.add(codigo);
     itens.push({
       codigo, descricao: descricao.slice(0, 500), inicio, fim,
       local: textoOuNull(celula(l, m.local)), unidade: textoOuNull(celula(l, m.unidade)),
       quantidade: lerQuantidade(celula(l, m.quantidade)),
     });
   });
-  return { itens, ignoradas };
+  return { itens, ignoradas, marcos };
 }
 
 const igual = (a: Omit<ItemLido, "codigo">, b: Omit<ItemLido, "codigo">) =>

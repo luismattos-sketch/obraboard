@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { MAX_LINHAS, type ItemCronograma, type ItemLido, type Mapeamento } from "@/lib/dominio/cronograma";
 import { falha, ok, type Resultado } from "./resultado";
 
-const COLUNAS = "id, origem, codigo, descricao, inicio, fim, local, unidade, quantidade, removido_em, updated_at";
+const COLUNAS = "id, origem, codigo, descricao, inicio, fim, local, unidade, quantidade, removido_em, excluido_em, updated_at";
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 
 const itemDe = (r: Record<string, unknown>): ItemCronograma => ({
@@ -17,16 +17,18 @@ const itemDe = (r: Record<string, unknown>): ItemCronograma => ({
   unidade: (r.unidade as string | null) ?? null,
   quantidade: r.quantidade === null || r.quantidade === undefined ? null : Number(r.quantidade),
   removido_em: (r.removido_em as string | null) ?? null,
+  excluido_em: (r.excluido_em as string | null) ?? null,
   updated_at: r.updated_at as string,
 });
 
 export async function listarItensCronograma(
   c: SupabaseClient,
   obraId: string,
-  opcoes: { incluirRemovidos?: boolean } = {},
+  opcoes: { incluirRemovidos?: boolean; incluirExcluidos?: boolean } = {},
 ): Promise<ItemCronograma[]> {
   let q = c.from("cronograma_itens").select(COLUNAS).eq("obra_id", obraId);
   if (!opcoes.incluirRemovidos) q = q.is("removido_em", null);
+  if (!opcoes.incluirExcluidos) q = q.is("excluido_em", null);
   const { data, error } = await q.order("inicio").order("codigo", { nullsFirst: false }).order("created_at");
   if (error) {
     console.error("listarItensCronograma:", error.message);
@@ -102,6 +104,37 @@ export async function ultimaImportacao(
     .limit(1)
     .maybeSingle();
   return data ? { arquivo_nome: data.arquivo_nome as string, mapeamento: data.mapeamento as Mapeamento, created_at: data.created_at as string } : null;
+}
+
+/**
+ * Tira do lookahead (excluir = true) ou traz de volta itens importados. A reimportação não mexe
+ * na exclusão, então o item continua fora mesmo que siga no arquivo.
+ */
+export async function marcarExcluidos(
+  c: SupabaseClient,
+  obraId: string,
+  ids: string[],
+  excluir: boolean,
+): Promise<Resultado<number>> {
+  const unicos = [...new Set(ids.filter(Boolean))];
+  if (unicos.length === 0) return falha("Escolha ao menos um item.");
+  if (unicos.length > MAX_LINHAS) return falha("Itens demais de uma vez.");
+  let total = 0;
+  for (let k = 0; k < unicos.length; k += 200) {
+    const { data, error } = await c
+      .from("cronograma_itens")
+      .update({ excluido_em: excluir ? new Date().toISOString() : null })
+      .eq("obra_id", obraId)
+      .eq("origem", "importado")
+      .in("id", unicos.slice(k, k + 200))
+      .select("id");
+    if (error) {
+      console.error("marcarExcluidos:", error.message);
+      return falha(excluir ? "Não foi possível excluir os itens." : "Não foi possível trazer os itens de volta.");
+    }
+    total += data?.length ?? 0;
+  }
+  return ok(total);
 }
 
 export type EntradaItemManual = Omit<ItemLido, "codigo">;

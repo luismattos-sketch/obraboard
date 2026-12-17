@@ -7,6 +7,7 @@ import { decodificarTexto, lerCsv, lerXlsx, lerXmlProject } from "@/lib/dominio/
 import {
   adivinharMapeamento,
   CAMPOS_OBRIGATORIOS,
+  codigosDeGrupo,
   lerLinhas,
   MAX_BYTES,
   MAX_LINHAS,
@@ -18,7 +19,7 @@ import {
 } from "@/lib/dominio/cronograma";
 import { importarCronogramaAcao } from "./acoes";
 
-const CAMPOS: Campo[] = ["codigo", "descricao", "inicio", "fim", "local", "quantidade", "unidade"];
+const CAMPOS: Campo[] = ["codigo", "descricao", "inicio", "fim", "local", "quantidade", "unidade", "duracao", "marco"];
 const GRANDE = "Arquivo grande demais (máx. 5 MB / 5.000 linhas).";
 
 /** Mesmo cabeçalho da última importação: reaproveita a escolha de colunas. */
@@ -26,7 +27,8 @@ const mapeamentoInicial = (cab: string[], anterior: Mapeamento | null): Mapeamen
   const adivinhado = adivinharMapeamento(cab);
   if (!anterior) return adivinhado;
   const cabe = Object.values(anterior).every((i) => i === undefined || i < cab.length);
-  return cabe ? anterior : adivinhado;
+  // Colunas novas (duração, marco) que a escolha anterior não tinha: usa o palpite.
+  return cabe ? { duracao: adivinhado.duracao, marco: adivinhado.marco, ...anterior } : adivinhado;
 };
 
 export function SubirCronograma({
@@ -44,16 +46,33 @@ export function SubirCronograma({
   const [erro, setErro] = useState<string | null>(null);
   const [sucesso, setSucesso] = useState<string | null>(null);
   const [pendente, iniciar] = useTransition();
+  // Grupos e marcos que o usuário marcou para importar mesmo assim.
+  const [incluir, setIncluir] = useState<Set<string>>(new Set());
 
   const cabecalho = useMemo(() => (arquivo?.linhas[0] ?? []).map((c) => String(c ?? "").trim()), [arquivo]);
   const leitura = useMemo(() => (arquivo ? lerLinhas(arquivo.linhas.slice(1), mapa) : null), [arquivo, mapa]);
   const faltaCampo = CAMPOS_OBRIGATORIOS.some((c) => mapa[c] === undefined);
-  const plano = leitura && !faltaCampo ? planoReimportacao(existentes, leitura.itens) : null;
+  // Grupos (têm subitens pela EDT) e marcos (coluna Marco ou duração zero) vêm desmarcados.
+  const fora = useMemo(() => {
+    if (!leitura) return { grupos: [], marcos: [] };
+    const g = codigosDeGrupo(leitura.itens.map((i) => i.codigo));
+    return {
+      grupos: leitura.itens.filter((i) => g.has(i.codigo)),
+      marcos: leitura.itens.filter((i) => !g.has(i.codigo) && leitura.marcos.has(i.codigo)),
+    };
+  }, [leitura]);
+  const deFora = useMemo(() => new Set([...fora.grupos, ...fora.marcos].map((i) => i.codigo)), [fora]);
+  const aImportar = useMemo(
+    () => (leitura ? leitura.itens.filter((i) => !deFora.has(i.codigo) || incluir.has(i.codigo)) : []),
+    [leitura, deFora, incluir],
+  );
+  const plano = leitura && !faltaCampo ? planoReimportacao(existentes, aImportar) : null;
 
   async function escolher(f: File | undefined) {
     setErro(null);
     setSucesso(null);
     setArquivo(null);
+    setIncluir(new Set());
     if (!f) return;
     if (f.size > MAX_BYTES) return setErro(GRANDE);
     try {
@@ -77,7 +96,7 @@ export function SubirCronograma({
   function confirmar() {
     if (!arquivo || !leitura) return;
     iniciar(async () => {
-      const r = await importarCronogramaAcao(obraId, arquivo.nome, mapa, leitura.itens);
+      const r = await importarCronogramaAcao(obraId, arquivo.nome, mapa, aImportar);
       if (!r.ok) return setErro(r.erro);
       setSucesso(r.dados);
       setArquivo(null);
@@ -102,7 +121,7 @@ export function SubirCronograma({
           className="text-sm font-normal" />
       </label>
       <p className="text-sm text-texto-suave">
-        No Project ou ProjectLibre, use “Salvar como” → XML: entra direto, só com as tarefas (sem os grupos). Do Primavera ou de outra planilha, exporte para Excel com código (EDT/Id), nome, início e término; local, quantidade e unidade são opcionais.
+        No Project ou ProjectLibre, use “Salvar como” → XML: entra direto, só com as tarefas (sem os grupos e sem os marcos). Do Primavera ou de outra planilha, exporte para Excel com código (EDT/Id), nome, início e término; local, quantidade e unidade são opcionais. Inclua a coluna de duração (ou uma coluna “Marco”) para os marcos ficarem de fora; os grupos (itens com subitens na EDT) ficam de fora sozinhos.
       </p>
       {erro && <Aviso tom="perigo">{erro}</Aviso>}
 
@@ -127,7 +146,7 @@ export function SubirCronograma({
             ))}
           </div>
 
-          {leitura.itens.length > 0 && !faltaCampo && (
+          {aImportar.length > 0 && !faltaCampo && (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
                 <thead>
@@ -136,7 +155,7 @@ export function SubirCronograma({
                   </tr>
                 </thead>
                 <tbody>
-                  {leitura.itens.slice(0, 5).map((i) => (
+                  {aImportar.slice(0, 5).map((i) => (
                     <tr key={i.codigo}>
                       <td className="pr-2">{i.codigo}</td><td className="pr-2">{i.descricao}</td>
                       <td className="pr-2">{i.inicio.split("-").reverse().join("/")}</td><td>{i.fim.split("-").reverse().join("/")}</td>
@@ -147,6 +166,34 @@ export function SubirCronograma({
             </div>
           )}
 
+          {!faltaCampo && deFora.size > 0 && (
+            <details className="text-sm">
+              <summary className="cursor-pointer font-semibold">
+                {[
+                  fora.grupos.length > 0 ? `${fora.grupos.length} ${fora.grupos.length === 1 ? "grupo" : "grupos"}` : null,
+                  fora.marcos.length > 0 ? `${fora.marcos.length} ${fora.marcos.length === 1 ? "marco" : "marcos"}` : null,
+                ].filter(Boolean).join(" e ")} {deFora.size === 1 ? "fica" : "ficam"} de fora
+                {incluir.size > 0 ? ` (${incluir.size} marcado${incluir.size === 1 ? "" : "s"} para entrar)` : ""}
+              </summary>
+              <p className="mt-1 text-texto-suave">Não são atividades. Marque só o que quiser importar mesmo assim.</p>
+              <ul className="mt-1 max-h-48 overflow-y-auto">
+                {[...fora.grupos, ...fora.marcos].map((i) => (
+                  <li key={i.codigo}>
+                    <label className="flex items-start gap-2 py-0.5">
+                      <input type="checkbox" className="mt-1" checked={incluir.has(i.codigo)}
+                        onChange={() => setIncluir((s) => {
+                          const n = new Set(s);
+                          if (n.has(i.codigo)) n.delete(i.codigo);
+                          else n.add(i.codigo);
+                          return n;
+                        })} />
+                      <span>{i.codigo} · {i.descricao} <span className="text-texto-suave">({fora.marcos.includes(i) ? "marco" : "grupo"})</span></span>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
           {plano && (
             <p className="text-sm font-semibold">
               {plano.novos} novos · {plano.atualizados} atualizados · {plano.removidos} saem do cronograma
@@ -168,7 +215,7 @@ export function SubirCronograma({
 
       <div className="flex gap-2">
         <Botao type="button" onClick={confirmar} carregando={pendente}
-          disabled={!arquivo || faltaCampo || !leitura || leitura.itens.length === 0}>
+          disabled={!arquivo || faltaCampo || !leitura || aImportar.length === 0}>
           Confirmar importação
         </Botao>
         <Botao type="button" variante="discreto" onClick={() => { setAberto(false); setArquivo(null); setErro(null); }}>

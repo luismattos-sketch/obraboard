@@ -7,7 +7,7 @@ import { Cartao } from "@/components/ui/Cartao";
 import { Selo } from "@/components/ui/Selo";
 import type { ItemCronograma } from "@/lib/dominio/cronograma";
 import { formatarData, numeroBR } from "@/lib/dominio/formato";
-import { apagarItemManualAcao, levarParaSemanaAcao, type EstadoLookahead } from "./acoes";
+import { apagarItemManualAcao, excluirItemAcao, levarParaSemanaAcao, type EstadoLookahead } from "./acoes";
 import { FormItemManual } from "./FormItemManual";
 import { Restricoes } from "./Restricoes";
 import { resumoRestricoes, type Restricao } from "@/lib/dominio/restricoes";
@@ -38,7 +38,8 @@ export function ItemLookahead({
   const { abertas, vencidas } = resumoRestricoes(restricoes, hoje);
   const [levar, acaoLevar, levando] = useActionState<EstadoLookahead, FormData>(levarParaSemanaAcao, null);
   const [apagar, acaoApagar, apagando] = useActionState<EstadoLookahead, FormData>(apagarItemManualAcao, null);
-  const erro = (levar && !levar.ok && levar.erro) || (apagar && !apagar.ok && apagar.erro);
+  const [excluir, acaoExcluir, excluindo] = useActionState<EstadoLookahead, FormData>(excluirItemAcao, null);
+  const erro = (levar && !levar.ok && levar.erro) || (apagar && !apagar.ok && apagar.erro) || (excluir && !excluir.ok && excluir.erro);
   return (
     <Cartao>
       <div className="flex flex-col gap-2">
@@ -77,6 +78,14 @@ export function ItemLookahead({
             </Botao>
           </form>
           <Restricoes itemId={item.id} restricoes={restricoes} hoje={hoje} sugestoes={sugestoes} />
+          {item.origem === "importado" && (
+            <form action={acaoExcluir}
+              onSubmit={(e) => { if (!confirm("Tirar este item do lookahead? Ele fica em \"Excluídos\", no fim da página, e não volta ao reimportar o cronograma.")) e.preventDefault(); }}>
+              <input type="hidden" name="obra_id" value={obraId} />
+              <input type="hidden" name="item_id" value={item.id} />
+              <Botao type="submit" variante="discreto" carregando={excluindo}>Excluir do lookahead</Botao>
+            </form>
+          )}
           {item.origem === "manual" && (
             <>
               <FormItemManual obraId={obraId} item={item} />

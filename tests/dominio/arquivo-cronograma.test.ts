@@ -36,15 +36,17 @@ describe("leitura do XML do MS Project / ProjectLibre", () => {
     </Task>
     <Task><UID>3</UID><ID>3</ID><Name>Teste hidrostático</Name><OutlineNumber>1.2</OutlineNumber><Start>2026-12-07T08:00:00</Start><Finish>2026-12-07T08:00:00</Finish></Task>
     <Task><UID>4</UID><ID>4</ID><IsNull>1</IsNull></Task>
+    <Task><UID>5</UID><ID>5</ID><Name>Fim da parada</Name><WBS>1.3</WBS><Start>2026-12-08T17:00:00</Start><Finish>2026-12-08T17:00:00</Finish><Milestone>1</Milestone></Task>
   </Tasks>
   <Resources><Resource><UID>1</UID><Name>Soldador</Name><Start>2026-01-01T08:00:00</Start></Resource></Resources>
 </Project>`;
 
   it("só tarefas de trabalho: sem o resumo do projeto, grupos e linhas vazias; datas da tarefa, não da linha de base", () => {
     expect(lerXmlProject(xml)).toEqual([
-      ["EDT", "Nome", "Início", "Término"],
-      ["1.1", 'Montar tubo & suporte <6">', "2026-11-30", "2026-12-04"],
-      ["1.2", "Teste hidrostático", "2026-12-07", "2026-12-07"],
+      ["EDT", "Nome", "Início", "Término", "Marco"],
+      ["1.1", 'Montar tubo & suporte <6">', "2026-11-30", "2026-12-04", ""],
+      ["1.2", "Teste hidrostático", "2026-12-07", "2026-12-07", ""],
+      ["1.3", "Fim da parada", "2026-12-08", "2026-12-08", "Sim"],
     ]);
   });
 
