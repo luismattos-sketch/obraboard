@@ -28,14 +28,14 @@ describe("GradeSemana", () => {
     expect(h).not.toContain("Efetivo previsto");
     expect((h.match(/aria-label="(Seg|Ter|Qua): 1 pessoa"/g) ?? []).length).toBe(3);
   });
-  it("semana futura: 'Planejado para seg 21/12' no lugar do botão", () => {
+  it("semana futura: botão 'Preparar o turno de seg 21/12'", () => {
     const h = render("2026-12-17");
-    expect(h).toContain("Planejado para seg 21/12");
-    expect(h).not.toContain("Ir para o turno");
+    expect(h).toContain("Preparar o turno de seg 21/12");
+    expect(h).not.toContain("Ir para o turno de hoje");
   });
-  it("no dia da atividade: botão Ir para o turno", () => {
+  it("no dia da atividade: botão Ir para o turno de hoje", () => {
     const h = render("2026-12-22");
-    expect(h).toContain("Ir para o turno");
-    expect(h).not.toContain("Planejado para");
+    expect(h).toContain("Ir para o turno de hoje");
+    expect(h).not.toContain("Preparar o turno");
   });
 });
