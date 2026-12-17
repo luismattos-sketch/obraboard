@@ -173,7 +173,7 @@ export const programarSemana: Capitulo = {
       titulo: "Acompanhe a semana",
       texto: [
         "Com a semana programada, a mesma tela mostra o PPC da semana (provisório até encerrar) e, em \"Atividades programadas\", uma linha por atividade: o nome, o responsável e quanto já foi feito (\"0 de 1 feito\"), e um quadradinho em cada dia planejado com o efetivo dentro. A cor do quadradinho mostra a situação: azul sem execução, amarelo em andamento e verde cumprida. No rodapé da mesma grade, \"Efetivo do dia\" soma as pessoas de cada dia.",
-        "No dia da atividade, clique em \"Ir para o turno\": o app abre o turno de hoje já com a atividade (e cria o turno, se ainda não existe). Antes do dia, a linha mostra \"Planejado para\" e o dia; depois, \"Ver o turno de\" leva ao último turno em que ela entrou.",
+        "Antes do dia, clique em \"Preparar o turno de\" (por exemplo, \"Preparar o turno de seg 21/12\"): o app abre o turno do próximo dia da atividade já com ela, e cria o turno se ainda não existe. No próprio dia, o botão vira \"Ir para o turno de hoje\". Depois que os dias passam, \"Ver o turno de\" leva ao último turno em que ela entrou.",
         "Também aparecem as atividades \"Fora da programação (extra)\" lançadas nos turnos e o quadro \"Efetivo previsto × real\" por dia, período e função.",
       ],
       captura: {

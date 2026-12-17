@@ -4,7 +4,7 @@ import type { Novidade } from "./tipos";
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-17",
-    texto: "Plano da semana mais fácil de ler: uma linha por atividade, com um quadradinho e o efetivo em cada dia planejado, \"0 de 1 feito\" no lugar de meta e saldo, e o \"Efetivo do dia\" no rodapé da mesma grade. E cada atividade ganhou \"Ir para o turno\": no dia dela, abre o turno de hoje já com a atividade (ou cria o turno).",
+    texto: "Plano da semana mais fácil de ler: uma linha por atividade, com um quadradinho e o efetivo em cada dia planejado, \"0 de 1 feito\" no lugar de meta e saldo, e o \"Efetivo do dia\" no rodapé da mesma grade. E cada atividade ganhou um botão para o turno: antes do dia, \"Preparar o turno de seg 21/12\"; no dia, \"Ir para o turno de hoje\". Ele abre o turno já com a atividade, ou cria o turno.",
     href: "/ajuda/programar-semana#acompanhar",
   },
   {

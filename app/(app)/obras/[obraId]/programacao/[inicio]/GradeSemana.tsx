@@ -100,11 +100,18 @@ export function GradeSemana({
                   {un} feito
                 </p>
                 {encerrada && a.causa && <p className="text-sm text-texto-suave">Causa: {CAUSAS[a.causa]}</p>}
-                {acao?.tipo === "ir" && <BotaoIrTurno obraId={obraId} data={acao.data} periodo={a.periodo} atividadeId={a.id} />}
+                {acao?.tipo === "ir" && (
+                  <BotaoIrTurno obraId={obraId} data={acao.data} periodo={a.periodo} atividadeId={a.id} rotulo="Ir para o turno de hoje" />
+                )}
                 {acao?.tipo === "planejado" && (
-                  <p className="text-sm text-texto-suave">
-                    Planejado para {ROTULO_DIAS[acao.dia].toLowerCase()} {formatarData(acao.data).slice(0, 5)}
-                  </p>
+                  // Turno se prepara antes do dia: abre (ou cria) o turno do próximo dia da atividade.
+                  <BotaoIrTurno
+                    obraId={obraId}
+                    data={acao.data}
+                    periodo={a.periodo}
+                    atividadeId={a.id}
+                    rotulo={`Preparar o turno de ${ROTULO_DIAS[acao.dia].toLowerCase()} ${formatarData(acao.data).slice(0, 5)}`}
+                  />
                 )}
                 {acao?.tipo === "ver" && (
                   <Link href={`/obras/${obraId}/turnos/${acao.turnoId}`} className="text-sm text-primaria underline">
