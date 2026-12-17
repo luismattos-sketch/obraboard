@@ -1,113 +1,144 @@
-import type { ReactNode } from "react";
-import { Selo } from "@/components/ui/Selo";
+import Link from "next/link";
+import { SeloRestricao } from "./SeloRestricao";
+import { BotaoIrTurno } from "./BotaoIrTurno";
 import { textoEquipeDaAtividade } from "@/lib/dominio/equipePrevista";
-import { numeroBR, ROTULO_PERIODO } from "@/lib/dominio/formato";
+import { formatarData, numeroBR, ROTULO_PERIODO } from "@/lib/dominio/formato";
+import { acaoDoTurno } from "@/lib/dominio/ordemTelas";
 import {
+  dataDoDia,
   gradeSemana,
   resumoEquipe,
   ROTULO_DIAS,
-  ROTULO_SITUACAO,
-  TOM_SITUACAO,
   type AtividadeResumida,
-  type DiaSemana,
   type Situacao,
 } from "@/lib/dominio/programacao";
 import type { ResponsavelRef } from "@/lib/dominio/quadro";
-import { CAUSAS, type Periodo } from "@/lib/dominio/tipos";
-import { SeloRestricao } from "./SeloRestricao";
+import { CAUSAS } from "@/lib/dominio/tipos";
 
-const COR_BARRA: Record<Situacao, string> = {
-  cumprida: "bg-sucesso",
-  em_andamento: "bg-alerta",
-  sem_execucao: "bg-texto-suave/40",
+// Quadradinho do dia planejado: a cor diz como a atividade está na semana.
+const COR_DIA: Record<Situacao, string> = {
+  cumprida: "border-sucesso bg-sucesso-clara text-texto",
+  em_andamento: "border-alerta bg-alerta-clara text-texto",
+  sem_execucao: "border-primaria/40 bg-primaria-clara text-texto",
 };
-// Texto curto em vez de ☀/☾ (o sol parecia um asterisco em telas pequenas).
-const ICONE: Record<Periodo, string> = { diurno: "Dia", noturno: "Noite" };
+const COR_AVANCO: Record<Situacao, string> = {
+  cumprida: "font-medium text-sucesso",
+  em_andamento: "text-texto",
+  sem_execucao: "text-texto-suave",
+};
 
-/** Linha de grade: coluna estreita do período + uma coluna por dia. */
-function Linha({ colunas, rotulo, children }: { colunas: number; rotulo: ReactNode; children: ReactNode }) {
-  return (
-    <div className="grid items-center" style={{ gridTemplateColumns: `2.75rem repeat(${colunas}, minmax(0, 1fr))` }}>
-      <span className="text-center text-xs text-texto-suave">{rotulo}</span>
-      {children}
-    </div>
-  );
-}
+export type TurnoDaAtividade = { programacao_atividade_id: string; turno_id: string; data: string };
 
-export function GradeSemana({ atividades, encerrada, responsaveis }: { atividades: AtividadeResumida[]; encerrada: boolean; responsaveis: ResponsavelRef[] }) {
+/**
+ * Plano da semana numa grade só: uma linha por atividade (nome, responsável e quanto já foi feito à esquerda;
+ * um quadradinho com o efetivo em cada dia planejado) e o efetivo do dia no rodapé, nas mesmas colunas.
+ */
+export function GradeSemana({
+  atividades,
+  encerrada,
+  responsaveis,
+  obraId,
+  inicio,
+  hoje,
+  turnos = [],
+}: {
+  atividades: AtividadeResumida[];
+  encerrada: boolean;
+  responsaveis: ResponsavelRef[];
+  obraId: string;
+  inicio: string;
+  hoje: string;
+  turnos?: TurnoDaAtividade[];
+}) {
   const nomeDe = (id: string | null | undefined) => (id ? responsaveis.find((r) => r.id === id)?.nome ?? null : null);
   const grade = gradeSemana(atividades);
-  const n = grade.dias.length;
-  const marcado = (a: AtividadeResumida, d: DiaSemana | undefined) => d !== undefined && a.dias.includes(d);
+  const doisPeriodos = grade.periodos.length > 1;
+  const colunas = { gridTemplateColumns: `minmax(0, 1fr) repeat(${grade.dias.length}, minmax(1.75rem, 2.5rem))` };
 
   return (
-    <div className="flex flex-col gap-1">
-      <Linha colunas={n} rotulo="">
-        {grade.dias.map((d) => (
-          <span key={d} className="text-center text-xs font-semibold text-texto-suave">{ROTULO_DIAS[d]}</span>
-        ))}
-      </Linha>
+    <div className="flex flex-col">
+      <div className="grid items-end gap-x-1 border-b border-borda pb-2" style={colunas}>
+        <span className="text-xs font-semibold text-texto-suave">Atividade</span>
+        {grade.dias.map((d) => {
+          const data = dataDoDia(inicio, d);
+          return (
+            <span key={d} className={`text-center text-xs leading-tight ${data === hoje ? "font-bold text-primaria" : "font-semibold text-texto-suave"}`}>
+              {ROTULO_DIAS[d]}
+              <br />
+              {formatarData(data).slice(0, 2)}
+            </span>
+          );
+        })}
+      </div>
 
       <ul className="divide-y divide-borda">
         {atividades.map((a) => {
           const un = a.unidade ? ` ${a.unidade}` : "";
+          const efetivo = a.equipe.reduce((s, e) => s + e.quantidade, 0);
+          const textoEquipe = (a.mesma_equipe_de && textoEquipeDaAtividade(a, atividades)) || resumoEquipe(a.equipe);
+          const responsavel = nomeDe(a.responsavel_id);
+          const acao = acaoDoTurno({
+            inicio,
+            hoje,
+            dias: a.dias,
+            encerrada,
+            turnos: turnos.filter((t) => t.programacao_atividade_id === a.id),
+          });
           return (
-            <li key={a.id} className="flex flex-col gap-1 py-3">
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <p className="font-semibold text-texto">{a.descricao}</p>
-                {a.justificativa_restricao && <SeloRestricao motivo={a.justificativa_restricao} />}
-                <Selo tom={TOM_SITUACAO[a.situacao]}>{ROTULO_SITUACAO[a.situacao]}</Selo>
+            <li key={a.id} className="grid items-center gap-x-1 py-3" style={colunas}>
+              <div className="flex min-w-0 flex-col gap-1 pr-2">
+                <p className="flex flex-wrap items-center gap-2 font-semibold text-texto">
+                  {a.descricao}
+                  {a.justificativa_restricao && <SeloRestricao motivo={a.justificativa_restricao} />}
+                </p>
+                <p className="text-sm text-texto-suave">
+                  {[responsavel, textoEquipe, doisPeriodos ? ROTULO_PERIODO[a.periodo] : null].filter(Boolean).join(" · ")}
+                </p>
+                <p className={`text-sm ${COR_AVANCO[a.situacao]}`}>
+                  {a.situacao === "cumprida" ? "✓ " : ""}
+                  {numeroBR(a.realizado)} de {numeroBR(a.meta)}
+                  {un} feito
+                </p>
+                {encerrada && a.causa && <p className="text-sm text-texto-suave">Causa: {CAUSAS[a.causa]}</p>}
+                {acao?.tipo === "ir" && <BotaoIrTurno obraId={obraId} data={acao.data} periodo={a.periodo} atividadeId={a.id} />}
+                {acao?.tipo === "planejado" && (
+                  <p className="text-sm text-texto-suave">
+                    Planejado para {ROTULO_DIAS[acao.dia].toLowerCase()} {formatarData(acao.data).slice(0, 5)}
+                  </p>
+                )}
+                {acao?.tipo === "ver" && (
+                  <Link href={`/obras/${obraId}/turnos/${acao.turnoId}`} className="text-sm text-primaria underline">
+                    Ver o turno de {formatarData(acao.data).slice(0, 5)}
+                  </Link>
+                )}
               </div>
-              <p className="text-sm text-texto">
-                Meta {numeroBR(a.meta)}{un} · realizado {numeroBR(a.realizado)}{un} · saldo {numeroBR(a.saldo)}{un}
-              </p>
-              <p className="text-sm text-texto-suave">
-                {(a.mesma_equipe_de && textoEquipeDaAtividade(a, atividades)) || resumoEquipe(a.equipe)}
-                {nomeDe(a.responsavel_id) && <span className="text-xs"> · {nomeDe(a.responsavel_id)}</span>}
-              </p>
-              {encerrada && a.causa && <p className="text-sm text-texto-suave">Causa: {CAUSAS[a.causa]}</p>}
-              <div className="mt-1 flex flex-col gap-0.5">
-                {grade.periodos.map((p) => (
-                  <Linha key={p} colunas={n} rotulo={<span title={ROTULO_PERIODO[p]}>{ICONE[p]}</span>}>
-                    {grade.dias.map((d, i) => {
-                      const ativo = a.periodo === p && marcado(a, d);
-                      if (!ativo) return <span key={d} className="h-3" />;
-                      // Dias seguidos formam uma barra contínua: arredonda só as pontas.
-                      const ini = !marcado(a, grade.dias[i - 1]);
-                      const fim = !marcado(a, grade.dias[i + 1]);
-                      return (
-                        <span
-                          key={d}
-                          role="img"
-                          aria-label={`${ROTULO_DIAS[d]} ${ROTULO_PERIODO[p]}`}
-                          title={`${ROTULO_DIAS[d]} · ${ROTULO_PERIODO[p]}`}
-                          className={`h-3 ${COR_BARRA[a.situacao]} ${ini ? "ml-0.5 rounded-l-full" : ""} ${fim ? "mr-0.5 rounded-r-full" : ""}`}
-                        />
-                      );
-                    })}
-                  </Linha>
-                ))}
-              </div>
+              {grade.dias.map((d) =>
+                a.dias.includes(d) ? (
+                  <span
+                    key={d}
+                    title={`${ROTULO_DIAS[d]} ${formatarData(dataDoDia(inicio, d)).slice(0, 5)} · ${ROTULO_PERIODO[a.periodo]}${textoEquipe ? ` · ${textoEquipe}` : ""}`}
+                    aria-label={`${ROTULO_DIAS[d]}: ${efetivo > 0 ? `${efetivo} ${efetivo === 1 ? "pessoa" : "pessoas"}` : "planejado"}`}
+                    className={`flex h-8 items-center justify-center rounded-md border text-sm font-semibold ${COR_DIA[a.situacao]}`}
+                  >
+                    {efetivo > 0 ? efetivo : "•"}
+                  </span>
+                ) : (
+                  <span key={d} aria-hidden className="h-8" />
+                ),
+              )}
             </li>
           );
         })}
       </ul>
 
-      <div className="flex flex-col gap-1 border-t-2 border-borda pt-3">
-        <p className="text-sm font-semibold text-texto">Efetivo previsto</p>
-        <Linha colunas={n} rotulo="">
-          {grade.dias.map((d) => (
-            <span key={d} className="text-center text-xs font-semibold text-texto-suave">{ROTULO_DIAS[d]}</span>
+      {grade.periodos.map((p) => (
+        <div key={p} className="grid items-center gap-x-1 border-t-2 border-borda py-2" style={colunas}>
+          <span className="text-sm font-semibold text-texto">Efetivo do dia{doisPeriodos ? ` · ${ROTULO_PERIODO[p]}` : ""}</span>
+          {grade.totais[p].map((t, i) => (
+            <span key={grade.dias[i]} className="text-center text-sm font-semibold text-texto">{t === 0 ? "–" : t}</span>
           ))}
-        </Linha>
-        {grade.periodos.map((p) => (
-          <Linha key={p} colunas={n} rotulo={<span title={ROTULO_PERIODO[p]}>{ICONE[p]}</span>}>
-            {grade.totais[p].map((t, i) => (
-              <span key={grade.dias[i]} className="text-center text-sm text-texto">{t === 0 ? "–" : t}</span>
-            ))}
-          </Linha>
-        ))}
-      </div>
+        </div>
+      ))}
     </div>
   );
 }

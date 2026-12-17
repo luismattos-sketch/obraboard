@@ -3,11 +3,9 @@
 import { useState } from "react";
 import { Campo } from "@/components/ui/Campo";
 import type { Periodo } from "@/lib/dominio/tipos";
+import { HORARIOS_PADRAO } from "@/lib/dominio/ordemTelas";
 
-const HORARIOS: Record<Periodo, { inicio: string; fim: string }> = {
-  diurno: { inicio: "07:00", fim: "17:00" },
-  noturno: { inicio: "19:00", fim: "05:00" },
-};
+const HORARIOS = HORARIOS_PADRAO;
 
 export type ValoresTurno = { data: string; periodo: Periodo; hora_inicio_prevista: string; hora_fim_prevista: string };
 

@@ -129,7 +129,7 @@ export function ItemAtividade({
   }
 
   return (
-    <li className="flex flex-col gap-2 py-3">
+    <li id={`atividade-${a.id}`} className="flex scroll-mt-24 flex-col gap-2 py-3 target:rounded-botao target:bg-primaria/5">
       <div>
         <p className="flex flex-wrap items-center gap-2 font-medium text-texto">
           {a.descricao}

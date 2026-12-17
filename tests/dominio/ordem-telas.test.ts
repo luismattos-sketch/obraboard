@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { prontoParaFechar } from "@/lib/dominio/ordemTelas";
+import { acaoDoTurno, prontoParaFechar } from "@/lib/dominio/ordemTelas";
 
 const base = {
   status: "em_campo",
@@ -31,5 +31,29 @@ describe("prontoParaFechar", () => {
   });
   it("sem responsáveis e antes do fim: não", () => {
     expect(prontoParaFechar({ ...base, atividades: [{ responsavel_id: null, tipo: null }] })).toBe(false);
+  });
+});
+
+
+describe("acaoDoTurno (plano da semana → turno)", () => {
+  const inicio = "2026-12-21"; // segunda
+  it("hoje é dia da atividade: ir para o turno de hoje", () => {
+    expect(acaoDoTurno({ inicio, hoje: "2026-12-22", dias: [0, 1, 2], encerrada: false, turnos: [] })).toEqual({ tipo: "ir", data: "2026-12-22" });
+  });
+  it("semana que ainda não começou: mostra o primeiro dia planejado", () => {
+    expect(acaoDoTurno({ inicio, hoje: "2026-12-17", dias: [2, 0], encerrada: false, turnos: [] })).toEqual({ tipo: "planejado", data: "2026-12-21", dia: 0 });
+  });
+  it("hoje não é dia dela, mas tem dia adiante: o próximo", () => {
+    expect(acaoDoTurno({ inicio, hoje: "2026-12-22", dias: [0, 3], encerrada: false, turnos: [] })).toEqual({ tipo: "planejado", data: "2026-12-24", dia: 3 });
+  });
+  it("dias passados: o último turno em que entrou", () => {
+    const turnos = [{ turno_id: "t1", data: "2026-12-21" }, { turno_id: "t2", data: "2026-12-22" }];
+    expect(acaoDoTurno({ inicio, hoje: "2026-12-26", dias: [0, 1], encerrada: false, turnos })).toEqual({ tipo: "ver", turnoId: "t2", data: "2026-12-22" });
+  });
+  it("dias passados e nenhum turno: nada", () => {
+    expect(acaoDoTurno({ inicio, hoje: "2026-12-26", dias: [0, 1], encerrada: false, turnos: [] })).toBeNull();
+  });
+  it("semana encerrada não oferece ir nem planejado", () => {
+    expect(acaoDoTurno({ inicio, hoje: "2026-12-22", dias: [1], encerrada: true, turnos: [] })).toBeNull();
   });
 });

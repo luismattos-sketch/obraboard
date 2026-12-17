@@ -21,3 +21,43 @@ export function prontoParaFechar(p: {
   const terminaram = new Set(p.terminados.map((t) => t.responsavel_id));
   return [...equipes].every((id) => terminaram.has(id));
 }
+
+/** Horário previsto padrão de um turno novo (o mesmo do formulário "Novo turno"). */
+export const HORARIOS_PADRAO: Record<"diurno" | "noturno", { inicio: string; fim: string }> = {
+  diurno: { inicio: "07:00", fim: "17:00" },
+  noturno: { inicio: "19:00", fim: "05:00" },
+};
+
+/** Do plano da semana para o turno: o que cada atividade oferece. */
+export type AcaoTurno =
+  /** Hoje é dia dela: abre (ou cria) o turno de hoje. */
+  | { tipo: "ir"; data: string }
+  /** O próximo dia dela ainda não chegou. */
+  | { tipo: "planejado"; data: string; dia: number }
+  /** Os dias dela passaram: leva ao último turno em que ela entrou. */
+  | { tipo: "ver"; turnoId: string; data: string }
+  | null;
+
+const somar = (iso: string, n: number) => {
+  const d = new Date(`${iso}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+};
+
+export function acaoDoTurno(p: {
+  inicio: string;
+  hoje: string;
+  dias: number[];
+  encerrada: boolean;
+  /** Turnos em que a atividade já entrou. */
+  turnos: { turno_id: string; data: string }[];
+}): AcaoTurno {
+  const datas = [...p.dias].sort((a, b) => a - b).map((d) => ({ dia: d, data: somar(p.inicio, d) }));
+  if (!p.encerrada) {
+    if (datas.some((x) => x.data === p.hoje)) return { tipo: "ir", data: p.hoje };
+    const proximo = datas.find((x) => x.data > p.hoje);
+    if (proximo) return { tipo: "planejado", data: proximo.data, dia: proximo.dia };
+  }
+  const ultimo = [...p.turnos].sort((a, b) => (a.data < b.data ? 1 : -1))[0];
+  return ultimo ? { tipo: "ver", turnoId: ultimo.turno_id, data: ultimo.data } : null;
+}
