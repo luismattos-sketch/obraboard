@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 
 type Props = {
   titulo: ReactNode;
@@ -16,8 +16,21 @@ type Props = {
 /** Seção que abre e fecha com um toque. Volta fechada a cada visita (nada guardado no navegador). */
 export function Recolhivel({ titulo, id, abertoInicial, aberto, aoMudar, children }: Props) {
   const controlado = aberto !== undefined;
+  const ref = useRef<HTMLDetailsElement>(null);
+  // Link com #âncora para algo aqui dentro (ex.: /obras/x#cidade): abre a seção e rola até lá.
+  useEffect(() => {
+    function abrirPelaAncora() {
+      const alvo = window.location.hash ? document.getElementById(decodeURIComponent(window.location.hash.slice(1))) : null;
+      if (!alvo || !ref.current || alvo === ref.current || !ref.current.contains(alvo)) return;
+      abrirSecaoDe(alvo, () => alvo.scrollIntoView({ block: "start" }));
+    }
+    abrirPelaAncora();
+    window.addEventListener("hashchange", abrirPelaAncora);
+    return () => window.removeEventListener("hashchange", abrirPelaAncora);
+  }, []);
   return (
     <details
+      ref={ref}
       id={id}
       className="rounded-cartao border border-borda bg-superficie p-4"
       {...(controlado ? { open: aberto } : abertoInicial ? { open: true } : {})}

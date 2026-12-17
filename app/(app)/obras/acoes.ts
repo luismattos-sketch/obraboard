@@ -6,7 +6,7 @@ import { falha, type Resultado } from "@/lib/db/resultado";
 import { criarObra, errosObra } from "@/lib/db/obras";
 import { encerrarObra, manterObraAtiva, reabrirObra } from "@/lib/db/conta";
 import { apagarObraExemplo, gerarObraExemplo } from "@/lib/db/obraExemplo";
-import { validarCidade } from "@/lib/db/validacao";
+import { ERRO_CIDADE_SO_DIGITADA, validarCidade } from "@/lib/db/validacao";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 
 const texto = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
@@ -15,10 +15,15 @@ export async function novaObra(_: Resultado<undefined> | null, form: FormData): 
   const base = { nome: texto(form, "nome"), cliente: texto(form, "cliente"), endereco: texto(form, "endereco") };
   const campos = errosObra(base);
   if (!base.nome) campos.nome = "Informe o nome da obra";
+  // Cidade é opcional (só serve para o clima). Digitada sem escolher na lista: avisa, para não perder o que foi escrito.
   const lat = texto(form, "cidade_lat"), lon = texto(form, "cidade_lon");
-  const cidade = validarCidade({ nome: texto(form, "cidade_nome"), latitude: lat ? Number(lat) : undefined, longitude: lon ? Number(lon) : undefined });
-  if (!cidade.ok) campos.cidade = cidade.erro;
-  const dados = { ...base, cidade: cidade.ok ? cidade.dados : undefined };
+  const escolhida = texto(form, "cidade_nome") !== "" || lat !== "" || lon !== "";
+  const cidade = escolhida
+    ? validarCidade({ nome: texto(form, "cidade_nome"), latitude: lat ? Number(lat) : undefined, longitude: lon ? Number(lon) : undefined })
+    : null;
+  if (cidade && !cidade.ok) campos.cidade = cidade.erro;
+  else if (!escolhida && texto(form, "cidade_digitada")) campos.cidade = ERRO_CIDADE_SO_DIGITADA;
+  const dados = { ...base, cidade: cidade?.ok ? cidade.dados : undefined };
   if (Object.keys(campos).length > 0) return falha("Revise os campos.", campos);
 
   const supabase = await criarClienteServidor();

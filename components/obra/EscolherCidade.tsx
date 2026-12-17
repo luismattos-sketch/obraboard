@@ -58,12 +58,12 @@ export function EscolherCidade({
   return (
     <div className="flex flex-col gap-2">
       <label className="text-sm font-medium">
-        Cidade (para o clima)
+        {nomeCampo ? "Cidade (opcional, para o clima)" : "Cidade (para o clima)"}
         <input
           type="text"
           className={campo}
           value={termo}
-          placeholder="Digite o nome da cidade"
+          placeholder={nomeCampo ? "Digite e toque na cidade da lista" : "Digite o nome da cidade"}
           autoComplete="off"
           aria-invalid={erro ? true : undefined}
           onChange={(e) => digitar(e.target.value)}
@@ -87,6 +87,7 @@ export function EscolherCidade({
         </ul>
       )}
       {erro && <p className="text-sm text-perigo">{erro}</p>}
+      {nomeCampo && !escolhida && termo.trim() && <input type="hidden" name={`${nomeCampo}_digitada`} value={termo.trim()} />}
       {nomeCampo && escolhida && (
         <>
           <input type="hidden" name={`${nomeCampo}_nome`} value={escolhida.nome} />

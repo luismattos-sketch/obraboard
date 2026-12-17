@@ -262,6 +262,12 @@ export function FormularioCampo({
     }
   }
 
+  // Sequência no celular: antes de "Iniciar turno", só o botão e o que está planejado, para ler.
+  // Equipe que já lançou algo (ou que pediu para lançar sem iniciar) vê tudo direto.
+  const [lancarSemIniciar, setLancarSemIniciar] = useState(false);
+  const jaLancou = turno.atividades.some((a) => a.responsavel_id === responsavelId && a.qtd_realizada !== null);
+  const aguardandoInicio = !somenteLeitura && responsavelId !== null && iniciouEm === null && !jaLancou && !lancarSemIniciar;
+
   return (
     <ProvedorSalvamento registrar={registrar}>
     <div className="flex flex-col gap-8">
@@ -277,6 +283,13 @@ export function FormularioCampo({
           {erroInicio && <Aviso tom="perigo">{erroInicio}</Aviso>}
         </section>
       )}
+      {aguardandoInicio ? (
+        <PlanoAntesDeIniciar
+          atividades={turno.atividades.filter((a) => a.responsavel_id === responsavelId && !a.tipo)}
+          lancarAgora={() => setLancarSemIniciar(true)}
+        />
+      ) : (
+      <>
       {semResponsaveis ? (
         <BlocoHorario
           inicio={horaCurta(turno.hora_inicio_real)}
@@ -317,23 +330,6 @@ export function FormularioCampo({
           agora,
         }}
       />
-      <PainelParadas
-        responsavelId={responsavelId}
-        ocorrencias={mov.lista}
-        nome={nomeEquipe}
-        fotos={turno.fotos}
-        estadoFoto={mov.estadoFoto}
-        contexto={contexto}
-        efetivo={turno.efetivo.filter((e) => e.responsavel_id === responsavelId)}
-        atividades={turno.atividades.filter((a) => a.responsavel_id === responsavelId)}
-        destinos={responsaveis}
-        somenteLeitura={somenteLeitura || responsavelId === null}
-        criar={(d, foto) => void mov.criar(responsavelId, d, foto)}
-        encerrar={(id, hora) => void mov.encerrar(id, hora)}
-        tentarFoto={mov.tentarFoto}
-        anexarFoto={(id, f) => void mov.anexarFoto(id, f)}
-      />
-      {mov.erro && <Aviso tom="alerta">{mov.erro}</Aviso>}
       {contarDia && responsavelId !== null && !somenteLeitura && (
         <ContarDia
           textoInicial={contarDia.texto}
@@ -356,6 +352,23 @@ export function FormularioCampo({
         remover={(a) => void removerLancamento(a.id)}
       />
       {erroRemover && <Aviso tom="perigo">{erroRemover}</Aviso>}
+      <PainelParadas
+        responsavelId={responsavelId}
+        ocorrencias={mov.lista}
+        nome={nomeEquipe}
+        fotos={turno.fotos}
+        estadoFoto={mov.estadoFoto}
+        contexto={contexto}
+        efetivo={turno.efetivo.filter((e) => e.responsavel_id === responsavelId)}
+        atividades={turno.atividades.filter((a) => a.responsavel_id === responsavelId)}
+        destinos={responsaveis}
+        somenteLeitura={somenteLeitura || responsavelId === null}
+        criar={(d, foto) => void mov.criar(responsavelId, d, foto)}
+        encerrar={(id, hora) => void mov.encerrar(id, hora)}
+        tentarFoto={mov.tentarFoto}
+        anexarFoto={(id, f) => void mov.anexarFoto(id, f)}
+      />
+      {mov.erro && <Aviso tom="alerta">{mov.erro}</Aviso>}
       <section className="rounded-cartao border border-borda bg-superficie p-4">
         <ClimaTurno clima={turno.clima.clima} paradasClima={turno.paradasClima} aviso={turno.clima.aviso} parcial={turno.clima.parcial} />
       </section>
@@ -401,6 +414,8 @@ export function FormularioCampo({
           </Botao>
         </section>
       )}
+      </>
+      )}
     </div>
     </ProvedorSalvamento>
   );
@@ -412,6 +427,34 @@ function DadosDoTurno({ inicio, fim }: { inicio: string; fim: string }) {
     <section aria-label="Dados do turno" className="flex flex-col gap-1 text-sm text-texto">
       <p>Início real: {inicio || "—"} · Fim real: {fim || "—"}</p>
       <p className="text-texto-suave">O início é o do primeiro responsável que iniciou; o fim, o do último que terminou.</p>
+    </section>
+  );
+}
+
+/** Antes de iniciar: o que a equipe vai fazer hoje, só para ler. O resto aparece depois de "Iniciar turno". */
+function PlanoAntesDeIniciar({ atividades, lancarAgora }: { atividades: Atividade[]; lancarAgora: () => void }) {
+  return (
+    <section aria-labelledby="titulo-plano-hoje" className="flex flex-col gap-3">
+      <h2 id="titulo-plano-hoje" className="text-lg font-semibold text-primaria">O que está planejado para hoje</h2>
+      {atividades.length === 0 ? (
+        <p className="text-texto-suave">Nenhuma atividade sua neste turno.</p>
+      ) : (
+        <ul className="flex flex-col divide-y divide-borda rounded-cartao border border-borda bg-superficie">
+          {atividades.map((a) => (
+            <li key={a.id} className="px-3 py-2">
+              <p className="font-medium text-texto">{a.descricao}</p>
+              <p className="text-sm text-texto-suave">
+                Meta: {a.qtd_planejada.toLocaleString("pt-BR")} {a.unidade}
+                {a.local ? ` · ${a.local}` : ""}
+              </p>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="text-sm text-texto-suave">Toque em &quot;Iniciar turno&quot; quando a equipe começar. Aí aparecem quem veio, o lançamento da produção e as paradas.</p>
+      <button type="button" onClick={lancarAgora} className="self-start text-sm text-primaria underline">
+        A equipe já trabalhou e esqueceu de iniciar? Lançar a produção sem iniciar
+      </button>
     </section>
   );
 }

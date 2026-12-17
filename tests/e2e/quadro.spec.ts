@@ -1,5 +1,5 @@
 import { devices, expect, test } from "@playwright/test";
-import { limparUsuario, prepararUsuario, type UsuarioE2E } from "./preparar";
+import { limparUsuario, prepararUsuario, type UsuarioE2E, lancarSemIniciar } from "./preparar";
 
 test.skip(process.env.SUPABASE_TEST !== "1", "E2E usa o Supabase de desenvolvimento (SUPABASE_TEST=1)");
 
@@ -31,7 +31,7 @@ test("quadro: responsáveis, check-in, link de campo por nome e quadro público"
 
   await page.getByRole("main").getByRole("link", { name: "Nova obra" }).click();
   await page.getByLabel("Nome da obra").fill("Obra Quadro E2E");
-  await page.getByLabel("Cidade (para o clima)").fill("Maca");
+  await page.getByLabel("Cidade (opcional, para o clima)").fill("Maca");
   await page.getByRole("button", { name: "Macaé, Rio de Janeiro" }).click();
   await page.getByRole("button", { name: "Criar obra" }).click();
   await expect(page.getByRole("heading", { name: "Obra Quadro E2E" })).toBeVisible();
@@ -102,6 +102,7 @@ test("quadro: responsáveis, check-in, link de campo por nome e quadro público"
     await expect(campo.getByRole("heading", { name: "Quem é você?" })).toBeVisible();
     await campo.getByRole("link", { name: "Ana" }).click();
     await campo.getByRole("button", { name: "Sou eu" }).click();
+    await lancarSemIniciar(campo);
     await expect(campo.getByText("Lançando como")).toBeVisible();
     await expect(campo.getByText("Troca de rolos")).toHaveCount(0);
     const card = campo.locator("section[aria-labelledby='titulo-atividades'] > div").nth(0);

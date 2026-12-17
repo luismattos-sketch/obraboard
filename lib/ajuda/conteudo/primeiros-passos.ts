@@ -61,7 +61,7 @@ export const primeirosPassos: Capitulo = {
       id: "criar-obra",
       titulo: "Crie a obra",
       texto: [
-        "Clique em \"Nova obra\" no seletor de obra do menu lateral ou no topo da lista de obras (enquanto só houver a obra de exemplo, o botão se chama \"Criar minha obra\"). Preencha o \"Nome da obra\", digite a cidade em \"Cidade (para o clima)\" e escolha-a na lista (é por ela que o RDO registra o clima) e, se quiser, informe o cliente e o endereço.",
+        "Clique em \"Nova obra\" no seletor de obra do menu lateral ou no topo da lista de obras (enquanto só houver a obra de exemplo, o botão se chama \"Criar minha obra\"). Preencha o \"Nome da obra\", se quiser, digite a cidade em \"Cidade (opcional, para o clima)\" e toque nela na lista (é por ela que o RDO registra o clima; dá para informar depois em \"Ajustes da obra\") e, se quiser, informe o cliente e o endereço.",
         "Clique em \"Criar obra\". A obra abre e passa a aparecer no menu lateral. No começo o menu mostra só o dia a dia (\"Plano da semana\", \"Turnos\" e \"RDOs\"); \"Próximas semanas (Lookahead)\" e \"Resultado da semana (PPC)\" aparecem em \"Ver todas as etapas\" e ficam fixos depois que a obra encerra a primeira semana.",
       ],
       captura: {

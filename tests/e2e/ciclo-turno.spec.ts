@@ -26,7 +26,7 @@ test("ciclo completo do turno: planejar, liberar, lançar no campo, fechar e bai
   // Obra
   await page.getByRole("main").getByRole("link", { name: "Nova obra" }).click();
   await page.getByLabel("Nome da obra").fill("Obra E2E");
-  await page.getByLabel("Cidade (para o clima)").fill("Maca");
+  await page.getByLabel("Cidade (opcional, para o clima)").fill("Maca");
   await page.getByRole("button", { name: "Macaé, Rio de Janeiro" }).click();
   await page.getByRole("button", { name: "Criar obra" }).click();
   await expect(page.getByRole("heading", { name: "Obra E2E" })).toBeVisible();
@@ -63,12 +63,10 @@ test("ciclo completo do turno: planejar, liberar, lançar no campo, fechar e bai
     await page.getByRole("button", { name: "Adicionar atividade" }).click();
     if (descricao === "Concretagem laje") {
       // Responsável é obrigatório: sem ele, o formulário avisa e não adiciona.
+      // Na primeira atividade da obra, quem comanda é só um nome: ele é cadastrado ao salvar.
       await expect(page.getByText("Escolha o responsável")).toBeVisible();
-      const menu = page.getByLabel("Responsável").last();
-      await menu.selectOption("__novo__");
+      await expect(page.getByText("Quem comanda essa frente?")).toBeVisible();
       await page.getByLabel("Nome do novo responsável").fill("Ana Souza");
-      await page.getByRole("button", { name: "Adicionar", exact: true }).click();
-      await expect(menu.locator("option:checked")).toHaveText("Ana Souza");
       await page.getByRole("button", { name: "Adicionar atividade" }).click();
     }
     await expect(page.getByText(descricao).first()).toBeVisible();
@@ -166,7 +164,7 @@ test("ciclo completo do turno: planejar, liberar, lançar no campo, fechar e bai
     // Planejador corrige o horário (vale até o próximo toque no campo)
     const salvoP = (secao: string) =>
       expect(page.locator(`section[aria-labelledby="${secao}"]`).getByText("Salvo ✓").first()).toBeVisible({ timeout: 15_000 });
-    await page.getByText("Corrigir execução", { exact: true }).click();
+    await page.getByText("Lançar ou corrigir a produção", { exact: true }).click();
     await page.locator("section[aria-labelledby='titulo-horario']").getByLabel("Início").fill("07:00");
     await page.locator("section[aria-labelledby='titulo-horario']").getByLabel("Fim").fill("16:00");
     await salvoP("titulo-horario");

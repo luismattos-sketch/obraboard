@@ -4,6 +4,7 @@ import { criarObra } from "@/lib/db/obras";
 import { aplicarAcao, criarTurno } from "@/lib/db/turnos";
 import { criarClienteAdmin } from "@/lib/supabase/admin";
 import { criarUsuarioTeste, removerUsuarioTeste, type UsuarioTeste } from "../integracao/ajuda";
+import { lancarSemIniciar } from "./preparar";
 
 test.skip(process.env.SUPABASE_TEST !== "1", "E2E usa o Supabase de desenvolvimento (SUPABASE_TEST=1)");
 
@@ -37,6 +38,7 @@ test("sinal fraco: nunca desiste, avisa, não mostra verde antes de salvar e per
   const campo = await ctx.newPage();
   await campo.request.get(`/t/${token}`);
   await campo.goto(`/t/${token}`);
+  await lancarSemIniciar(campo);
   const cards = campo.locator("section[aria-labelledby='titulo-atividades'] > div");
   const c0 = cards.nth(0);
   const c1 = cards.nth(1);

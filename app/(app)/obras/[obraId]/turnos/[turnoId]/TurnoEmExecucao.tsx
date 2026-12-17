@@ -66,6 +66,10 @@ type Props = {
   opcoesPuxar?: OpcoesPuxar;
   /** Título, selo, Ver quadro, "?": o botão "Fechar turno" entra ao lado. */
   cabecalho: ReactNode;
+  /** Todas as equipes terminaram, o campo enviou ou passou o fim previsto: "Fechar turno" vira o botão principal. */
+  prontoParaFechar?: boolean;
+  /** Ninguém iniciou pelo link: "Lançar ou corrigir a produção" já vem aberto (planejador lança sozinho). */
+  lancarAberto?: boolean;
   /** Abertos: paradas, O que falta, Resumo. */
   acompanhamento: ReactNode;
   /** Seções recolhidas depois de "Corrigir execução". */
@@ -94,6 +98,8 @@ export function TurnoEmExecucao({
   fotos,
   opcoesPuxar = SEM_OPCOES,
   cabecalho,
+  prontoParaFechar = true,
+  lancarAberto = false,
   acompanhamento,
   recolhidos,
 }: Props) {
@@ -108,7 +114,7 @@ export function TurnoEmExecucao({
   // Cards só mostram o aviso de causa depois de tentar fechar.
   const [cobrado, setCobrado] = useState(false);
   const [fechando, setFechando] = useState(false);
-  const [corrigirAberto, setCorrigirAberto] = useState(false);
+  const [corrigirAberto, setCorrigirAberto] = useState(lancarAberto);
   const router = useRouter();
   const mov = useOcorrencias(
     ocorrencias,
@@ -151,6 +157,7 @@ export function TurnoEmExecucao({
           {!fechando && (
             <Botao
               type="button"
+              variante={prontoParaFechar ? "primario" : "secundario"}
               className="min-h-10 px-3 text-sm"
               disabled={ocupado}
               onClick={() => {
@@ -189,9 +196,9 @@ export function TurnoEmExecucao({
             />
           ))}
         {acompanhamento}
-        <Recolhivel titulo="Corrigir execução" aberto={corrigirAberto} aoMudar={setCorrigirAberto}>
+        <Recolhivel titulo="Lançar ou corrigir a produção" aberto={corrigirAberto} aoMudar={setCorrigirAberto}>
           <p className="text-sm text-texto-suave">As alterações são salvas automaticamente e atualizam o resumo.</p>
-          <section aria-label="Corrigir execução" className="flex min-w-0 flex-col gap-6">
+          <section aria-label="Lançar ou corrigir a produção" className="flex min-w-0 flex-col gap-6">
         <BlocoHorario
           inicio={horaCurta(hora_inicio_real)}
           fim={horaCurta(hora_fim_real)}

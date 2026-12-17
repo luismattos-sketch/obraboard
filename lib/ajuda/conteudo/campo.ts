@@ -37,7 +37,7 @@ export const campo: Capitulo = {
       id: "iniciar",
       titulo: "Inicie o turno",
       texto: [
-        "Quando a sua equipe começar, toque em \"Iniciar turno\", no topo. A hora do toque fica registrada para o planejador (\"✓ Você iniciou às 07:12\"). Tocou sem querer? Toque em \"Desfazer\".",
+        "Quando a sua equipe começar, toque em \"Iniciar turno\", no topo. A hora do toque fica registrada para o planejador (\"✓ Você iniciou às 07:12\"). Antes disso, a tela mostra só \"O que está planejado para hoje\", com a meta de cada atividade; os campos para lançar aparecem depois do toque. Tocou sem querer? Toque em \"Desfazer\".",
         "O início real do turno é o do primeiro responsável que iniciou, e o fim real é o do último que tocou em \"Terminei minha parte\". Não precisa digitar horário. Esqueceu de iniciar? Você lança normalmente, e o planejador pode corrigir o horário.",
       ],
       captura: {

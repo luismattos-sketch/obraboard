@@ -57,21 +57,21 @@ describe("TurnoEmExecucao", () => {
     );
     expect(html).toContain("Bomba B-301 · 2 Mecânicos parados desde 10:40");
   });
-  it("Fechar turno no cabeçalho, acompanhamento antes, Corrigir execução recolhido", () => {
+  it("Fechar turno no cabeçalho, acompanhamento antes, Lançar ou corrigir a produção recolhido", () => {
     const html = renderToStaticMarkup(
       <TurnoEmExecucao {...base} cabecalho={<h1>TITULO</h1>} acompanhamento={<p>ACOMPANHA</p>} recolhidos={<p>RECOLHIDOS</p>} />,
     );
     const iTitulo = html.indexOf("TITULO");
     const iFechar = html.indexOf(">Fechar turno<");
     const iAcomp = html.indexOf("ACOMPANHA");
-    const iCorrigir = html.indexOf(">Corrigir execução</summary>");
+    const iCorrigir = html.indexOf(">Lançar ou corrigir a produção</summary>");
     const iRecolhidos = html.indexOf("RECOLHIDOS");
     expect(iTitulo).toBeGreaterThanOrEqual(0);
     expect(iFechar).toBeGreaterThan(iTitulo);
     expect(iAcomp).toBeGreaterThan(iFechar);
     expect(iCorrigir).toBeGreaterThan(iAcomp);
     expect(iRecolhidos).toBeGreaterThan(iCorrigir);
-    expect(html).toMatch(/<details(?![^>]*\bopen\b)[^>]*><summary[^>]*>Corrigir execução<\/summary>/);
+    expect(html).toMatch(/<details(?![^>]*\bopen\b)[^>]*><summary[^>]*>Lançar ou corrigir a produção<\/summary>/);
     expect(html).not.toContain("Confirmar fechamento");
   });
 });

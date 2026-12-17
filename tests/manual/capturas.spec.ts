@@ -72,7 +72,7 @@ test("capturas do manual", async ({ browser, page: pl, request }) => {
   await pl.getByLabel("Cliente (opcional)").fill(OBRA.cliente);
   await pl.getByLabel("Endereço (opcional)").fill(OBRA.endereco);
   await fotografar(pl, "primeiros-passos", "criar-obra");
-  await pl.getByLabel("Cidade (para o clima)").fill("Maca");
+  await pl.getByLabel("Cidade (opcional, para o clima)").fill("Maca");
   await pl.getByRole("button", { name: "Macaé, Rio de Janeiro" }).click();
   await pl.getByRole("button", { name: "Criar obra" }).click();
   await expect(pl.getByRole("heading", { name: OBRA.nome })).toBeVisible();
@@ -274,7 +274,7 @@ test("capturas do manual", async ({ browser, page: pl, request }) => {
   await pl.goto(turnoUrl);
   await fotografar(pl, "durante-o-turno", "paradas");
   await fotografar(pl, "durante-o-turno", "o-que-falta");
-  await pl.getByText("Corrigir execução", { exact: true }).click();
+  await pl.getByText("Lançar ou corrigir a produção", { exact: true }).click();
   await fotografar(pl, "durante-o-turno", "servico-extra");
   await pl.goto(`${obraUrl}/quadro?turno=${turnoId}`);
   await fotografar(pl, "durante-o-turno", "quadro");
@@ -301,7 +301,7 @@ test("capturas do manual", async ({ browser, page: pl, request }) => {
 
   // ---------- Fechar o turno ----------
   await pl.goto(turnoUrl);
-  await pl.getByText("Corrigir execução", { exact: true }).click();
+  await pl.getByText("Lançar ou corrigir a produção", { exact: true }).click();
   await fotografar(pl, "fechar-turno", "check-out");
   // Causa fica atrás do link no cartão: abrir todos antes de escolher.
   const abrir = pl.getByRole("button", { name: "Não vai dar para concluir? Informar causa" });
